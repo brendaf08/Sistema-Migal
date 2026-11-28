@@ -13,7 +13,7 @@ import re
 from markupsafe import Markup
 
 from odoo import fields, models
-from odoo.tools import format_date
+from odoo.tools import format_date, format_datetime
 from odoo.tools.float_utils import float_compare, float_round
 
 from odoo.addons.migal_agente.agent.contracts import DATE, ORDER_REF
@@ -74,6 +74,19 @@ class AgenteSuministro(models.AbstractModel):
                 "escritura": "Ninguna (solo bitácora).",
                 "reglas": ["RN-011", "RN-015", "RN-016"],
                 "metodo": "diagnosticar_faltantes",
+            },
+            "priorizar_entregas_en_riesgo": {
+                "description": "Lista pedidos con saldo de despacho en riesgo por fecha comprometida.",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {"dias": {"type": "integer", "minimum": 1, "maximum": 90}},
+                    "required": [],
+                    "additionalProperties": False,
+                },
+                "roles": ["ALM", "CMP", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-018"],
+                "metodo": "priorizar_entregas_en_riesgo",
             },
             "listar_compras_pendientes": {
                 "description": "Órdenes de compra por aprobar, por recibir y atrasadas.",
@@ -148,6 +161,10 @@ class AgenteSuministro(models.AbstractModel):
             return "diagnosticar_faltantes", {"cotizacion": m.group(1).upper(), "fecha_requerida": m.group(2)}
         if re.search(r"\b(compras? pendientes?|ordenes? de compra|que falta recibir|por recibir|oc pendientes?)\b", texto):
             return "listar_compras_pendientes", {}
+        m = re.fullmatch(r"(?:priorizar )?entregas en riesgo(?: en (\d+) dias)?", texto.rstrip(" ?"))
+        if m:
+            args = {"dias": int(m.group(1))} if m.group(1) else {}
+            return "priorizar_entregas_en_riesgo", args
         m = re.fullmatch(r"inventario sin ventas(?: (?:en )?(\d+) dias)?", texto.rstrip(" ?"))
         if m:
             dias = {"dias": int(m.group(1))} if m.group(1) else {}
@@ -379,6 +396,148 @@ class AgenteSuministro(models.AbstractModel):
                 "detalle_faltantes": lineas,
                 "tabla": {"columnas": ["Producto"], "filas": filas},
             },
+        )
+
+    def priorizar_entregas_en_riesgo(self, dias=7):
+        """Lee saldos de despacho y posibles causas para las próximas entregas."""
+        modelos = ("sale.order", "sale.order.line", "stock.move", "stock.move.line", "stock.quant")
+        if not all(self.env[modelo].has_access("read") for modelo in modelos):
+            return self._resultado(False, "sin_permiso", "Entregas en riesgo",
+                                   "Se necesita acceso de lectura a Ventas e Inventario.")
+
+        ahora = fields.Datetime.now()
+        limite = self.env["migal.agente.tool.cobertura"]._fin_dia_utc(self._hoy() + timedelta(days=dias))
+        lineas = self.env["sale.order.line"].search([
+            ("company_id", "=", self.env.company.id),
+            ("state", "=", "sale"),
+            ("product_id.is_storable", "=", True),
+            ("qty_delivered_method", "=", "stock_move"),
+            ("product_uom_qty", ">", 0),
+            "|", ("order_id.commitment_date", "=", False), ("order_id.commitment_date", "<=", limite),
+        ])
+        pendientes = lineas.filtered(lambda l: float_compare(
+            l.product_uom_qty, l.qty_delivered, precision_rounding=l.product_uom_id.rounding,
+        ) > 0)
+        por_orden = pendientes.grouped("order_id")
+        ordenes = sorted(por_orden, key=lambda o: (not o.commitment_date, o.commitment_date or ahora, o.name, o.id))
+        recepciones = self.env["stock.move"].search([
+            ("company_id", "=", self.env.company.id),
+            ("product_id", "in", pendientes.product_id.ids),
+            ("location_id.usage", "=", "supplier"),
+            ("location_dest_id.usage", "=", "internal"),
+            ("purchase_line_id", "!=", False),
+            ("state", "in", ("waiting", "confirmed", "partially_available", "assigned")),
+        ], order="date, id")
+        por_abastecimiento = recepciones.grouped(lambda m: (m.location_dest_id.warehouse_id.id, m.product_id.id))
+        libres = {}
+        entregas, filas = [], []
+        for orden in ordenes:
+            fecha = orden.commitment_date
+            fecha_texto = format_datetime(self.env, fecha) if fecha else "Sin fecha comprometida"
+            hay_despacho = any(l.qty_delivered > 0 for l in (orden.order_line & lineas))
+            detalles = []
+            libre_por_producto = {}
+            for linea in por_orden[orden]:
+                unidad = linea.product_uom_id
+                saldo = float_round(linea.product_uom_qty - linea.qty_delivered, precision_rounding=unidad.rounding)
+                salidas = linea._get_outgoing_incoming_moves()[0]
+                activas = salidas.filtered(lambda m: m.state not in ("done", "cancel", "draft"))
+                reservadas = sum(m.product_uom._compute_quantity(m.quantity, unidad, round=False)
+                                 for m in activas if m.location_id.usage == "internal")
+                preparadas = sum(m.product_uom._compute_quantity(m._get_picked_quantity(), unidad, round=False)
+                                 for m in activas if m.picked and m.location_id.usage == "internal")
+                preparado = float_round(min(preparadas, saldo), precision_rounding=unidad.rounding)
+                reservado = float_round(min(reservadas, saldo), precision_rounding=unidad.rounding)
+                sin_reserva = float_round(max(saldo - reservado, 0), precision_rounding=unidad.rounding)
+                faltante_stock = 0.0
+                causas, responsables = [], set()
+                if fecha and fecha < ahora:
+                    causas.append("Fecha comprometida vencida")
+                    responsables.update(("Almacén", "Ventas"))
+                if hay_despacho:
+                    causas.append("Despacho parcial")
+                    responsables.add("Almacén")
+                if not activas:
+                    causas.append("Saldo sin salida activa")
+                    responsables.add("Almacén")
+                if fecha and any(m.date > fecha for m in activas):
+                    causas.append("Salida programada después del compromiso")
+                    responsables.update(("Almacén", "Ventas"))
+
+                origen = orden.warehouse_id.lot_stock_id
+                if sin_reserva and origen and (not activas or any(m.location_id.usage == "internal" for m in activas)):
+                    clave = (origen.id, linea.product_id.id)
+                    if clave not in libres:
+                        libres[clave] = max(linea.product_id.with_context(location=origen.id).free_qty, 0)
+                    base = linea.product_id.uom_id
+                    disponible = libre_por_producto.get(linea.product_id.id, libres[clave])
+                    libre = base._compute_quantity(disponible, unidad, round=False)
+                    aplicado = unidad._compute_quantity(min(libre, sin_reserva), base, round=False)
+                    libre_por_producto[linea.product_id.id] = max(disponible - aplicado, 0)
+                    if float_compare(libre, sin_reserva, precision_rounding=unidad.rounding) < 0:
+                        faltante_stock = float_round(sin_reserva - libre, precision_rounding=unidad.rounding)
+                        causas.append(f"Stock libre insuficiente: faltan {faltante_stock:g} {unidad.name}")
+                        responsables.update(("Almacén", "Compras"))
+                        abastecimiento = por_abastecimiento.get((orden.warehouse_id.id, linea.product_id.id), ())
+                        atrasadas = [m.picking_id.name for m in abastecimiento if m.date < ahora and m.picking_id]
+                        tardias = [m.picking_id.name for m in abastecimiento
+                                   if fecha and m.date >= ahora and m.date > fecha and m.picking_id]
+                        if atrasadas:
+                            refs = ", ".join(dict.fromkeys(atrasadas))
+                            causas.append(f"Recepción atrasada del mismo producto en el almacén: {refs}")
+                        if tardias:
+                            refs = ", ".join(dict.fromkeys(tardias))
+                            causas.append(f"Recepción prevista después del compromiso: {refs}")
+
+                if not causas:
+                    continue
+                if not fecha:
+                    causas.append("Sin fecha comprometida")
+                    responsables.add("Ventas")
+                detalles.append({
+                    "producto": linea.product_id.display_name, "unidad": unidad.name,
+                    "preparado": preparado, "reservado": reservado, "faltante_stock": faltante_stock,
+                    "despachado": max(linea.qty_delivered, 0), "pendiente": saldo,
+                    "recepcion_cliente": "Sin confirmación registrada",
+                    "causas": causas, "responsables": sorted(responsables),
+                })
+
+            if not detalles:
+                continue
+            entregas.append({
+                "orden": orden.name,
+                "fecha_comprometida": fields.Datetime.to_string(fecha) if fecha else None,
+                "lineas": detalles,
+            })
+            if len(entregas) <= 10:
+                for detalle in detalles:
+                    unidad = detalle["unidad"]
+                    filas.append(self._fila_vertical(
+                        f'{orden.name} · {detalle["producto"]}', [
+                            ("Fecha comprometida", fecha_texto),
+                            ("Pendiente de despacho", f'{detalle["pendiente"]:g} {unidad}'),
+                            ("Reservado para despacho", f'{detalle["reservado"]:g} {unidad}'),
+                            ("Preparado en la salida", f'{detalle["preparado"]:g} {unidad}'),
+                            ("Despachado neto", f'{detalle["despachado"]:g} {unidad}'),
+                            ("Recepción del cliente", detalle["recepcion_cliente"]),
+                            ("Causas", "; ".join(detalle["causas"])),
+                            ("Revisan", ", ".join(detalle["responsables"])),
+                        ],
+                    ))
+
+        total = len(entregas)
+        mensaje = f"Pedidos en riesgo: {total}. Incluye atrasados y compromisos hasta dentro de {dias} días."
+        if total > 10:
+            mensaje += " Se muestran los primeros 10 pedidos."
+        return self._resultado(
+            True, "alerta" if total else "ok", "Entregas en riesgo", mensaje, reglas=["RN-018"],
+            avisos=[
+                "Una salida validada acredita despacho. La recepción del cliente requiere evidencia separada.",
+                "Las recepciones del mismo producto y almacén son posibles abastecimientos. "
+                "Compras verifica si corresponden al pedido. El stock libre no se asigna desde esta consulta.",
+            ] if total else [],
+            datos={"dias": dias, "total": total, "entregas": entregas[:10],
+                   "tabla": {"columnas": ["Pedido y producto"], "filas": filas}},
         )
 
     def sugerir_reposicion_minimos(self, producto=None):
