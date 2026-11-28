@@ -163,6 +163,9 @@ export class AgenteMigalWidget extends Component {
     }
 
     formularioSinGuardar() {
+        if (this.actionService.currentController?.view?.type !== "form") {
+            return false;
+        }
         const { model, resId } = this.registroActual;
         if (model !== "sale.order") {
             return false;
