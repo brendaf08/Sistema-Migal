@@ -182,6 +182,82 @@ class TestAgenteSuministro(TransactionCase):
         )
         self.assertEqual(resultado["estado"], "sin_permiso")
 
+    def test_entregas_en_riesgo_prioriza_faltante_y_despacho_parcial(self):
+        almacen = self.po.picking_type_id.warehouse_id
+        origen = almacen.lot_stock_id
+        ahora = fields.Datetime.now()
+        faltante, parcial, cubierto = self.env["product.product"].create([
+            {"name": "[PRUEBA] Cemento con faltante", "is_storable": True},
+            {"name": "[PRUEBA] Fierro con salida parcial", "is_storable": True},
+            {"name": "[PRUEBA] Ladrillo reservado", "is_storable": True},
+        ])
+        for producto, stock in [(faltante, 4), (parcial, 10), (cubierto, 10)]:
+            self.env["stock.quant"]._update_available_quantity(producto, origen, stock)
+
+        def venta(producto, cantidad, fecha):
+            orden = self.env["sale.order"].create({
+                "partner_id": self.proveedor.id,
+                "warehouse_id": almacen.id,
+                "commitment_date": fecha,
+                "order_line": [Command.create({"product_id": producto.id, "product_uom_qty": cantidad})],
+            })
+            orden.action_confirm()
+            orden.picking_ids.action_assign()
+            return orden
+
+        orden_parcial = venta(parcial, 5, ahora + timedelta(days=2))
+        orden_riesgo = venta(faltante, 8, ahora + timedelta(days=1))
+        orden_cubierta = venta(cubierto, 5, ahora + timedelta(days=3))
+        orden_futura = venta(faltante, 5, ahora + timedelta(days=15))
+
+        salida = orden_parcial.picking_ids
+        salida.move_ids.quantity = 2
+        salida.move_ids.picked = True
+        salida._action_done()
+        pendiente = (orden_parcial.picking_ids - salida)
+        self.assertTrue(pendiente)
+        pendiente.action_assign()
+        pendiente.move_ids.picked = True
+
+        compra = self.env["purchase.order"].create({
+            "partner_id": self.proveedor.id,
+            "picking_type_id": almacen.in_type_id.id,
+            "order_line": [Command.create({
+                "product_id": faltante.id, "product_qty": 6, "price_unit": 1,
+                "date_planned": ahora - timedelta(days=1),
+            })],
+        })
+        compra.button_confirm()
+        compra.picking_ids.move_ids.date = ahora - timedelta(days=1)
+        recepcion = compra.picking_ids.name
+
+        agente = self._agente(self.cmp)
+        resultado = agente.ejecutar_herramienta("priorizar_entregas_en_riesgo", {"dias": 7})
+        self.assertTrue(resultado["ok"], resultado["mensaje"])
+        entregas = resultado["datos"]["entregas"]
+        casos = {e["orden"]: e["lineas"][0] for e in entregas}
+        self.assertEqual([e["orden"] for e in entregas if e["orden"] in (orden_riesgo.name, orden_parcial.name)],
+                         [orden_riesgo.name, orden_parcial.name])
+        self.assertNotIn(orden_cubierta.name, casos)
+        self.assertNotIn(orden_futura.name, casos)
+        riesgo = casos[orden_riesgo.name]
+        self.assertEqual((riesgo["reservado"], riesgo["preparado"], riesgo["pendiente"]), (4, 0, 8))
+        self.assertIn("Compras", riesgo["responsables"])
+        self.assertTrue(any(recepcion in causa for causa in riesgo["causas"]))
+        parcial = casos[orden_parcial.name]
+        self.assertEqual((parcial["preparado"], parcial["despachado"], parcial["pendiente"]), (3, 2, 3))
+        self.assertIn("Despacho parcial", parcial["causas"])
+        self.assertEqual(parcial["recepcion_cliente"], "Sin confirmación registrada")
+
+        html, log = agente.procesar_mensaje("entregas en riesgo en 7 días", canal="prueba")
+        self.assertIn("Entregas en riesgo", html)
+        self.assertIn("priorizar_entregas_en_riesgo", log.tools_invoked)
+        self.assertEqual(log.agente, "suministro")
+
+    def test_entregas_en_riesgo_restringe_rol(self):
+        resultado = self._agente(self.ven).ejecutar_herramienta("priorizar_entregas_en_riesgo", {})
+        self.assertEqual(resultado["estado"], "sin_permiso")
+
     def test_reposicion_minimos_considera_recepcion_pendiente(self):
         almacen = self.po.picking_type_id.warehouse_id
         ubicacion = almacen.lot_stock_id
