@@ -22,7 +22,10 @@ Ficha: producto/agentes/suministro.md · Contratos: arquitectura/integraciones/I
     "website": "https://github.com/brendaf08/ERP-Migal",
     "license": "LGPL-3",
     "depends": ["migal_agente", "purchase_stock"],
-    "data": [],
+    "data": [
+        "security/ir.model.access.csv",
+        "wizard/borrador_compra_views.xml",
+    ],
     "installable": True,
     "application": False,
 }
