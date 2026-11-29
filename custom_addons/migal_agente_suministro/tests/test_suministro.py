@@ -258,6 +258,114 @@ class TestAgenteSuministro(TransactionCase):
         resultado = self._agente(self.ven).ejecutar_herramienta("priorizar_entregas_en_riesgo", {})
         self.assertEqual(resultado["estado"], "sin_permiso")
 
+    def test_comparar_proveedores_normaliza_unidades_y_filtra_tarifas(self):
+        hoy = fields.Date.context_today(self.env.user)
+        fecha = hoy + timedelta(days=2)
+        producto = self.env["product.product"].create({
+            "name": "[PRUEBA] Comparación por caja", "default_code": "PRUEBA-CMP-01",
+            "is_storable": True, "purchase_ok": True,
+        })
+        caja = self.env["uom.uom"].create({
+            "name": "[PRUEBA] Caja de 10", "relative_uom_id": producto.uom_id.id, "relative_factor": 10,
+        })
+        rapido, lento, minimo, vencido, sin_precio = self.env["res.partner"].create([
+            {"name": f"[PRUEBA] {nombre} comparación"}
+            for nombre in ("Rápido", "Lento", "Mínimo", "Vencido", "Sin precio")
+        ])
+        self.env["product.supplierinfo"].create([
+            {"product_id": producto.id, "partner_id": rapido.id, "price": 110, "discount": 10,
+             "product_uom_id": caja.id, "min_qty": 2, "delay": 1},
+            {"product_tmpl_id": producto.product_tmpl_id.id, "partner_id": lento.id, "price": 9,
+             "min_qty": 1, "delay": 5},
+            {"product_id": producto.id, "partner_id": minimo.id, "price": 8,
+             "min_qty": 50, "delay": 1},
+            {"product_id": producto.id, "partner_id": vencido.id, "price": 1,
+             "date_end": hoy - timedelta(days=1)},
+            {"product_id": producto.id, "partner_id": sin_precio.id, "price": 0},
+        ])
+        agente = self._agente(self.cmp)
+        resultado = agente.ejecutar_herramienta(
+            "comparar_proveedores",
+            {"producto": producto.default_code, "cantidad": 20, "fecha_requerida": str(fecha)},
+        )
+        self.assertTrue(resultado["ok"], resultado["mensaje"])
+        opciones = resultado["datos"]["opciones"]
+        self.assertEqual(len(opciones), 4)
+        self.assertEqual(opciones[0]["proveedor"], rapido.display_name)
+        self.assertAlmostEqual(opciones[0]["precio_unitario"], 9.9)
+        self.assertEqual(opciones[0]["total_estimado"], 198)
+        self.assertEqual(opciones[0]["cantidad_proveedor"], 2)
+        self.assertEqual(opciones[0]["minimo"], 20)
+        self.assertEqual(opciones[1]["proveedor"], lento.display_name)
+        self.assertEqual(opciones[1]["total_estimado"], 180)
+        self.assertIn("Llegaría después de la fecha requerida", opciones[1]["avisos"])
+        por_proveedor = {opcion["proveedor"]: opcion for opcion in opciones}
+        self.assertFalse(por_proveedor[minimo.display_name]["aplica"])
+        self.assertIsNone(por_proveedor[minimo.display_name]["total_estimado"])
+        self.assertIsNone(por_proveedor[sin_precio.display_name]["precio_unitario"])
+        self.assertNotIn(vencido.display_name, por_proveedor)
+
+        html, log = agente.procesar_mensaje(
+            f"comparar proveedores de {producto.default_code} por 20,5 para {fecha}", canal="prueba",
+        )
+        self.assertIn("Comparación de proveedores", html)
+        self.assertIn("comparar_proveedores", log.tools_invoked)
+        self.assertEqual(log.agente, "suministro")
+        self.assertFalse(self.env["purchase.order.line"].search_count([("product_id", "=", producto.id)]))
+
+    def test_comparar_proveedores_acepta_cantidad_primero_y_nombre_de_catalogo(self):
+        producto, variante = self.env["product.product"].create([
+            {"name": "[PRUEBA] CEMENTO SOL TIPO I – 42.5 KG", "default_code": "PRUEBA-NAT-64", "purchase_ok": True},
+            {"name": "[PRUEBA] CEMENTO SOL TIPO II – 42.5 KG", "default_code": "PRUEBA-NAT-65", "purchase_ok": True},
+        ])
+        self.env["product.supplierinfo"].create({
+            "product_id": producto.id, "partner_id": self.proveedor.id, "price": 25, "min_qty": 1, "delay": 1,
+        })
+        agente = self._agente(self.cmp)
+        manana = fields.Date.context_today(agente) + timedelta(days=1)
+        for texto in (
+            "comparar proveedores por 20 unidades de [prueba] cemento sol tipo I de 42,5kg",
+            f"comparar proveedores por 20 de {producto.default_code}",
+            f"comparar proveedores por 20 unid. del producto {producto.default_code} para {manana}",
+        ):
+            html, log = agente.procesar_mensaje(texto, canal="prueba")
+            self.assertEqual(log.resultado, "ok")
+            self.assertIn(producto.default_code, html)
+            self.assertNotIn(variante.default_code, html)
+            self.assertIn("500.00", html)
+        resultado = agente.ejecutar_herramienta("comparar_proveedores", {
+            "producto": producto.default_code, "cantidad": 20, "unidad": "kg",
+        })
+        self.assertFalse(resultado["ok"])
+        resultado = agente.ejecutar_herramienta("comparar_proveedores", {
+            "producto": "cemento sol tipo i", "cantidad": 20, "por_referencia": True,
+        })
+        self.assertFalse(resultado["ok"])
+
+    def test_comparar_proveedores_infiere_la_unidad_del_catalogo(self):
+        producto = self.env["product.product"].create({
+            "name": "[PRUEBA] Alambre por peso", "default_code": "CMP-ALAMBRE-KG",
+            "purchase_ok": True, "uom_id": self.env.ref("uom.product_uom_kgm").id,
+        })
+        self.env["product.supplierinfo"].create({
+            "product_id": producto.id, "partner_id": self.proveedor.id, "price": 4.29,
+        })
+        agente = self._agente(self.cmp)
+        for unidad in ("", " kg", " kilos"):
+            html, log = agente.procesar_mensaje(
+                f"comparar proveedores por 50{unidad} de {producto.default_code}", canal="prueba",
+            )
+            self.assertEqual(log.resultado, "ok")
+            self.assertIn(producto.default_code, html)
+            self.assertIn("50 kg", html)
+            self.assertIn("214.50", html)
+
+    def test_comparar_proveedores_restringe_rol(self):
+        resultado = self._agente(self.ven).ejecutar_herramienta(
+            "comparar_proveedores", {"producto": "64", "cantidad": 20},
+        )
+        self.assertEqual(resultado["estado"], "sin_permiso")
+
     def test_reposicion_minimos_considera_recepcion_pendiente(self):
         almacen = self.po.picking_type_id.warehouse_id
         ubicacion = almacen.lot_stock_id

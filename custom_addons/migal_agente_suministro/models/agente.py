@@ -8,6 +8,7 @@ proveedores, despachos pendientes y recepción con OCR de la guía.
 from collections import defaultdict
 import logging
 from datetime import timedelta
+from math import isfinite
 import re
 
 from markupsafe import Markup
@@ -17,6 +18,7 @@ from odoo.tools import format_date, format_datetime
 from odoo.tools.float_utils import float_compare, float_round
 
 from odoo.addons.migal_agente.agent.contracts import DATE, ORDER_REF
+from odoo.addons.migal_agente.agent.guardrails import normalize
 
 _logger = logging.getLogger(__name__)
 
@@ -109,6 +111,29 @@ class AgenteSuministro(models.AbstractModel):
                 "reglas": ["RN-011"],
                 "metodo": "sugerir_reposicion_minimos",
             },
+            "comparar_proveedores": {
+                "description": (
+                    "Compara tarifas vigentes de proveedores para una cantidad en la unidad de inventario "
+                    "del producto y, si se indica, una fecha requerida. Usa por_referencia si solo se "
+                    "proporciona un código y unidad si el usuario especifica la unidad."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "producto": {"type": "string", "minLength": 1, "maxLength": 120},
+                        "cantidad": {"type": "number", "minimum": 0, "maximum": 1000000000},
+                        "fecha_requerida": DATE,
+                        "unidad": {"type": "string", "minLength": 1, "maxLength": 40},
+                        "por_referencia": {"type": "boolean"},
+                    },
+                    "required": ["producto", "cantidad"],
+                    "additionalProperties": False,
+                },
+                "roles": ["CMP", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-012"],
+                "metodo": "comparar_proveedores",
+            },
             "consultar_recepcion": {
                 "description": "Cantidades pedidas, recibidas y pendientes de una orden de compra.",
                 "input_schema": {"type": "object", "properties": {"orden_compra": OC_REF},
@@ -143,6 +168,31 @@ class AgenteSuministro(models.AbstractModel):
         )
         if m:
             return "consultar_disponibilidad_producto", {"producto": m.group(1).strip()}
+        m = re.fullmatch(
+            r"comparar proveedores de (.+?) por (\d+(?:[.,]\d+)?)"
+            r"(?: para (\d{4}-\d{2}-\d{2}))?",
+            texto.rstrip(" ?"),
+        )
+        if m:
+            args = {"producto": m.group(1), "cantidad": m.group(2).replace(",", ".")}
+            if m.group(3):
+                args["fecha_requerida"] = m.group(3)
+            return "comparar_proveedores", args
+        m = re.fullmatch(
+            r"comparar proveedores por (\d+(?:[.,]\d+)?)(?: (unidad(?:es)?|unid\.?|kg|kilos?|kilogramos?))? "
+            r"(del producto|de) (.+?)(?: para (\d{4}-\d{2}-\d{2}))?",
+            texto.rstrip(" ?."),
+        )
+        if m:
+            args = {
+                "producto": m.group(4), "cantidad": m.group(1).replace(",", "."),
+                "por_referencia": m.group(3) == "del producto",
+            }
+            if m.group(2):
+                args["unidad"] = "kg" if m.group(2).startswith(("kg", "kilo")) else "unidades"
+            if m.group(5):
+                args["fecha_requerida"] = m.group(5)
+            return "comparar_proveedores", args
         m = re.search(r"\b(recepcion|recibido|llego)\b.*\b(p\d{5})\b", texto)
         if m:
             return "consultar_recepcion", {"orden_compra": m.group(2).upper()}
@@ -188,6 +238,15 @@ class AgenteSuministro(models.AbstractModel):
     def evaluar_cobertura_preliminar(self, cotizacion, fecha_requerida=None):
         return self.env["migal.agente.tool.cobertura"].evaluar(cotizacion, fecha_requerida)
 
+    def _buscar_producto_agente(self, consulta, filtros, solo_referencia=False):
+        Producto = self.env["product.product"]
+        dominio = [("company_id", "in", [False, self.env.company.id]), *filtros]
+        patron = consulta.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        referencias = Producto.search(dominio + [("default_code", "=ilike", patron)], limit=10)
+        if referencias or solo_referencia:
+            return referencias
+        return Producto.search(dominio + [("name", "ilike", patron)], limit=10)
+
     def consultar_disponibilidad_producto(self, producto):
         titulo = "Disponibilidad por ubicación"
         consulta = producto.strip()
@@ -195,12 +254,7 @@ class AgenteSuministro(models.AbstractModel):
             return self._resultado(False, "error", titulo, "Escribe el nombre o la referencia del producto.")
 
         compania = self.env.company
-        Producto = self.env["product.product"]
-        dominio = [("is_storable", "=", True), ("company_id", "in", [False, compania.id])]
-        patron = consulta.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        coincidencias = Producto.search(dominio + [("default_code", "=ilike", patron)], limit=10)
-        if not coincidencias:
-            coincidencias = Producto.search(dominio + [("name", "ilike", patron)], limit=10)
+        coincidencias = self._buscar_producto_agente(consulta, [("is_storable", "=", True)])
 
         if not coincidencias:
             return self._resultado(False, "error", titulo, f"No encontré un producto inventariable para «{consulta}».")
@@ -613,6 +667,147 @@ class AgenteSuministro(models.AbstractModel):
             Markup('<div class="text-break" style="overflow-wrap: anywhere"><strong>%s</strong>%s</div>')
             % (encabezado, detalle),
         ]
+
+    @staticmethod
+    def _palabras_para_comparar_producto(nombre):
+        palabras = re.findall(r"\d+(?:[.,]\d+)?|[a-z]+", normalize(nombre))
+        return [p.replace(",", ".") for p in palabras if p not in ("de", "del")]
+
+    def comparar_proveedores(self, producto, cantidad, fecha_requerida=None, unidad=None, por_referencia=False):
+        titulo = "Comparación de proveedores"
+        if not isfinite(cantidad) or not 0 < cantidad <= 1_000_000_000:
+            return self._resultado(False, "error", titulo, "Indica una cantidad positiva de hasta 1 000 000 000.")
+
+        hoy = self._hoy()
+        try:
+            fecha = fields.Date.to_date(fecha_requerida) if fecha_requerida else None
+        except ValueError:
+            return self._resultado(False, "error", titulo, "Indica una fecha válida en formato AAAA-MM-DD.")
+        if fecha and fecha < hoy:
+            return self._resultado(False, "error", titulo, "La fecha requerida debe ser igual o posterior a hoy.")
+
+        compania = self.env.company
+        filtros = [("purchase_ok", "=", True)]
+        coincidencias = self._buscar_producto_agente(producto.strip(), filtros, solo_referencia=por_referencia)
+        if not coincidencias and not por_referencia:
+            palabras = self._palabras_para_comparar_producto(producto)
+            if palabras:
+                # El patrón encuentra candidatos con guiones, espacios y separadores distintos.
+                patron = "%".join(p.replace(".", "_") for p in palabras)
+                candidatos = self.env["product.product"].search([
+                    ("company_id", "in", [False, compania.id]), *filtros, ("name", "ilike", patron),
+                ])
+                buscado = " " + " ".join(palabras) + " "
+                coincidencias = candidatos.filtered(
+                    lambda p: buscado in " " + " ".join(self._palabras_para_comparar_producto(p.name)) + " "
+                )[:10]
+        if not coincidencias:
+            return self._resultado(False, "error", titulo, "No encontré un producto que se pueda comprar.")
+        if len(coincidencias) > 1:
+            return self._resultado(
+                False, "ambiguo", titulo, "Hay varias coincidencias. Repite la consulta con la referencia interna.",
+                datos={"tabla": {"columnas": ["Producto", "Referencia"],
+                                "filas": [[p.name, p.default_code or ""] for p in coincidencias]}},
+            )
+
+        articulo = coincidencias
+        if unidad and normalize(unidad) != normalize(articulo.uom_id.name):
+            es_unidad = normalize(unidad) in ("unidad", "unidades", "unid", "unid.", "unit", "units")
+            es_kg = normalize(unidad) in ("kg", "kilo", "kilos", "kilogramo", "kilogramos")
+            if not (
+                (es_unidad and articulo.uom_id == self.env.ref("uom.product_uom_unit"))
+                or (es_kg and articulo.uom_id == self.env.ref("uom.product_uom_kgm"))
+            ):
+                return self._resultado(
+                    False, "error", titulo,
+                    f"{articulo.display_name} se compara en {articulo.uom_id.name}. "
+                    "Repite la consulta con la cantidad en esa unidad.",
+                )
+        unidad = articulo.uom_id
+        tarifas = self.env["product.supplierinfo"].search([
+            ("product_tmpl_id", "=", articulo.product_tmpl_id.id),
+            ("product_id", "in", [False, articulo.id]),
+            ("company_id", "in", [False, compania.id]),
+            ("partner_id.active", "=", True),
+            "|", ("date_start", "=", False), ("date_start", "<=", hoy),
+            "|", ("date_end", "=", False), ("date_end", ">=", hoy),
+        ])
+        opciones = []
+        for tarifa in tarifas:
+            unidad_proveedor = tarifa.product_uom_id
+            if not unidad._has_common_reference(unidad_proveedor):
+                continue
+            cantidad_proveedor = unidad._compute_quantity(cantidad, unidad_proveedor, round=False)
+            minimo = unidad_proveedor._compute_quantity(tarifa.min_qty, unidad, round=False)
+            precio = tarifa.price_discounted
+            moneda = tarifa.currency_id
+            llega = hoy + timedelta(days=tarifa.delay)
+            supera_minimo = float_compare(cantidad_proveedor, tarifa.min_qty, precision_digits=6) >= 0
+            precio_registrado = precio > 0
+            aplica = supera_minimo and precio_registrado
+            subtotal = moneda.round(precio * cantidad) if aplica else None
+            avisos_tarifa = []
+            if not supera_minimo:
+                avisos_tarifa.append("Cantidad inferior al mínimo de esta tarifa")
+            if not precio_registrado:
+                avisos_tarifa.append("Falta confirmar el precio")
+            if fecha and llega > fecha:
+                avisos_tarifa.append("Llegaría después de la fecha requerida")
+            opciones.append({
+                "proveedor": tarifa.partner_id.display_name,
+                "moneda": moneda.name,
+                "precio_unitario": precio if precio_registrado else None,
+                "total_estimado": subtotal,
+                "minimo": minimo,
+                "cantidad_proveedor": cantidad_proveedor,
+                "unidad_proveedor": unidad_proveedor.name,
+                "plazo_dias": tarifa.delay,
+                "llegada_estimada": fields.Date.to_string(llega),
+                "vigente_hasta": fields.Date.to_string(tarifa.date_end) if tarifa.date_end else None,
+                "aplica": aplica,
+                "avisos": avisos_tarifa,
+            })
+        opciones.sort(key=lambda o: (
+            o["moneda"], not o["aplica"],
+            o["llegada_estimada"] > fecha.isoformat() if fecha else False,
+            o["total_estimado"] if o["aplica"] else float("inf"),
+            o["plazo_dias"], o["proveedor"],
+        ))
+        filas = []
+        for opcion in opciones[:20]:
+            moneda = opcion["moneda"]
+            precio = opcion["precio_unitario"]
+            subtotal = opcion["total_estimado"]
+            campos = [
+                ("Cantidad en unidad del proveedor", f'{opcion["cantidad_proveedor"]:g} {opcion["unidad_proveedor"]}'),
+                ("Precio por unidad consultada", f"{moneda} {precio:,.4f}" if precio is not None else "Por confirmar"),
+                ("Subtotal estimado", f"{moneda} {subtotal:,.2f}" if subtotal is not None else "Por confirmar"),
+                ("Mínimo de la tarifa", f'{opcion["minimo"]:g} {unidad.name}'),
+                ("Plazo y llegada estimada", f'{opcion["plazo_dias"]} días · {opcion["llegada_estimada"]}'),
+                ("Vigencia hasta", opcion["vigente_hasta"] or "Sin fecha de fin registrada"),
+                ("Estado", " · ".join(opcion["avisos"]) or "Tarifa aplicable a la cantidad"),
+            ]
+            filas.append(self._fila_vertical(opcion["proveedor"], campos))
+
+        mensaje = f"{articulo.display_name} · {cantidad:g} {unidad.name} · {len(opciones)} tarifas vigentes comparables."
+        if fecha:
+            mensaje += f" Fecha requerida: {format_date(self.env, fecha)}."
+        if len(opciones) > 20:
+            mensaje += " Se muestran las primeras 20 tarifas."
+        return self._resultado(
+            True, "ok" if opciones else "sin_resultados", titulo, mensaje, reglas=["RN-012"],
+            avisos=[
+                "Las tarifas se agrupan por moneda. Los subtotales no incluyen impuestos ni flete.",
+                "Antes de elegir, Compras debe confirmar precio, stock, unidad o múltiplo de venta, "
+                "flete, impuestos, condiciones de pago y fecha real. La llegada se estima si se confirma hoy.",
+            ] if opciones else [],
+            datos={
+                "producto": articulo.display_name, "cantidad": cantidad, "unidad": unidad.name,
+                "fecha_requerida": fields.Date.to_string(fecha) if fecha else None,
+                "total_tarifas": len(opciones), "opciones": opciones[:20],
+                "tabla": {"columnas": ["Proveedor"], "filas": filas},
+            },
+        )
 
     def consultar_recepcion(self, orden_compra):
         po = self.env["purchase.order"].search([("name", "=", orden_compra.upper())], limit=1)
