@@ -134,6 +134,23 @@ class AgenteSuministro(models.AbstractModel):
                 "reglas": ["RN-012"],
                 "metodo": "comparar_proveedores",
             },
+            "proponer_borrador_compra": {
+                "description": (
+                    "Calcula qué comprar para una cotización abierta y una fecha requerida. "
+                    "Muestra compras pendientes y un proveedor sugerido. Para revisar y guardar, "
+                    "abre la cotización y usa el botón Preparar borrador de compra."
+                ),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {"referencia": ORDER_REF, "fecha_requerida": DATE},
+                    "required": ["referencia", "fecha_requerida"],
+                    "additionalProperties": False,
+                },
+                "roles": ["CMP", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-011", "RN-012"],
+                "metodo": "proponer_borrador_compra",
+            },
             "consultar_recepcion": {
                 "description": "Cantidades pedidas, recibidas y pendientes de una orden de compra.",
                 "input_schema": {"type": "object", "properties": {"orden_compra": OC_REF},
@@ -193,6 +210,13 @@ class AgenteSuministro(models.AbstractModel):
             if m.group(5):
                 args["fecha_requerida"] = m.group(5)
             return "comparar_proveedores", args
+        m = re.fullmatch(
+            r"(?:preparar )?borrador de compra (?:de|para) ([a-z]{1,4}\d{3,}(?:-\d+)?) "
+            r"para (\d{4}-\d{2}-\d{2})",
+            texto.rstrip(" ?."),
+        )
+        if m:
+            return "proponer_borrador_compra", {"referencia": m.group(1).upper(), "fecha_requerida": m.group(2)}
         m = re.search(r"\b(recepcion|recibido|llego)\b.*\b(p\d{5})\b", texto)
         if m:
             return "consultar_recepcion", {"orden_compra": m.group(2).upper()}
@@ -417,6 +441,7 @@ class AgenteSuministro(models.AbstractModel):
 
             lineas.append({
                 "producto": producto.display_name,
+                "producto_id": producto.id,
                 "unidad": producto.uom_id.name,
                 "pedido": pedido,
                 "libre_origen": libre,
@@ -723,6 +748,12 @@ class AgenteSuministro(models.AbstractModel):
                     f"{articulo.display_name} se compara en {articulo.uom_id.name}. "
                     "Repite la consulta con la cantidad en esa unidad.",
                 )
+        opciones = self._opciones_proveedores(articulo, cantidad, fecha)
+        return self._resultado_comparacion(articulo, cantidad, fecha, opciones)
+
+    def _opciones_proveedores(self, articulo, cantidad, fecha):
+        compania = self.env.company
+        hoy = self._hoy()
         unidad = articulo.uom_id
         tarifas = self.env["product.supplierinfo"].search([
             ("product_tmpl_id", "=", articulo.product_tmpl_id.id),
@@ -754,6 +785,7 @@ class AgenteSuministro(models.AbstractModel):
             if fecha and llega > fecha:
                 avisos_tarifa.append("Llegaría después de la fecha requerida")
             opciones.append({
+                "tarifa_id": tarifa.id,
                 "proveedor": tarifa.partner_id.display_name,
                 "moneda": moneda.name,
                 "precio_unitario": precio if precio_registrado else None,
@@ -773,6 +805,11 @@ class AgenteSuministro(models.AbstractModel):
             o["total_estimado"] if o["aplica"] else float("inf"),
             o["plazo_dias"], o["proveedor"],
         ))
+        return opciones
+
+    def _resultado_comparacion(self, articulo, cantidad, fecha, opciones):
+        titulo = "Comparación de proveedores"
+        unidad = articulo.uom_id
         filas = []
         for opcion in opciones[:20]:
             moneda = opcion["moneda"]

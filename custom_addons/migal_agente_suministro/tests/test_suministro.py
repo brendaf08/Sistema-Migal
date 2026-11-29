@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from odoo import Command, fields
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -257,6 +258,99 @@ class TestAgenteSuministro(TransactionCase):
     def test_entregas_en_riesgo_restringe_rol(self):
         resultado = self._agente(self.ven).ejecutar_herramienta("priorizar_entregas_en_riesgo", {})
         self.assertEqual(resultado["estado"], "sin_permiso")
+
+    def test_borrador_compra_revisa_faltante_y_reutiliza_solicitud(self):
+        comprador = new_test_user(self.env, login="cmp_borrador_sum", groups=(
+            "purchase.group_purchase_user,stock.group_stock_user,sales_team.group_sale_salesman"
+        ))
+        agente = self._agente(comprador)
+        almacen = self.po.picking_type_id.warehouse_id
+        hoy = fields.Date.context_today(agente)
+        fecha = hoy + timedelta(days=5)
+        producto = self.env["product.product"].create({
+            "name": "[PRUEBA] Cemento borrador", "is_storable": True, "purchase_ok": True,
+        })
+        caja = self.env["uom.uom"].create({
+            "name": "[PRUEBA] Caja 5", "relative_uom_id": producto.uom_id.id, "relative_factor": 5,
+        })
+        tarifa = self.env["product.supplierinfo"].create({
+            "product_id": producto.id, "partner_id": self.proveedor.id, "price": 100,
+            "discount": 10, "product_uom_id": caja.id, "min_qty": 1, "delay": 1,
+        })
+        self.env["stock.quant"]._update_available_quantity(producto, almacen.lot_stock_id, 5)
+        cotizacion = self.env["sale.order"].create({
+            "partner_id": self.proveedor.id, "warehouse_id": almacen.id, "user_id": comprador.id,
+            "order_line": [Command.create({"product_id": producto.id, "product_uom_qty": 25})],
+        })
+        compra = self.env["purchase.order"].create({
+            "partner_id": self.proveedor.id, "picking_type_id": almacen.in_type_id.id,
+            "order_line": [Command.create({
+                "product_id": producto.id, "product_uom_id": producto.uom_id.id, "product_qty": 5,
+                "date_planned": fields.Datetime.now() + timedelta(days=2),
+            })],
+        })
+        compra.button_confirm()
+        compra.picking_ids.move_ids.date = fields.Datetime.now() + timedelta(days=2)
+        pendiente = self.env["purchase.order"].create({
+            "partner_id": self.proveedor.id, "picking_type_id": almacen.in_type_id.id,
+            "order_line": [Command.create({
+                "product_id": producto.id, "product_uom_id": producto.uom_id.id, "product_qty": 10,
+            })],
+        })
+        html, log = agente.procesar_mensaje(f"borrador de compra de {cotizacion.name} para {fecha}", canal="prueba")
+        self.assertEqual(log.resultado, "ok", html)
+        self.assertIn("proponer_borrador_compra", log.tools_invoked)
+        self.assertIn(pendiente.name, html)
+        resultado = agente.ejecutar_herramienta("proponer_borrador_compra", {
+            "referencia": cotizacion.name, "fecha_requerida": fecha.isoformat(),
+        })
+        propuesta = resultado["datos"]["propuestas"][0]
+        self.assertEqual(propuesta["cantidad_propuesta"], 15)
+        self.assertEqual(propuesta["recepcion_en_plazo"], 5)
+        self.assertEqual({c["referencia"] for c in propuesta["compras_abiertas"]}, {compra.name, pendiente.name})
+        dominio = [("migal_origen_cotizacion_id", "=", cotizacion.id)]
+        self.assertFalse(self.env["purchase.order"].search(dominio))
+
+        contexto = agente.widget_contexto("sale.order", cotizacion.id)
+        self.assertIn("suministro_borrador_compra", [a["id"] for a in contexto["acciones"]])
+        accion = agente.widget_abrir("suministro_borrador_compra", "sale.order", cotizacion.id)
+        self.assertEqual(accion["context"]["default_cotizacion_id"], cotizacion.id)
+        wizard = self.env[accion["res_model"]].with_user(comprador).with_context(**accion["context"]).create({
+            "producto_id": producto.id, "fecha_requerida": fecha,
+        })
+        with self.assertRaises(UserError):
+            wizard.action_guardar_borrador()
+        wizard.action_revisar()
+        self.assertEqual(wizard.tarifa_id.id, tarifa.id)
+        self.assertFalse(self.env["purchase.order"].search(dominio))
+        wizard.validar_compras = True
+
+        self.env["stock.quant"]._update_available_quantity(producto, almacen.lot_stock_id, 5)
+        with self.assertRaisesRegex(UserError, "Cambió el faltante"):
+            wizard.action_guardar_borrador()
+        wizard.action_revisar()
+        wizard.validar_compras = True
+        accion = wizard.action_guardar_borrador()
+        borrador = self.env["purchase.order"].search(dominio)
+        self.assertEqual(accion["res_id"], borrador.id)
+        self.assertEqual(borrador.state, "draft")
+        self.assertFalse(borrador.picking_ids)
+        self.assertEqual(borrador.origin, cotizacion.name)
+        self.assertEqual(borrador.partner_id, self.proveedor)
+        self.assertEqual(borrador.order_line.product_uom_id, caja)
+        self.assertEqual(borrador.order_line.product_qty, 2)
+        self.assertEqual(borrador.order_line.price_subtotal, 180)
+        self.assertTrue(any("RN-012" in m.body for m in borrador.message_ids))
+        self.assertEqual(wizard.action_guardar_borrador()["res_id"], borrador.id)
+        self.assertEqual(self.env["purchase.order"].search_count(dominio), 1)
+
+    def test_borrador_compra_restringe_rol(self):
+        agente = self._agente(self.ven)
+        resultado = agente.ejecutar_herramienta("proponer_borrador_compra", {
+            "referencia": "S00001", "fecha_requerida": "2099-01-01",
+        })
+        self.assertEqual(resultado["estado"], "sin_permiso")
+        self.assertFalse(self.env["migal.suministro.borrador.compra"].with_user(self.ven).has_access("create"))
 
     def test_comparar_proveedores_normaliza_unidades_y_filtra_tarifas(self):
         hoy = fields.Date.context_today(self.env.user)
