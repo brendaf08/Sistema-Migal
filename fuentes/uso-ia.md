@@ -11,8 +11,8 @@ La revisión y aprobación del contenido generado con apoyo de IA son responsabi
 | OpenAI Codex | Elaboración de los cambios documentales de procesos y reglas, datos y trazabilidad, y casos de prueba. | Ramas `codex/b2-procesos-reglas`, `codex/b3-datos-trazabilidad` y `codex/b4-casos-prueba`, integradas mediante los PR #8, #9 y #10. |
 | GitHub Copilot (revisor de PR) | Revisión automática de los Pull Requests. | Revisiones de `copilot-pull-request-reviewer[bot]` en los PR #5 al #19. |
 | Herramientas LLM (ChatGPT / Claude) | Asistencia en la programación en Python, depuración de errores y generación de datos sintéticos (JSON) para el entorno de pruebas del Agente Comercial O2C. | Commits de implementación del agente comercial integrados en el PR #19. |
-
 | ChatGPT (OpenAI) | Apoyo en la elaboración y corrección del addon de reportes y las personalizaciones comerciales de Odoo 19. | Cambios en `migal_reportes` y `partner_relation_multi`. Validación estática durante la publicación. |
+| Google AI Pro (Gemini CLI / Jules) | Asistencia en el diseño, implementación, pruebas unitarias y documentación del Agente de Cuentas por Cobrar (`migal_agente_cobranzas`): lista priorizada de cobranza, borrador individual de recordatorio WhatsApp y listeners de eventos `EV-018` y `EV-058`. | Cambios en `custom_addons/migal_agente_cobranzas/` preparados en la rama `feat/agente-cobranzas` (responsable: Gabriel Martínez), sujetos a revisión de Diego, aprobación de Luis y ejecución de pruebas en Odoo. |
 
 Los PRs registran además una aprobación humana antes de su integración en la rama principal.
 
