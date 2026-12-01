@@ -23,6 +23,89 @@ class TestAgenteContabilidad(TransactionCase):
     def agente(self, user):
         return self.env["migal.agente"].with_user(user)
 
+    def _crear_factura_proveedor(self, company, proveedor, producto, *, precio=100, con_oc=False, posted=True):
+        Move = self.env["account.move"].with_company(company)
+        linea = {
+            "product_id": producto.id,
+            "price_unit": precio,
+            "tax_ids": [],
+        }
+        if con_oc:
+            if "purchase.order" not in self.env:
+                self.skipTest("purchase.order no está disponible para validar facturas con OC.")
+            oc = self.env["purchase.order"].with_company(company).create({
+                "partner_id": proveedor.id,
+                "company_id": company.id,
+                "order_line": [Command.create({
+                    "product_id": producto.id,
+                    "name": producto.name,
+                    "product_qty": 1,
+                    "price_unit": precio,
+                    "date_planned": self.hoy,
+                })],
+            })
+            oc.button_confirm()
+            linea["purchase_line_id"] = oc.order_line[0].id
+        factura = Move.create({
+            "move_type": "in_invoice",
+            "partner_id": proveedor.id,
+            "company_id": company.id,
+            "invoice_date": self.hoy,
+            "invoice_line_ids": [Command.create(linea)],
+        })
+        if posted:
+            self._asignar_documento_latam_compra(factura)
+            factura.action_post()
+        return factura
+
+    def _asignar_documento_latam_compra(self, factura):
+        if "l10n_latam_document_number" not in factura._fields:
+            return
+        if not factura.l10n_latam_use_documents:
+            return
+
+        seq = getattr(self, "_latam_doc_seq", 0) + 1
+        self._latam_doc_seq = seq
+        factura.l10n_latam_document_number = "F001-%08d" % seq
+
+    def _crear_company(self, nombre):
+        company = self.env["res.company"].create({"name": nombre})
+        self.env.user.company_ids = [(4, company.id)]
+        return company
+
+    def _journal_compra(self, company):
+        journal = self.env["account.journal"].search([
+            ("type", "=", "purchase"), ("company_id", "=", company.id)], limit=1)
+        if journal:
+            return journal
+        cuenta = self.env["account.account"].search([
+            ("company_ids", "in", company.id), ("deprecated", "=", False)], limit=1)
+        if not cuenta:
+            self.skipTest("La compañía de prueba no tiene cuentas contables configuradas.")
+        return self.env["account.journal"].create({
+            "name": "Compra %s" % company.name,
+            "type": "purchase",
+            "code": "PC%s" % company.id,
+            "company_id": company.id,
+            "default_account_id": cuenta.id,
+        })
+
+    def _asegurar_cuentas_compania(self, company):
+        """Garantiza datos mínimos para crear facturas en una compañía secundaria."""
+        if not self.env["account.journal"].search([("type", "=", "purchase"), ("company_id", "=", company.id)], limit=1):
+            try:
+                self.env["account.chart.template"]._load(
+                    template_code=self.env.company.chart_template,
+                    company=company,
+                    install_demo=False,
+                )
+            except Exception:
+                self._journal_compra(company)
+
+    def _patch_consultar(self, **kwargs):
+        AgenteCont = type(self.env["migal.agente.contabilidad"])
+        return patch.object(AgenteCont, "_consultar", create=True, **kwargs)
+
     def test_registrado(self):
         self.assertIn("contabilidad", self.env["migal.agente"]._agentes())
 
@@ -39,4 +122,275 @@ class TestAgenteContabilidad(TransactionCase):
         res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
         self.assertTrue(res["ok"])
         self.assertIn("igv_ventas", res["datos"])
-        self.assertNotIn("Simulado", str(res["datos"]["tabla"]), "Cobranzas y pagos están instalados: respuesta real")
+        agentes = self.env["migal.agente"]._agentes()
+        if "cobranzas" in agentes and "pagos" in agentes:
+            self.assertNotIn(
+                "Simulado", str(res["datos"]["tabla"]),
+                "Cobranzas y pagos están instalados: respuesta real")
+            self.assertEqual(res["datos"]["fuentes"]["resumen_cartera"]["estado_fuente"], "real")
+            self.assertEqual(res["datos"]["fuentes"]["resumen_obligaciones"]["estado_fuente"], "real")
+        else:
+            for fuente in ("resumen_cartera", "resumen_obligaciones"):
+                info = res["datos"]["fuentes"][fuente]
+                self.assertIn(info["estado_fuente"], ("simulado", "fallido", "contrato", "excepcional"))
+                self.assertFalse(info["disponible"])
+
+    def test_pendientes_cierre_filtra_por_compania(self):
+        company_b = self._crear_company("Empresa Contabilidad B")
+        self._asegurar_cuentas_compania(company_b)
+        proveedor_a = self.env["res.partner"].create({"name": "Proveedor A contabilidad"})
+        proveedor_b = self.env["res.partner"].with_company(company_b).create(
+            {"name": "Proveedor B contabilidad", "company_id": company_b.id})
+        producto = self.env["product.product"].create({"name": "Producto contabilidad compañía"})
+
+        usuario_a = new_test_user(
+            self.env, login="fco_contabilidad_a", groups="account.group_account_invoice",
+            company_id=self.env.company.id, company_ids=[(6, 0, [self.env.company.id, company_b.id])])
+        agente = self.env["migal.agente.contabilidad"].with_user(usuario_a).with_company(self.env.company)
+        base = agente.pendientes_cierre()
+
+        # Datos en compañía A: 1 borrador y 1 factura sin OC posted.
+        self._crear_factura_proveedor(self.env.company, proveedor_a, producto, precio=10, posted=False)
+        self._crear_factura_proveedor(self.env.company, proveedor_a, producto, precio=20, posted=True)
+
+        # Datos en compañía B: no deben contarse para el usuario en compañía A.
+        self._crear_factura_proveedor(company_b, proveedor_b, producto, precio=30, posted=False)
+        self._crear_factura_proveedor(company_b, proveedor_b, producto, precio=40, posted=True)
+
+        res = agente.pendientes_cierre()
+
+        self.assertEqual(res["datos"]["company_id"], self.env.company.id)
+        self.assertEqual(res["datos"]["borradores"], base["datos"]["borradores"] + 1)
+        self.assertEqual(res["datos"]["facturas_sin_oc"], base["datos"]["facturas_sin_oc"] + 1)
+
+    def test_pendientes_cierre_consulta_simulada(self):
+        respuesta = {
+            "ok": True, "estado": "ok", "simulado": True,
+            "titulo": "Cartera simulada", "mensaje": "Simulado",
+            "datos": {"por_cobrar": 100.0, "vencido": 20.0, "tramos": {}},
+        }
+        with self._patch_consultar(return_value=respuesta):
+            res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        self.assertEqual(res["estado"], "alerta")
+        self.assertIn("Simulado", str(res["datos"]["tabla"]))
+        self.assertTrue(any("simulada" in aviso.lower() for aviso in res["avisos"]))
+        self.assertEqual(res["datos"]["fuentes"]["resumen_cartera"]["estado_fuente"], "simulado")
+        self.assertEqual(res["datos"]["fuentes"]["resumen_obligaciones"]["estado_fuente"], "simulado")
+        self.assertFalse(res["datos"]["fuentes"]["resumen_cartera"]["disponible"])
+
+    def test_pendientes_cierre_consulta_real_parcial_se_invalida(self):
+        def _consultar(_self, contrato, _args):
+            if contrato == "resumen_cartera":
+                return {
+                    "ok": True, "estado": "ok", "simulado": False,
+                    "titulo": "Cartera parcial", "mensaje": "Parcial",
+                    "datos": {"por_cobrar": 100.0, "tramos": {}},
+                }
+            return {
+                "ok": True, "estado": "ok", "simulado": False,
+                "titulo": "Obligaciones", "mensaje": "Ok",
+                "datos": {"por_pagar": 50.0, "vencido": 10.0, "proximos_7_dias": 0.0},
+            }
+
+        with self._patch_consultar(new=_consultar):
+            res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+
+        fuente = res["datos"]["fuentes"]["resumen_cartera"]
+        self.assertEqual(fuente["estado_fuente"], "fallido")
+        self.assertFalse(fuente["disponible"])
+        self.assertEqual(res["estado"], "alerta")
+        self.assertIn("No disponible / No disponible", str(res["datos"]["tabla"]))
+
+    def test_pendientes_cierre_consulta_fallida_inexistente_y_excepcional(self):
+        casos = [
+            ({"ok": False, "estado": "error", "mensaje": "falló", "datos": {}}, "fallido"),
+            ({"ok": False, "estado": "contrato", "mensaje": "no autorizado", "datos": {}}, "contrato"),
+        ]
+        for respuesta, estado_esperado in casos:
+            with self._patch_consultar(return_value=respuesta):
+                res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+            self.assertEqual(res["estado"], "alerta")
+            self.assertEqual(res["datos"]["fuentes"]["resumen_cartera"]["estado_fuente"], estado_esperado)
+            self.assertIn("No disponible", str(res["datos"]["tabla"]))
+            self.assertTrue(any("no está disponible" in aviso.lower() or "simulada" in aviso.lower()
+                                for aviso in res["avisos"]))
+
+        with self._patch_consultar(side_effect=RuntimeError("boom")):
+            res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        self.assertEqual(res["estado"], "alerta")
+        self.assertEqual(res["datos"]["fuentes"]["resumen_cartera"]["estado_fuente"], "excepcional")
+        self.assertIn("No disponible", str(res["datos"]["tabla"]))
+
+    def test_pendientes_cierre_facturas_sin_oc_semantica(self):
+        company = self.env.company
+        proveedor = self.env["res.partner"].create({"name": "Proveedor OC contabilidad"})
+        producto = self.env["product.product"].create({"name": "Producto OC contabilidad"})
+
+        # Sin OC: debe contar.
+        self._crear_factura_proveedor(company, proveedor, producto, precio=10, con_oc=False)
+
+        esperado = 1
+        if "purchase.order" in self.env and "purchase_line_id" in self.env["account.move.line"]._fields:
+            producto2 = self.env["product.product"].create({"name": "Producto OC contabilidad 2"})
+            # Con OC: no debe contar.
+            self._crear_factura_proveedor(company, proveedor, producto, precio=20, con_oc=True)
+
+            # Líneas mixtas (una con OC y otra sin OC): no debe contar como "sin OC".
+            oc = self.env["purchase.order"].with_company(company).create({
+                "partner_id": proveedor.id,
+                "company_id": company.id,
+                "order_line": [Command.create({
+                    "product_id": producto.id,
+                    "name": producto.name,
+                    "product_qty": 1,
+                    "price_unit": 30,
+                    "date_planned": self.hoy,
+                })],
+            })
+            oc.button_confirm()
+            mixta = self.env["account.move"].with_company(company).create({
+                "move_type": "in_invoice",
+                "partner_id": proveedor.id,
+                "company_id": company.id,
+                "invoice_date": self.hoy,
+                "invoice_line_ids": [
+                    Command.create({"product_id": producto.id, "price_unit": 30, "tax_ids": [],
+                                    "purchase_line_id": oc.order_line[0].id}),
+                    Command.create({"product_id": producto2.id, "price_unit": 40, "tax_ids": []}),
+                ],
+            })
+            self._asignar_documento_latam_compra(mixta)
+            mixta.action_post()
+
+        res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        self.assertEqual(res["datos"]["facturas_sin_oc"], esperado)
+
+    def test_pendientes_cierre_is_reconciled_ausente(self):
+        Payment = self.env["account.payment"]
+        campos_originales = Payment._fields
+        campos_sin_reconciled = dict(campos_originales)
+        campos_sin_reconciled.pop("is_reconciled", None)
+
+        with patch.object(type(Payment), "_fields", campos_sin_reconciled):
+            res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+
+        self.assertEqual(res["estado"], "alerta")
+        self.assertIsNone(res["datos"]["pagos_sin_conciliar"])
+        self.assertFalse(res["datos"]["pagos_sin_conciliar_calculable"])
+        self.assertIn("No calculable", str(res["datos"]["tabla"]))
+        self.assertTrue(any("is_reconciled" in aviso for aviso in res["avisos"]))
+
+    def test_pendientes_cierre_igv_mensual_y_aislamiento(self):
+        base = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        company_b = self._crear_company("Empresa IGV B")
+        self._asegurar_cuentas_compania(company_b)
+
+        cliente = self.env["res.partner"].create({"name": "Cliente IGV contabilidad"})
+        producto = self.env["product.product"].create({"name": "Producto IGV contabilidad", "list_price": 100})
+        impuesto = self.env["account.tax"].search([
+            ("type_tax_use", "=", "sale"), ("company_id", "=", self.env.company.id)], limit=1)
+        if not impuesto:
+            self.skipTest("No hay impuesto de venta disponible para calcular IGV.")
+
+        factura = self.env["account.move"].create({
+            "move_type": "out_invoice",
+            "partner_id": cliente.id,
+            "company_id": self.env.company.id,
+            "invoice_date": self.hoy,
+            "invoice_line_ids": [Command.create({
+                "product_id": producto.id,
+                "price_unit": 100,
+                "tax_ids": [Command.set(impuesto.ids)],
+            })],
+        })
+        factura.action_post()
+        igv_esperado = round(sum(factura.mapped("amount_tax_signed")), 2)
+
+        res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        self.assertEqual(res["datos"]["company_id"], self.env.company.id)
+        self.assertAlmostEqual(res["datos"]["igv_ventas"] - base["datos"]["igv_ventas"], igv_esperado, places=2)
+
+        # Si la compañía B permite crear un movimiento con IGV, no debe afectar a la compañía A.
+        impuesto_b = self.env["account.tax"].search([
+            ("type_tax_use", "=", "sale"), ("company_id", "=", company_b.id)], limit=1)
+        if not impuesto_b:
+            self.skipTest("No hay impuesto de venta disponible en la compañía B para validar aislamiento de IGV.")
+
+        try:
+            cliente_b = self.env["res.partner"].with_company(company_b).create(
+                {"name": "Cliente IGV B", "company_id": company_b.id})
+            producto_b = self.env["product.product"].with_company(company_b).create(
+                {"name": "Producto IGV B", "list_price": 200})
+            factura_b = self.env["account.move"].with_company(company_b).create({
+                "move_type": "out_invoice",
+                "partner_id": cliente_b.id,
+                "company_id": company_b.id,
+                "invoice_date": self.hoy,
+                "invoice_line_ids": [Command.create({
+                    "product_id": producto_b.id,
+                    "price_unit": 200,
+                    "tax_ids": [Command.set(impuesto_b.ids)],
+                })],
+            })
+            factura_b.action_post()
+        except Exception as err:
+            self.skipTest("No fue posible preparar la factura de IGV en la compañía B: %s" % err)
+
+        res_b = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        self.assertAlmostEqual(
+            res_b["datos"]["igv_ventas"], res["datos"]["igv_ventas"], places=2,
+            msg="El IGV de la compañía B no debe incluirse en el cálculo de la compañía A.")
+
+    def test_pendientes_cierre_pagos_conciliados_y_no_conciliados(self):
+        Payment = self.env["account.payment"]
+        if "is_reconciled" not in Payment._fields:
+            self.skipTest("account.payment no tiene is_reconciled en este entorno.")
+
+        diario = self.env["account.journal"].search([
+            ("type", "in", ("bank", "cash")), ("company_id", "=", self.env.company.id)], limit=1)
+        if not diario:
+            self.skipTest("No hay diario de banco/caja para crear pagos de prueba.")
+
+        proveedor = self.env["res.partner"].create({"name": "Proveedor pagos contabilidad"})
+        metodo = diario.outbound_payment_method_line_ids[:1]
+        vals = {
+            "payment_type": "outbound",
+            "partner_type": "supplier",
+            "partner_id": proveedor.id,
+            "journal_id": diario.id,
+            "amount": 50,
+            "date": self.hoy,
+            "company_id": self.env.company.id,
+        }
+        if metodo:
+            vals["payment_method_line_id"] = metodo.id
+        base = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        if not base["datos"].get("pagos_sin_conciliar_calculable"):
+            self.skipTest("El indicador de pagos sin conciliar no es calculable en este entorno.")
+
+        pago_no_conciliado = Payment.create(vals)
+        pago_no_conciliado.action_post()
+
+        pago_conciliado = False
+        try:
+            producto = self.env["product.product"].create({"name": "Producto pago conciliado contabilidad"})
+            factura = self._crear_factura_proveedor(self.env.company, proveedor, producto, precio=30, posted=True)
+            wizard = self.env["account.payment.register"].with_context(
+                active_model="account.move", active_ids=factura.ids).create({
+                    "journal_id": diario.id,
+                    "amount": 30,
+                    "payment_date": self.hoy,
+                })
+            if metodo and "payment_method_line_id" in wizard._fields:
+                wizard.payment_method_line_id = metodo.id
+            pagos = wizard._create_payments()
+            pago_conciliado = bool(pagos.filtered("is_reconciled"))
+        except Exception as err:
+            self.skipTest("No fue posible crear de forma segura un pago conciliado: %s" % err)
+
+        self.assertFalse(pago_no_conciliado.is_reconciled)
+        self.assertTrue(pago_conciliado, "El pago conciliado no se pudo verificar como conciliado.")
+        res = self.agente(self.fco).ejecutar_herramienta("pendientes_cierre", {})
+        self.assertTrue(res["datos"]["pagos_sin_conciliar_calculable"])
+        # El pago conciliado no debe sumar; el no conciliado sí incrementa el conteo.
+        self.assertEqual(res["datos"]["pagos_sin_conciliar"], base["datos"]["pagos_sin_conciliar"] + 1)
