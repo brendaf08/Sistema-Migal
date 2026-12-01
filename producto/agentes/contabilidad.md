@@ -12,7 +12,7 @@ Lee primero [AGENTS.md](../../AGENTS.md) y la [guía del equipo](README.md). Los
 
 | Herramienta | Qué hace | Roles |
 |---|---|---|
-| `pendientes_cierre` | Revisión de cierre: borradores, pagos sin conciliar, facturas sin OC, IGV referencial y saldos (consulta a cobranzas y pagos). | FCO, GER |
+| `pendientes_cierre` | Revisión de cierre de la compañía activa: facturas y notas de crédito de cliente y proveedor en borrador, pagos sin conciliar cuando el indicador es calculable, facturas proveedor sin orden de compra, IGV referencial del periodo y saldos por cobrar/vencido y por pagar/vencido obtenidos por consultas interagente a Cobranzas y Pagos. Clasifica la disponibilidad de cada fuente (`real`, `simulado`, `fallido`, `contrato`, `excepcional`); cuando la información no está disponible, no confiable o incompleta, no la presenta como saldo real ni la convierte en cero ficticio. Si el indicador de pagos sin conciliar no es calculable (por ejemplo, ausencia de `is_reconciled`), lo reporta como no calculable y marca el estado global en `alerta`. | FCO, GER |
 
 ## 2. Por construir (en este orden)
 
@@ -35,6 +35,8 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 | Escucha (evento) | `EV-043` Pago aplicado a deuda | cobranzas | Método creado, lógica por hacer |
 | Escucha (evento) | `EV-055` Pago a proveedor aplicado a obligación | pagos | Método creado, lógica por hacer |
 
+Nota: `resumen_cartera` y `resumen_obligaciones` se consumen solo por `self._consultar(...)`. Si la respuesta es simulada, fallida, excepcional, de contrato no disponible/no autorizado, o real pero incompleta, `pendientes_cierre` no la usa como saldo real; la reporta en `datos.fuentes`, avisos y controles según corresponda. No se modifican firmas, propietarios ni consumidores de contratos en INT-02.
+
 ## 4. Datos de prueba
 
 Todas las facturas y pagos «[PRUEBA]» de clientes y proveedores; los saldos de cobranzas y pagos llegan por consulta. Se cargan con `infra/odoo/cargar_datos_demo.ps1` (script `herramientas/datos_prueba_agentes.py`). Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
@@ -47,7 +49,12 @@ Todas las facturas y pagos «[PRUEBA]» de clientes y proveedores; los saldos de
 ## 6. Terminado significa
 
 - Cada herramienta nueva declarada en `_herramientas()` con descripción, `input_schema` cerrado, roles y reglas RN.
-- Pruebas en `tests/test_contabilidad.py` que pasan: herramienta, permiso por rol y frase de chat.
-- Las consultas que ofreces devuelven las mismas claves que `ejemplo_salida` del catálogo.
+- Pruebas en `tests/test_contabilidad.py` que pasan: herramienta, permiso por rol y frase de chat. Para `pendientes_cierre`, cubrir también aislamiento por compañía, disponibilidad de fuentes interagente, indicadores no calculables, semántica de facturas sin OC e IGV referencial cuando aplique.
+- La herramienta `pendientes_cierre` mantiene las claves de salida ya consumidas y puede incluir claves diagnósticas aditivas compatibles, sin cambiar la firma del contrato/herramienta.
 - Toda la batería pasa (`-u migal_agente_contabilidad --test-tags /migal_agente,/migal_agente_contabilidad`).
 - PR a `main` con las cuatro secciones de CONTRIBUTING, revisado por Luis y aprobado por Luis.
+
+### Limitaciones conocidas
+
+- **Compatibilidad de salida:** `pendientes_cierre` mantiene las claves originales. Puede incluir claves diagnósticas aditivas (por ejemplo, `company_id`, `pagos_sin_conciliar_calculable`, `fuentes`). `datos.pagos_sin_conciliar` puede ser `None` cuando el indicador no es calculable; para interpretarlo, consultar `datos.pagos_sin_conciliar_calculable`.
+- **Facturas proveedor sin OC:** la semántica cuenta facturas proveedor publicadas sin ninguna línea vinculada a OC; una factura con líneas mixtas no se considera sin OC. Si el entorno no tiene `purchase` instalado o falta `purchase_line_id`, el indicador no debe interpretarse como detección fiable de ausencia de OC y puede incluir facturas proveedor publicadas por limitación del entorno.
