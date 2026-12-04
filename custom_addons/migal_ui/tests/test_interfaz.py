@@ -1,0 +1,119 @@
+from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.exceptions import AccessError, ValidationError
+
+
+@tagged('post_install', '-at_install')
+class TestInterfazMigal(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env['res.lang']._activate_lang('es_PE')
+        cls.sales = new_test_user(cls.env, login='test_migal_ui_ventas', groups='sales_team.group_sale_salesman')
+        cls.other = new_test_user(cls.env, login='test_migal_ui_otro', groups='base.group_user')
+        cls.action = cls.env['ir.actions.act_window'].create({
+            'name': 'Prueba vistas', 'res_model': 'res.partner', 'view_mode': 'list,kanban,form',
+        })
+
+    def test_preferencia_personal_sin_alterar_otro_usuario(self):
+        action = self.action.with_user(self.sales)
+        action.migal_guardar_vistas('kanban', ['list'])
+        self.assertEqual(action.migal_configuracion_vistas(), {'default': 'kanban', 'hidden': ['list']})
+        self.assertEqual(action.views[0][1], 'kanban')
+        # Ocultar un botón no elimina vistas ni impide abrir los registros.
+        self.assertEqual({mode for _, mode in action.views}, {'list', 'kanban', 'form'})
+        self.assertEqual(self.action.with_user(self.other).migal_configuracion_vistas(), {'default': 'list', 'hidden': []})
+        with self.assertRaises(AccessError):
+            self.other.with_user(self.sales).write({'migal_vistas_preferidas': {}})
+
+    def test_no_ocultar_inicial_ni_guardar_vista_inexistente(self):
+        action = self.action.with_user(self.sales)
+        with self.assertRaises(ValidationError):
+            action.migal_guardar_vistas('kanban', ['kanban'])
+        with self.assertRaises(ValidationError):
+            action.migal_guardar_vistas('calendar', [])
+
+    def test_tablero_pos_kanban_y_asistente_sin_cambio(self):
+        pos = self.action.copy({'res_model': 'pos.config', 'view_mode': 'list,kanban,form'})
+        self.assertEqual(pos.with_user(self.sales).views[0][1], 'kanban')
+        wizard = pos.copy({'target': 'new'})
+        self.assertEqual(wizard.with_user(self.sales).views[0][1], 'list')
+
+    def test_chat_visible_sin_acceso_a_auditoria(self):
+        visible = self.env['ir.ui.menu'].with_user(self.sales)._visible_menu_ids()
+        self.assertIn(self.env.ref('migal_agente.menu_migal_agente_chat').id, visible)
+        self.assertNotIn(self.env.ref('migal_agente.menu_migal_agente_log').id, visible)
+        self.assertFalse(self.env['ir.model.access'].with_user(self.sales).check('migal.agente.log', 'read', False))
+
+    def test_catalogo_central_sin_perder_acceso_a_productos(self):
+        user = new_test_user(self.env, login='test_migal_ui_areas', groups=(
+            'sales_team.group_sale_manager,stock.group_stock_manager,'
+            'purchase.group_purchase_user,point_of_sale.group_pos_user,account.group_account_invoice'
+        ))
+        menus = self.env['ir.ui.menu'].with_user(user).load_menus(False)
+        for xmlid in (
+            'sale.product_menu_catalog', 'sale.menu_product_template_action',
+            'purchase.menu_purchase_products', 'purchase.menu_procurement_partner_contact_form',
+            'point_of_sale.pos_config_menu_catalog', 'point_of_sale.menu_pos_products',
+            'account.product_product_menu_sellable', 'account.product_product_menu_purchasable',
+            'sale.sale_order_menu', 'migal_ocr.menu_migal_ocr_documento',
+        ):
+            self.assertNotIn(self.env.ref(xmlid).id, menus, xmlid)
+        for xmlid in ('stock.menu_product_variant_config_stock', 'sale.menu_sale_order',
+                      'purchase.menu_procurement_management_supplier_name', 'migal_ui.clientes_menu'):
+            self.assertIn(self.env.ref(xmlid).id, menus, xmlid)
+        self.env['product.product'].with_user(user).check_access('read')
+
+    def test_recorridos_comerciales_y_catalogo_reubicados(self):
+        destinations = {
+            'sale.menu_sale_report': 'migal_ui.reportes_menu_root',
+            'sale_order_request.menu_sale_order_request_history': 'sale.menu_sale_report',
+            'sale.menu_product_pricelist_main': 'sale.menu_sale_config',
+            'sale.menu_product_tags': 'stock.menu_product_in_config_stock',
+            'sale.menu_product_combos': 'stock.menu_product_in_config_stock',
+        }
+        hidden = self.env['ir.ui.menu']._load_menus_blacklist()
+        for xmlid, parent in destinations.items():
+            menu = self.env.ref(xmlid)
+            self.assertEqual(menu.parent_id, self.env.ref(parent))
+            if xmlid != 'sale.menu_sale_report':
+                self.assertTrue(menu.action)
+            self.assertNotIn(menu.id, hidden)
+
+    def test_etiquetas_en_el_idioma_de_la_empresa(self):
+        labels = {
+            'account.menu_finance': 'Finanzas',
+            'account.menu_finance_receivables': 'Cobros',
+            'account.menu_finance_payables': 'Pagos a proveedores',
+            'sale.menu_reporting_product': 'Ventas por producto',
+            'sale.menu_reporting_sales': 'Resumen de ventas',
+            'sale_order_request.menu_sale_order_request_history': 'Historial de solicitudes',
+        }
+        for xmlid, label in labels.items():
+            self.assertEqual(self.env.ref(xmlid).with_context(lang='es_PE').name, label)
+
+    def test_ventas_operacion_y_reportes_accesibles_aparte(self):
+        manager = new_test_user(self.env, login='test_migal_ui_reportes', groups=(
+            'sales_team.group_sale_manager,account.group_account_invoice'
+        ))
+        menus = self.env['ir.ui.menu'].with_user(manager).load_menus(False)
+        sales_id = self.env.ref('sale.sale_menu_root').id
+        children = menus[sales_id]['children']
+        self.assertNotIn(self.env.ref('sale.menu_sale_report').id, children)
+        self.assertNotIn(self.env.ref('migal_ocr.menu_migal_ocr_documento').id, menus)
+        reports_id = self.env.ref('migal_ui.reportes_menu_root').id
+        self.assertIn(reports_id, menus['root']['children'])
+        self.assertIn(self.env.ref('sale.menu_sale_report').id, menus[reports_id]['children'])
+        self.assertIn(self.env.ref('sale.menu_reporting_sales').id, menus)
+        balance = self.env.ref('migal_finanzas.cartera_menu', raise_if_not_found=False)
+        if balance:
+            self.assertNotIn(balance.id, children)
+            self.assertEqual(balance.parent_id, self.env.ref('account.menu_finance_receivables'))
+            self.assertIn(balance.id, menus)
+
+    def test_traduccion_reemplaza_la_etiqueta_anterior(self):
+        menu = self.env.ref('account.menu_finance').with_context(lang='es_PE')
+        menu.name = 'Facturación'
+        self.env['ir.module.module'].search([('name', '=', 'migal_ui')])._update_translations(
+            filter_lang='es_PE', overwrite=True)
+        menu.invalidate_recordset(['name'])
+        self.assertEqual(menu.name, 'Finanzas')

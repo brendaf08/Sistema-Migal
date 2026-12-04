@@ -1,0 +1,29 @@
+# Interfaz MIGAL
+
+Capa de presentación independiente del núcleo de Odoo. Aplica azul #00339F, tinta #0E1B3D y fondo #E8EDF7. Incorpora el verde de referencia #377E21 como acento para productos y estados positivos, con una variante oscura #2D642D y fondos claros. Los estados mantienen sus textos e iconos.
+
+Incluye estilos del cliente web y POS, cabeceras blancas, estados explícitos de solicitud y navegación al panel Mi trabajo según los grupos existentes. El panel consulta con los permisos reales del usuario; no sustituye las reglas de acceso. La etiqueta theme-color de la aplicación web también utiliza azul.
+
+No modifica aprobaciones, reservas, entregas, roles ni facturación. No constituye un rediseño individual completo de cada formulario de todas las aplicaciones; establece su estilo común y los recorridos principales de ventas/compras.
+
+El botón de aplicaciones abre/cierra una barra lateral persistente por usuario y navegador que contiene solo las aplicaciones principales. El área de trabajo reserva espacio lateral: no se usa una capa superpuesta. Las opciones de cada aplicación se mantienen en su encabezado superior nativo. Ambos menús respetan los permisos existentes.
+
+La barra agrupa las aplicaciones bajo encabezados: Inicio, Ventas, Compras, Almacén, Finanzas, Extras y Sistema. Personalizar menú permite cambiar de sección una aplicación, moverla con flechas, mostrarla u ocultarla y añadir, renombrar, ordenar o quitar encabezados. Solo aparecen secciones con aplicaciones visibles. La organización se guarda por usuario y base de datos en el navegador, manteniendo las aplicaciones que ya estaban ocultas; Restablecer organización conserva esa selección de visibilidad. Ninguna preferencia concede acceso a módulos nuevos.
+
+Las tablas de datos muestran encabezados contrastados, bandas de filas y separadores horizontales, sin líneas verticales entre columnas. Las tablas que solo distribuyen campos de formulario no se tratan como rejillas de datos.
+
+En ventas, compras, solicitudes y despachos, la información general usa fondos azules suaves y la zona de productos se distingue por pestañas en verde claro, encabezados verde oscuro y filas alternadas muy tenues. Los totales tienen un fondo verde suave. La barra superior y las acciones principales conservan el azul; no se agrega una franja verde a la navegación. Los cambios de color no modifican cantidades, saldos ni estados de negocio.
+
+Las líneas de ventas y compras ofrecen Agregar un producto y Catálogo. Se retiran los controles para crear secciones y notas en las vistas de lista y tarjetas disponibles; las líneas existentes se conservan. El resumen financiero de ventas se presenta dentro de la hoja, debajo de los productos, con importes destacados y bloques de entrega y comprobante externo.
+
+Las acciones priorizan Lista, excepto el tablero de Punto de venta, que abre en Kanban. En Otras vistas → Personalizar vistas cada usuario elige las vistas visibles y la inicial de ese apartado. La preferencia se guarda en su usuario, no cambia los permisos ni elimina formatos de la acción. Los formularios directos y ventanas de asistentes conservan su comportamiento. Guardar recarga la pantalla para aplicar la selección y renovar la caché de acciones.
+
+La acción de abrir el chat del agente usa un modelo accesible a usuarios internos para que no se oculte por las restricciones de lectura de la bitácora. Los permisos de auditoría y de las herramientas del agente permanecen vigentes.
+
+Los accesos duplicados al catálogo se ocultan en Ventas, Compras, Punto de venta y Finanzas; productos, variantes y sus clasificaciones se administran desde Inventario. Las listas de precios comerciales permanecen en la configuración de Ventas/Compras, y las categorías de pantalla del mostrador permanecen en Punto de venta. Clientes tiene un acceso en Contactos y proveedores conserva su acceso en Compras. Se conservan las relaciones y los selectores en los formularios de operaciones.
+
+En Ventas hay un solo menú de Órdenes y se muestran Cotizaciones, Solicitudes, Órdenes, Comprobantes externos y Configuración. El escaneo permanece dentro de las cotizaciones abiertas, sin un acceso independiente en el menú.
+
+La aplicación Reportes, ubicada inicialmente en Extras, reúne el menú Ventas con Resumen de ventas, análisis por vendedor/producto/cliente e Historial de solicitudes. Conserva los grupos de acceso de los informes originales. Es distinta de MIGAL, que contiene plantillas e impresión de documentos. Finanzas muestra Cobros y Pagos a proveedores; Saldos de clientes se encuentra en Finanzas → Cobros. No se muestran catálogos de productos ni facturas recurrentes internas.
+
+Las etiquetas se distribuyen mediante XML y traducciones estándar. La instalación no requiere activar es_PE previamente; las traducciones incluidas actualizan las etiquetas de una base peruana existente. Ver la [guía de despliegue](../../infra/odoo/EXPERIENCIA_MIGAL.md).

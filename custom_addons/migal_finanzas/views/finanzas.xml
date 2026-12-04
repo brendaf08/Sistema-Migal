@@ -1,0 +1,67 @@
+<odoo>
+    <record id="medios_company" model="ir.rule"><field name="name">Medios de la compañía activa</field><field name="model_id" ref="model_migal_medio_pago"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+    <record id="partner_saldo" model="ir.ui.view"><field name="name">migal.finanzas.cliente</field><field name="model">res.partner</field><field name="inherit_id" ref="base.view_partner_form"/><field name="priority">230</field><field name="arch" type="xml">
+        <xpath expr="//sheet/notebook" position="inside"><page name="migal_cuenta_comercial" string="Cuenta comercial" groups="account.group_account_invoice,sales_team.group_sale_manager"><p>Órdenes confirmadas y cobros registrados. Los anticipos sin aplicar se informan como crédito disponible; no equivalen a conciliación bancaria.</p><group><field name="migal_moneda" invisible="1"/><field name="migal_deuda"/><field name="migal_vencido"/><field name="migal_favor"/></group><button name="action_migal_estado_cuenta" type="object" string="Ver estado de cuenta" class="btn-primary"/></page></xpath>
+    </field></record>
+    <record id="anticipo_form" model="ir.ui.view"><field name="name">migal.finanzas.anticipo</field><field name="model">migal.anticipo.aplicar</field><field name="arch" type="xml"><form><group><field name="payment_id"/><field name="order_id" domain="[('state','=','sale')]"/></group><p>Se aplica el pago completo a una orden del mismo cliente y moneda. No genera un nuevo cobro ni realiza conciliación bancaria.</p><footer><button name="action_aplicar" type="object" string="Aplicar anticipo" class="btn-primary"/><button special="cancel" string="Volver"/></footer></form></field></record>
+    <record id="payment_anticipo" model="ir.ui.view"><field name="name">migal.finanzas.pago.anticipo</field><field name="model">account.payment</field><field name="inherit_id" ref="account.view_account_payment_form"/><field name="arch" type="xml"><xpath expr="//header" position="inside"><field name="migal_orden_cobro_id" invisible="1"/><button name="action_migal_asignar_anticipo" type="object" string="Aplicar a orden" groups="account.group_account_invoice" invisible="payment_type != 'inbound' or partner_type != 'customer' or migal_orden_cobro_id or state not in ('paid','in_process')"/></xpath></field></record>
+    <record id="venta_estados" model="ir.ui.view">
+        <field name="name">migal.finanzas.venta.estados</field><field name="model">sale.order</field>
+        <field name="inherit_id" ref="migal_reportes.view_migal_venta_resumen_cobros"/>
+        <field name="priority">220</field>
+        <field name="arch" type="xml">
+            <xpath expr="//h1/field[@name='migal_estado_cobro']" position="replace"/>
+            <xpath expr="//div[@name='migal_venta_encabezado']/div[hasclass('oe_title')]" position="after">
+                <div class="o_migal_resumen_estados" invisible="state != 'sale'">
+                    <div><strong>Entrega:</strong><field name="migal_entrega_resumen" nolabel="1"/></div>
+                    <div><strong>Cobro:</strong><field name="migal_estado_cobro" widget="badge" nolabel="1"/></div>
+                    <div><strong>Comprobante:</strong><field name="migal_comprobante_externo" nolabel="1"/></div>
+                </div>
+            </xpath>
+            <xpath expr="//strong[normalize-space()='Saldo pendiente']/following-sibling::field" position="after">
+                <field name="migal_fecha_vencimiento" string="Fecha acordada de pago"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="cobro_simple" model="ir.ui.view">
+        <field name="name">migal.finanzas.cobro.simple</field><field name="model">migal.venta.cobro.wizard</field>
+        <field name="inherit_id" ref="migal_reportes.view_migal_venta_cobro_wizard"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='journal_id']" position="before"><field name="medio_id" options="{'no_create':True,'no_open':True}"/></xpath>
+            <xpath expr="//field[@name='journal_id']" position="attributes"><attribute name="invisible">1</attribute><attribute name="required">0</attribute></xpath>
+            <xpath expr="//field[@name='payment_method_line_id']" position="attributes"><attribute name="invisible">1</attribute><attribute name="required">0</attribute></xpath>
+            <xpath expr="//field[@name='reference']" position="attributes"><attribute name="string">Número de operación / referencia</attribute></xpath>
+            <xpath expr="//footer/button[@name='action_registrar']" position="attributes"><attribute name="string">Registrar cobro</attribute></xpath>
+            <xpath expr="//group" position="after"><p class="text-muted">Registra únicamente dinero recibido. El movimiento queda contabilizado; su conciliación con caja o banco se verifica por separado.</p></xpath>
+        </field>
+    </record>
+    <record id="compra_pago" model="ir.ui.view">
+        <field name="name">migal.finanzas.compra.pago</field><field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside"><button name="action_migal_pagar" string="Registrar pago" type="object" class="btn-primary" groups="account.group_account_invoice" invisible="state not in ('purchase','done') or not migal_saldo"/></xpath>
+            <xpath expr="//sheet/notebook" position="before">
+                <group string="Seguimiento financiero" invisible="state not in ('purchase','done')" groups="account.group_account_invoice,purchase.group_purchase_user">
+                    <field name="migal_pagado"/><field name="migal_saldo"/><field name="migal_fecha_pago"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="pago_proveedor" model="ir.ui.view">
+        <field name="name">migal.finanzas.pago.proveedor</field><field name="model">migal.pago.proveedor.wizard</field>
+        <field name="arch" type="xml"><form string="Registrar pago a proveedor"><group>
+            <field name="order_id"/><field name="currency_id" invisible="1"/>
+            <field name="amount"/><field name="medio_id" options="{'no_create':True,'no_open':True}"/>
+            <field name="date"/><field name="reference"/>
+        </group><footer><button name="action_pagar" type="object" string="Registrar pago" class="btn-primary"/><button special="cancel" string="Volver"/></footer></form></field>
+    </record>
+    <record id="medios_action" model="ir.actions.act_window"><field name="name">Medios de cobro y pago</field><field name="res_model">migal.medio.pago</field><field name="view_mode">list,form</field></record>
+    <menuitem id="medios_menu" name="Medios de cobro y pago" parent="account.menu_finance_configuration" action="medios_action" groups="base.group_system" sequence="90"/>
+    <record id="cartera_action" model="ir.actions.act_window"><field name="name">Saldos por cobrar</field><field name="res_model">sale.order</field><field name="view_mode">list,form</field><field name="domain">[('state','=','sale')]</field></record>
+    <menuitem id="cartera_menu" name="Saldos de clientes" parent="account.menu_finance_receivables" action="cartera_action" groups="account.group_account_invoice,sales_team.group_sale_manager" sequence="5"/>
+    <record id="cartera_list" model="ir.ui.view">
+        <field name="name">migal.finanzas.cartera.list</field><field name="model">sale.order</field>
+        <field name="arch" type="xml"><list create="0" delete="0"><field name="name"/><field name="partner_id"/><field name="currency_id" column_invisible="1"/><field name="amount_total"/><field name="migal_cobrado"/><field name="migal_saldo_cobro"/><field name="migal_fecha_vencimiento"/><field name="migal_estado_cobro"/></list></field>
+    </record>
+    <record id="cartera_action" model="ir.actions.act_window"><field name="view_id" ref="cartera_list"/></record>
+</odoo>

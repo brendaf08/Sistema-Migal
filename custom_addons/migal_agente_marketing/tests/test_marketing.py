@@ -35,9 +35,16 @@ class TestAgenteMarketing(TransactionCase):
         self.assertIn("clientes_inactivos", log.tools_invoked)
         self.assertEqual(log.agente, "marketing")
 
-    def test_productos_para_promocion_usa_simulador(self):
+    def test_productos_para_promocion_consulta_suministro_instalado(self):
+        producto = self.env["product.product"].create({
+            "name": "[PRUEBA] Producto sin rotación para promoción", "is_storable": True})
+        almacen = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        self.env["stock.quant"]._update_available_quantity(producto, almacen.lot_stock_id, 8)
         res = self.agente(self.ger).ejecutar_herramienta("productos_para_promocion", {"dias": 90})
-        self.assertTrue(res.get("simulado"), "Hasta que suministro implemente consultar_baja_rotacion")
+        self.assertTrue(res["ok"], res.get("mensaje"))
+        self.assertFalse(res.get("simulado"))
+        self.assertIn(producto.display_name, [p["producto"] for p in res["datos"]["productos"]])
+        self.assertAlmostEqual(producto.qty_available, 8, msg="La consulta no debe modificar stock")
 
     def test_marketing_solo_recibe_bandera_de_credito(self):
         cliente = self.env["res.partner"].create({"name": "Cliente prueba marketing"})

@@ -1,0 +1,55 @@
+<odoo>
+    <!-- Solo marcadores de presentación: no se cambian campos ni reglas. -->
+    <record id="venta_productos_estilo" model="ir.ui.view">
+        <field name="name">migal.ui.venta.productos.estilo</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="priority">220</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
+            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_section_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_note_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/kanban/control/create[@name='add_section_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/kanban/control/create[@name='add_note_control']" position="replace"/>
+        </field>
+    </record>
+    <record id="compra_productos_estilo" model="ir.ui.view">
+        <field name="name">migal.ui.compra.productos.estilo</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="priority">220</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
+            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_section_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_note_control']" position="replace"/>
+        </field>
+    </record>
+    <record id="solicitud_productos_estilo" model="ir.ui.view">
+        <field name="name">migal.ui.solicitud.productos.estilo</field>
+        <field name="model">sale.order.request</field>
+        <field name="inherit_id" ref="migal_reportes.view_migal_solicitud_form"/>
+        <field name="priority">220</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
+            <xpath expr="//separator[following-sibling::field[@name='line_ids']]" position="attributes"><attribute name="class" add="o_migal_productos_titulo" separator=" "/></xpath>
+        </field>
+    </record>
+    <record id="solicitud_historial_productos_estilo" model="ir.ui.view">
+        <field name="name">migal.ui.solicitud.historial.productos.estilo</field>
+        <field name="model">sale.order.request</field>
+        <field name="inherit_id" ref="sale_order_request.view_sale_order_request_history_form"/>
+        <field name="priority">220</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
+        </field>
+    </record>
+    <record id="despacho_productos_estilo" model="ir.ui.view">
+        <field name="name">migal.ui.despacho.productos.estilo</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="priority">220</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='move_ids']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
+        </field>
+    </record>
+</odoo>

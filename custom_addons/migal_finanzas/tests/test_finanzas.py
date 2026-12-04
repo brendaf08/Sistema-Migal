@@ -1,0 +1,206 @@
+from datetime import timedelta
+from odoo import Command, fields
+from odoo.tests import new_test_user, tagged
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.exceptions import UserError, AccessError
+
+
+@tagged('post_install','-at_install','migal_finanzas')
+class TestFinanzasComerciales(AccountTestInvoicingCommon):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env.user.group_ids |= (cls.env.ref('sales_team.group_sale_manager')
+            | cls.env.ref('purchase.group_purchase_manager') | cls.env.ref('stock.group_stock_manager'))
+        cls.fco=new_test_user(cls.env,login='test_finanzas_migal',groups='account.group_account_invoice')
+        cls.sin_rol=new_test_user(cls.env,login='test_finanzas_sin_rol',groups='base.group_user')
+        cls.cliente=cls.partner_a.copy({'name':'[PRUEBA] Finanzas cliente'})
+        cls.producto=cls.env['product.product'].create({'name':'[PRUEBA] Servicio financiero','type':'service','list_price':100,'taxes_id':[Command.clear()]})
+        cls.orden=cls.env['sale.order'].create({'partner_id':cls.cliente.id,'order_line':[Command.create({
+            'product_id':cls.producto.id,'price_unit':100,'product_uom_qty':1,'tax_ids':[Command.clear()]})]})
+        cls.orden.action_confirm()
+        cls.medio=cls.env['migal.medio.pago'].search([('company_id','=',cls.env.company.id)],limit=1)
+        if not cls.medio:
+            pendiente=cls.env['account.account'].create({'name':'[PRUEBA] Cobros pendientes','code':'MGT9001','account_type':'asset_current','reconcile':True})
+            caja=cls.env['account.account'].create({'name':'[PRUEBA] Caja','code':'MGT9002','account_type':'asset_cash','reconcile':True})
+            journal=cls.env['account.journal'].create({'name':'[PRUEBA] Caja test','code':'MGT01','type':'cash','default_account_id':caja.id})
+            method=journal.inbound_payment_method_line_ids[:1]
+            method.payment_account_id=pendiente
+            cls.medio=cls.env['migal.medio.pago'].create({'name':'[PRUEBA] Efectivo','journal_id':journal.id,'entrada_id':method.id})
+        salida = cls.medio.journal_id.outbound_payment_method_line_ids[:1]
+        salida.payment_account_id = cls.medio.entrada_id.payment_account_id
+        cls.medio.salida_id = salida
+
+    def saldo(self):
+        return self.env['migal.agente.tool.estado.cuenta'].with_user(self.fco).generar(self.cliente.name)['datos']['total_pendiente']
+
+    def cobrar(self,amount):
+        w=self.env['migal.venta.cobro.wizard'].with_user(self.fco).create({'order_id':self.orden.id,
+            'amount':amount,'medio_id':self.medio.id,'date':fields.Date.today()})
+        w.action_registrar()
+        return w
+
+    def test_deuda_sin_factura_y_abonos(self):
+        self.assertFalse(self.orden.invoice_ids)
+        self.assertAlmostEqual(self.saldo(),100)
+        self.cobrar(30)
+        self.assertAlmostEqual(self.saldo(),70)
+        self.cobrar(70)
+        self.assertAlmostEqual(self.saldo(),0)
+        self.assertAlmostEqual(self.orden.migal_saldo_cobro,0)
+
+    def test_reintento_no_duplica(self):
+        w=self.cobrar(30)
+        pago=w.payment_id
+        w.action_registrar()
+        self.assertEqual(w.payment_id,pago)
+        self.assertAlmostEqual(self.saldo(),70)
+
+    def test_sobrepago_rechazado(self):
+        with self.assertRaises(UserError), self.env.cr.savepoint(): self.cobrar(101)
+        self.assertAlmostEqual(self.saldo(),100)
+
+    def test_fecha_futura_rechazada(self):
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            w=self.env['migal.venta.cobro.wizard'].with_user(self.fco).create({'order_id':self.orden.id,'amount':10,
+                'medio_id':self.medio.id,'date':fields.Date.today()+timedelta(days=1)})
+            w.action_registrar()
+
+    def test_estado_cuenta_sin_rol(self):
+        with self.assertRaises(AccessError):
+            self.env['migal.agente.tool.estado.cuenta'].with_user(self.sin_rol).generar(self.cliente.name)
+
+    def test_vencimiento_exige_fecha_acordada(self):
+        self.orden.date_order=fields.Datetime.now()-timedelta(days=50)
+        d=self.env['migal.finanzas'].with_user(self.fco)._situacion(self.cliente)
+        self.assertEqual(d['deuda_vencida'],0)
+        self.orden.migal_fecha_vencimiento=fields.Date.today()-timedelta(days=3)
+        self.assertAlmostEqual(self.env['migal.finanzas'].with_user(self.fco)._situacion(self.cliente)['deuda_vencida'],100)
+
+    def test_anticipo_se_aplica_sin_nuevo_pago(self):
+        antes=self.env['migal.agente.cobranzas'].with_user(self.fco).resumen_cartera()['datos']['por_cobrar']
+        pago=self.env['account.payment'].create({'partner_id':self.cliente.id,'partner_type':'customer','payment_type':'inbound',
+            'amount':20,'journal_id':self.medio.journal_id.id,'payment_method_line_id':self.medio.entrada_id.id,'date':fields.Date.today()})
+        pago.action_post()
+        self.assertAlmostEqual(self.saldo(),80)
+        despues=self.env['migal.agente.cobranzas'].with_user(self.fco).resumen_cartera()['datos']['por_cobrar']
+        self.assertAlmostEqual(antes-despues,20)
+        self.env['migal.anticipo.aplicar'].with_user(self.fco).create({'payment_id':pago.id,'order_id':self.orden.id}).action_aplicar()
+        self.assertAlmostEqual(self.saldo(),80)
+        self.assertEqual(pago.migal_orden_cobro_id,self.orden)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            self.env['migal.anticipo.aplicar'].with_user(self.fco).create({'payment_id':pago.id,'order_id':self.orden.id}).action_aplicar()
+
+    def test_cancelacion_con_cobro_informa_credito(self):
+        self.cobrar(30)
+        self.orden.action_cancel()
+        self.assertAlmostEqual(self.saldo(),-30)
+        self.assertAlmostEqual(self.env['migal.finanzas'].with_user(self.fco)._situacion(self.cliente)['saldo_a_favor'],30)
+
+    def test_marketing_no_recibe_montos_en_respuesta(self):
+        r=self.env['migal.agente'].with_user(self.fco).consultar('marketing','consultar_situacion_credito',{'cliente':self.cliente.name})
+        self.assertTrue(r['ok'])
+        self.assertEqual(set(r['datos']),{'cliente','excluir'})
+        self.assertNotIn('para_llm',r)
+        self.assertNotIn('100.00',r['mensaje'])
+
+    def test_pago_proveedor_reduce_compromiso(self):
+        proveedor=self.cliente.copy({'name':'[PRUEBA] Proveedor Finanzas','supplier_rank':1})
+        po=self.env['purchase.order'].create({'partner_id':proveedor.id,'order_line':[Command.create({
+            'product_id':self.producto.id,'product_qty':1,'price_unit':100,'tax_ids':[Command.clear()],'date_planned':fields.Datetime.now()})]})
+        po.button_confirm()
+        salida=self.medio.journal_id.outbound_payment_method_line_ids[:1]
+        if not salida.payment_account_id: salida.payment_account_id=self.medio.entrada_id.payment_account_id
+        self.medio.salida_id=salida
+        w=self.env['migal.pago.proveedor.wizard'].with_user(self.fco).create({'order_id':po.id,'amount':25,'medio_id':self.medio.id})
+        w.action_pagar()
+        self.assertAlmostEqual(po.migal_saldo,75)
+        self.assertFalse(po.invoice_ids)
+        w.action_pagar()
+        self.assertAlmostEqual(po.migal_saldo,75)
+
+    def factura_anterior(self, amount=1000):
+        return self.init_invoice('out_invoice', partner=self.cliente,
+            invoice_date=fields.Date.today() - timedelta(days=10),
+            amounts=[amount], taxes=[], post=True)
+
+    def pago_anterior(self, factura, amount):
+        wizard = self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=factura.ids).create({
+                'amount': amount, 'payment_date': fields.Date.today(),
+                'journal_id': self.medio.journal_id.id,
+                'payment_method_line_id': (self.medio.salida_id if factura.move_type == 'in_invoice' else self.medio.entrada_id).id})
+        return wizard._create_payments()
+
+    def test_factura_anterior_no_convierte_su_pago_en_anticipo(self):
+        factura = self.factura_anterior()
+        self.pago_anterior(factura, 400)
+        self.assertAlmostEqual(factura.amount_residual, 600)
+        # La orden nueva de 100 convive con 600 de deuda anterior.
+        self.assertAlmostEqual(self.saldo(), 700)
+        self.assertAlmostEqual(self.env['migal.finanzas'].with_user(self.fco)._situacion(
+            self.cliente)['deuda_total'], 700)
+        self.cobrar(30)
+        self.assertAlmostEqual(self.saldo(), 670)
+
+    def test_orden_facturada_anterior_no_duplica_el_cargo(self):
+        factura = self.factura_anterior(100)
+        # Vinculación histórica del documento a la orden ya existente.
+        factura.button_draft()
+        factura.invoice_line_ids.sale_line_ids = [Command.set(self.orden.order_line.ids)]
+        factura.action_post()
+        self.pago_anterior(factura, 40)
+        self.assertAlmostEqual(self.saldo(), 60)
+        self.assertNotIn(self.orden, self.env['migal.finanzas']._ventas(self.cliente))
+
+    def test_pago_factura_ya_aplicado_no_se_puede_reutilizar(self):
+        factura = self.factura_anterior()
+        pago = self.pago_anterior(factura, 400)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            self.env['migal.anticipo.aplicar'].with_user(self.fco).create({
+                'payment_id': pago.id, 'order_id': self.orden.id}).action_aplicar()
+        self.assertFalse(pago.migal_orden_cobro_id)
+
+    def test_pago_parcialmente_conciliado_solo_descuenta_su_residual(self):
+        factura = self.factura_anterior(100)
+        pago = self.env['account.payment'].create({'partner_id': self.cliente.id,
+            'partner_type': 'customer', 'payment_type': 'inbound', 'amount': 120,
+            'journal_id': self.medio.journal_id.id, 'payment_method_line_id': (self.medio.salida_id if factura.move_type == 'in_invoice' else self.medio.entrada_id).id})
+        pago.action_post()
+        lineas = (factura.line_ids | pago.move_id.line_ids).filtered(
+            lambda l: l.account_id.account_type == 'asset_receivable')
+        lineas.reconcile()
+        self.assertAlmostEqual(factura.amount_residual, 0)
+        self.assertAlmostEqual(self.saldo(), 80)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            self.env['migal.anticipo.aplicar'].with_user(self.fco).create({
+                'payment_id': pago.id, 'order_id': self.orden.id}).action_aplicar()
+
+    def test_reversion_cobro_no_agrega_deuda_ficticia(self):
+        wizard = self.cobrar(30)
+        wizard.payment_id.move_id._reverse_moves([{'date': fields.Date.today()}], cancel=True)
+        self.assertAlmostEqual(self.saldo(), 100)
+        self.assertAlmostEqual(self.env['migal.finanzas'].with_user(self.fco)._situacion(
+            self.cliente)['deuda_total'], 100)
+
+    def test_estado_cuenta_identifica_la_compania_de_la_consulta(self):
+        datos = self.env['migal.agente.tool.estado.cuenta'].with_user(self.fco).generar(
+            self.cliente.name)['datos']
+        self.assertEqual(datos['company_id'], self.env.company.id)
+        self.assertEqual(datos['company_name'], self.env.company.name)
+
+    def test_obligaciones_conserva_facturas_previas_y_compras_nuevas(self):
+        proveedor = self.cliente.copy({'name': '[PRUEBA] Proveedor anterior', 'supplier_rank': 1})
+        factura = self.init_invoice('in_invoice', partner=proveedor,
+            invoice_date=fields.Date.today() - timedelta(days=10), amounts=[1000], taxes=[], post=True)
+        self.pago_anterior(factura, 400)
+        compra = self.env['purchase.order'].create({'partner_id': proveedor.id,
+            'order_line': [Command.create({'product_id': self.producto.id, 'product_qty': 1,
+                'price_unit': 100, 'tax_ids': [Command.clear()], 'date_planned': fields.Datetime.now()})]})
+        compra.button_confirm()
+        agente = self.env['migal.agente.pagos'].with_user(self.fco)
+        antes = agente.resumen_obligaciones()['datos']['por_pagar']
+        self.assertAlmostEqual(antes, 700)
+        self.env['migal.pago.proveedor.wizard'].with_user(self.fco).create({
+            'order_id': compra.id, 'amount': 25, 'medio_id': self.medio.id}).action_pagar()
+        self.assertAlmostEqual(agente.resumen_obligaciones()['datos']['por_pagar'], 675)

@@ -1,0 +1,86 @@
+<odoo>
+    <record id="venta_resumen_claro" model="ir.ui.view">
+        <field name="name">migal.finanzas.venta.resumen.claro</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="venta_estados"/>
+        <field name="priority">240</field>
+        <field name="arch" type="xml">
+            <!-- El seguimiento vive en la hoja: no resta ancho a los productos. -->
+            <xpath expr="//aside[hasclass('o_migal_venta_resumen')]" position="replace"/>
+            <xpath expr="//div[hasclass('o_migal_resumen_estados')]" position="replace"/>
+            <xpath expr="//sheet/notebook" position="after">
+                <section name="migal_venta_seguimiento" class="o_migal_seguimiento" aria-label="Resumen de la venta">
+                    <h2>Resumen de la venta</h2>
+                    <div class="o_migal_estimado" invisible="state not in ('draft', 'sent')">
+                        <div><span>Total de la cotización</span><field name="amount_total" widget="monetary" readonly="1" nolabel="1"/></div>
+                        <p>El saldo por cobrar se genera al confirmar la venta.</p>
+                    </div>
+                    <section class="o_migal_cobros" invisible="state != 'sale'" aria-label="Cobros de esta orden">
+                        <div class="o_migal_resumen_titulo">
+                            <h3>Cobros de esta orden</h3>
+                            <field name="migal_estado_cobro" widget="badge" readonly="1" nolabel="1"
+                                   decoration-success="migal_estado_cobro == 'paid'"/>
+                        </div>
+                        <div class="o_migal_importes">
+                            <div><span>Total de la venta</span><field name="amount_total" widget="monetary" readonly="1" nolabel="1"/></div>
+                            <div class="o_migal_importe_cobrado"><span>Cobrado</span><field name="migal_cobrado" readonly="1" nolabel="1"/></div>
+                            <div class="o_migal_importe_saldo"><span>Saldo pendiente</span><field name="migal_saldo_cobro" readonly="1" nolabel="1"/></div>
+                        </div>
+                        <div class="o_migal_cobros_acciones">
+                            <div class="o_migal_fecha_pago">
+                                <label for="migal_fecha_vencimiento_resumen" string="Fecha acordada de pago"/>
+                                <field name="migal_fecha_vencimiento" id="migal_fecha_vencimiento_resumen" nolabel="1" placeholder="Sin fecha acordada"/>
+                            </div>
+                            <div class="o_migal_botones">
+                                <button name="action_migal_ver_cobros" type="object" string="Ver cobros del cliente"
+                                        class="btn btn-outline-secondary" groups="account.group_account_invoice" invisible="not id or not partner_id"/>
+                                <button name="action_migal_registrar_cobro" type="object" string="Registrar cobro"
+                                        class="btn btn-primary" groups="account.group_account_invoice" invisible="not migal_saldo_cobro"/>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="o_migal_operacion" invisible="state != 'sale'">
+                        <section class="o_migal_resumen_bloque" groups="sales_team.group_sale_salesman,stock.group_stock_user" aria-label="Entrega de la venta">
+                            <h3><i class="fa fa-truck" aria-hidden="true"/> Entrega</h3>
+                            <field name="migal_entrega_resumen" class="o_migal_estado_entrega" readonly="1" nolabel="1"/>
+                            <details class="o_migal_detalle" invisible="not migal_resumen_despacho_ids">
+                                <summary>Ver despachos</summary>
+                                <field name="migal_resumen_despacho_ids" readonly="1" nolabel="1">
+                                    <list create="0" edit="0" delete="0" limit="5">
+                                        <field name="name" string="Referencia"/>
+                                        <field name="state" widget="badge" decoration-success="state == 'done'" decoration-muted="state == 'cancel'"/>
+                                    </list>
+                                </field>
+                            </details>
+                        </section>
+                        <section class="o_migal_resumen_bloque" aria-label="Comprobante externo">
+                            <h3><i class="fa fa-file-text-o" aria-hidden="true"/> Comprobante externo <small>Key Fácil</small></h3>
+                            <field name="migal_comprobante_externo" readonly="1" nolabel="1"/>
+                            <div class="o_migal_referencia" invisible="not migal_codigo_comprobante">
+                                <span>Código</span><field name="migal_codigo_comprobante" readonly="1" nolabel="1"/>
+                            </div>
+                            <div class="o_migal_referencia" invisible="not migal_fecha_comprobante">
+                                <span>Fecha de emisión</span><field name="migal_fecha_comprobante" readonly="1" nolabel="1"/>
+                            </div>
+                            <button name="action_migal_registrar_comprobante" type="object" string="Actualizar comprobante"
+                                    class="btn btn-outline-secondary" groups="sales_team.group_sale_salesman,account.group_account_invoice"/>
+                        </section>
+                    </div>
+                    <div class="o_migal_cancelada" invisible="state != 'cancel'">
+                        <p>Venta cancelada. Los cobros registrados se consultan en la cuenta del cliente.</p>
+                        <button name="action_migal_ver_cobros" type="object" string="Ver cobros del cliente"
+                                class="btn btn-outline-secondary" groups="account.group_account_invoice" invisible="not id or not partner_id"/>
+                    </div>
+                    <details class="o_migal_solicitud_detalle" invisible="not id">
+                        <summary>Seguimiento de la solicitud</summary>
+                        <div class="o_migal_solicitud_datos" invisible="not migal_solicitud_id">
+                            <field name="migal_solicitud_id" readonly="1" nolabel="1"/>
+                            <field name="migal_resumen_estado_solicitud" widget="badge" readonly="1" nolabel="1"/>
+                        </div>
+                        <p invisible="migal_solicitud_id">Sin solicitud vinculada.</p>
+                    </details>
+                </section>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,58 @@
+<templates xml:space="preserve">
+    <t t-name="migal_ui.NavBar" t-inherit="web.NavBar" t-inherit-mode="extension">
+        <xpath expr="//t[@t-call='web.NavBar.AppsMenu']" position="replace">
+            <button class="o_migal_menu_toggle btn text-white" t-on-click="migalAlternarSidebar"
+                t-att-aria-expanded="migalNavigation.open ? 'true' : 'false'" aria-controls="migal-sidebar"
+                aria-label="Abrir o cerrar menú lateral" title="Menú de aplicaciones">
+                <i class="oi oi-apps" aria-hidden="true"/>
+            </button>
+        </xpath>
+        <xpath expr="//header" position="inside">
+            <aside t-if="migalNavigation.open" id="migal-sidebar" class="o_migal_sidebar" aria-label="Aplicaciones y navegación">
+                <header class="o_migal_sidebar_title"><strong>MIGAL</strong>
+                    <button class="btn text-white" t-on-click="migalAlternarSidebar" aria-label="Cerrar menú lateral"><i class="fa fa-angle-double-left" aria-hidden="true"/></button>
+                </header>
+                <nav class="o_migal_sidebar_scroll" aria-label="Aplicaciones">
+                    <section t-foreach="this.migalSeccionesMenu" t-as="section" t-key="section.id" class="o_migal_sidebar_group">
+                        <h2 class="o_migal_sidebar_heading" t-esc="section.name"/>
+                        <t t-foreach="section.apps" t-as="app" t-key="app.id">
+                        <button class="o_migal_sidebar_app" t-att-class="{active: currentApp and currentApp.id === app.id}"
+                            t-att-aria-current="currentApp and currentApp.id === app.id ? 'page' : undefined"
+                            t-on-click="() => this.migalElegirMenu(app)">
+                            <i class="fa fa-th-large" aria-hidden="true"/><span t-esc="app.name"/>
+                        </button>
+                        </t>
+                    </section>
+                </nav>
+                <button class="o_migal_sidebar_edit" t-on-click="migalEditarAplicaciones"><i class="fa fa-sliders" aria-hidden="true"/> Personalizar menú</button>
+            </aside>
+        </xpath>
+    </t>
+    <t t-name="migal_ui.ViewSwitcher" t-inherit="web.ControlPanel" t-inherit-mode="extension">
+        <xpath expr="//t[@t-if='env.config.viewSwitcherEntries?.length &gt; 1']" position="replace">
+            <div t-if="env.config.viewSwitcherEntries?.length &gt; 1" class="o_cp_switch_buttons d-flex gap-1 d-print-none" role="group" aria-label="Vistas del documento">
+                <t t-set="primaryView" t-value="this.migalVistaPrincipal"/>
+                <button t-if="primaryView" class="btn btn-secondary o_switch_view text-nowrap" t-att-class="{active: primaryView.active}"
+                    t-att-aria-pressed="primaryView.active ? 'true' : 'false'" t-on-click="() => this.switchView(primaryView.type)">
+                    <i class="me-1" t-att-class="primaryView.icon" aria-hidden="true"/><span t-out="primaryView.name"/>
+                </button>
+                <Dropdown>
+                    <button class="btn btn-secondary o_migal_other_views" title="Mostrar otras vistas">
+                        Otras vistas <i class="fa fa-angle-down ms-1" aria-hidden="true"/>
+                    </button>
+                    <t t-set-slot="content">
+                        <t t-foreach="this.migalOtrasVistas" t-as="view" t-key="view.type">
+                            <DropdownItem onSelected="() => this.switchView(view.type)" class="view.active ? 'selected' : ''">
+                                <i class="oi-fw me-2" t-att-class="view.icon" aria-hidden="true"/><span t-out="view.name"/>
+                                <i t-if="view.active" class="fa fa-check ms-2" aria-label="Vista actual"/>
+                            </DropdownItem>
+                        </t>
+                        <DropdownItem t-if="env.config.actionId" onSelected="() => this.migalPersonalizarVistas()">
+                            <i class="fa fa-sliders me-2" aria-hidden="true"/>Personalizar vistas
+                        </DropdownItem>
+                    </t>
+                </Dropdown>
+            </div>
+        </xpath>
+    </t>
+</templates>

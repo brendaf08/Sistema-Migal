@@ -1,0 +1,25 @@
+<templates xml:space="preserve">
+    <t t-name="migal_ui.ConfigurarVistas">
+        <Dialog title="'Personalizar vistas'" size="'md'">
+            <p>Elige las vistas disponibles en este apartado y cuál abrir primero. La selección se guarda solo para tu usuario.</p>
+            <div class="d-flex fw-bold border-bottom pb-2 mb-2">
+                <span class="flex-grow-1">Vista</span><span class="me-4">Mostrar</span><span>Inicial</span>
+            </div>
+            <div t-foreach="props.views" t-as="view" t-key="view.type" class="d-flex align-items-center gap-4 py-2 border-bottom">
+                <label class="flex-grow-1" t-att-for="'migal-visible-' + view.type" t-out="view.name"/>
+                <input type="checkbox" class="form-check-input me-4" t-att-id="'migal-visible-' + view.type"
+                    t-att-aria-label="'Mostrar ' + view.name" t-att-checked="!state.hidden.includes(view.type)"
+                    t-att-disabled="state.default === view.type || state.saving"
+                    t-on-change="(ev) => this.cambiarVisible(view.type, ev.target.checked)"/>
+                <input type="radio" class="form-check-input me-2" name="migal-vista-inicial"
+                    t-att-aria-label="'Abrir ' + view.name + ' por defecto'" t-att-checked="state.default === view.type"
+                    t-att-disabled="state.saving" t-on-change="() => this.cambiarInicial(view.type)"/>
+            </div>
+            <p class="text-muted mt-3 mb-0">La vista inicial permanece visible. Puedes volver aquí para recuperar una vista oculta.</p>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="guardar" t-att-disabled="state.saving">Guardar</button>
+                <button class="btn btn-secondary" t-on-click="props.close" t-att-disabled="state.saving">Cancelar</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

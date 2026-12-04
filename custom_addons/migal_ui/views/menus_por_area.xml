@@ -1,0 +1,44 @@
+<odoo>
+    <!-- Catálogo y clasificación de productos: un solo lugar en Inventario. -->
+    <record id="sale.menu_product_tags" model="ir.ui.menu">
+        <field name="parent_id" ref="stock.menu_product_in_config_stock"/>
+        <field name="sequence">6</field>
+    </record>
+    <record id="sale.menu_product_combos" model="ir.ui.menu">
+        <field name="parent_id" ref="stock.menu_product_in_config_stock"/>
+        <field name="sequence">7</field>
+    </record>
+    <!-- Los precios de venta son configuración comercial, no existencias. -->
+    <record id="sale.menu_product_pricelist_main" model="ir.ui.menu">
+        <field name="name">Listas de precios de venta</field>
+        <field name="parent_id" ref="sale.menu_sale_config"/>
+        <field name="sequence">35</field>
+    </record>
+    <!-- El escaneo se utiliza desde la cotización; no ocupa el encabezado. -->
+    <record id="migal_ocr.menu_migal_ocr_documento" model="ir.ui.menu">
+        <field name="parent_id" ref="sale.sale_order_menu"/>
+    </record>
+    <!-- Los análisis tienen una entrada propia, fuera de la operación diaria. -->
+    <menuitem id="reportes_menu_root" name="Reportes" sequence="65" groups="base.group_user"/>
+    <record id="sale.menu_sale_report" model="ir.ui.menu">
+        <field name="name">Ventas</field>
+        <field name="parent_id" ref="reportes_menu_root"/>
+        <field name="sequence">10</field>
+    </record>
+    <record id="sale.menu_reporting_sales" model="ir.ui.menu"><field name="name">Resumen de ventas</field></record>
+    <record id="sale_order_request.menu_sale_order_request_history" model="ir.ui.menu">
+        <field name="name">Historial de solicitudes</field>
+        <field name="parent_id" ref="sale.menu_sale_report"/>
+        <field name="sequence">50</field>
+    </record>
+    <record id="sale.menu_reporting_product" model="ir.ui.menu"><field name="name">Ventas por producto</field></record>
+    <record id="sale.menu_reporting_customer" model="ir.ui.menu"><field name="name">Ventas por cliente</field></record>
+    <record id="sale.menu_reporting_salespeople" model="ir.ui.menu"><field name="name">Ventas por vendedor</field></record>
+    <record id="crm.crm_menu_sales" model="ir.ui.menu"><field name="name">Oportunidades</field></record>
+    <record id="point_of_sale.pos_menu_products_configuration" model="ir.ui.menu"><field name="name">Mostrador</field></record>
+    <record id="point_of_sale.menu_products_pos_category" model="ir.ui.menu"><field name="name">Categorías del mostrador</field></record>
+    <menuitem id="clientes_menu" name="Clientes" parent="contacts.menu_contacts" action="account.res_partner_action_customer" sequence="3" groups="base.group_user"/>
+    <record id="account.menu_finance" model="ir.ui.menu"><field name="name">Finanzas</field></record>
+    <record id="account.menu_finance_receivables" model="ir.ui.menu"><field name="name">Cobros</field></record>
+    <record id="account.menu_finance_payables" model="ir.ui.menu"><field name="name">Pagos a proveedores</field></record>
+</odoo>

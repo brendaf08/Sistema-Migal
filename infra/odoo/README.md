@@ -28,6 +28,10 @@ Abra http://localhost:8069. Inicie sesión con `administrador@migal.test` o `ven
 
 Los scripts esperan el healthcheck de PostgreSQL, rechazan bases existentes, extraen el filestore con propietario odoo y restauran con `--no-owner --role=odoo`. Si fallan, se detienen y conservan el estado para diagnóstico; no eliminan volúmenes ni sobrescriben una instalación. Para reanudar una instalación restaurada: `docker compose up -d`. Para detenerla: `docker compose down` (conserva datos). No use `down -v` sobre datos que necesite conservar. Una restauración fallida puede dejar la base vacía y/o filestore: inspeccione los logs antes de eliminar manualmente esos datos de prueba.
 
+## Experiencia y control comercial
+
+Los scripts de actualización incluyen `migal_ui` y `migal_finanzas`. Para configurar roles, medios de pago, continuidad de saldos anteriores y datos sintéticos opcionales, seguir [Implementar la experiencia MIGAL](EXPERIENCIA_MIGAL.md).
+
 ## Configuración
 
 El archivo versionado odoo.conf es una plantilla sin secretos. `iniciar.py` combina la plantilla con DB_PASSWORD y ADMIN_PASSWD en `/var/lib/odoo/runtime.conf`, con permisos 0600. ODOO_RC apunta a este archivo también al ejecutar comandos con `exec`. Nunca copie el odoo.conf local original. PostgreSQL no publica puertos y Odoo escucha en el host únicamente en 127.0.0.1:8069. Dentro del contenedor escucha normalmente en 8069.
