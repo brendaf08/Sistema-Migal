@@ -1,0 +1,81 @@
+.o_web_client {
+    --migal-sidebar-width: 248px;
+    .o_navbar:has(.o_migal_sidebar) { position: relative; }
+    &:has(.o_migal_sidebar) > .o_action_manager {
+        margin-inline-start: var(--migal-sidebar-width);
+        min-width: 0;
+    }
+    .o_migal_menu_toggle { min-width: 46px; border-radius: 0; }
+    .o_migal_sidebar {
+        position: absolute;
+        inset-inline-start: 0;
+        top: 100%;
+        width: var(--migal-sidebar-width);
+        height: calc(100dvh - var(--o-navbar-height, 46px));
+        background: #0E1B3D;
+        color: #fff;
+        border-inline-end: 1px solid #234575;
+        display: flex;
+        flex-direction: column;
+        z-index: 100;
+        overflow: hidden;
+        .o_migal_sidebar_title { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid #29456e; }
+        .o_migal_sidebar_scroll { overflow-y: auto; min-height: 0; flex: 1; padding: 10px 8px; }
+        .o_migal_sidebar_group + .o_migal_sidebar_group { margin-top: 14px; }
+        .o_migal_sidebar_heading { color: #b7cae5; font-size: 11px; line-height: 1.4; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 4px 12px 6px; margin: 0; overflow-wrap: anywhere; }
+        button { text-align: start; }
+        .o_migal_sidebar_app {
+            display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px;
+            color: #e4edff; background: transparent; border: 0; border-radius: 6px;
+            &.active { background: #00339F; color: white; font-weight: 600; }
+            &:hover, &:focus-visible { background: #436fae; color: #fff; }
+        }
+        .o_migal_sidebar_edit { flex-shrink: 0; color: #e4edff; background: #132d52; padding: 14px 16px; border: 0; border-top: 1px solid #29456e; }
+    }
+    // Rejilla de datos: no se alteran tablas internas que solo distribuyen campos.
+    :is(.o_list_table, table.table, .o_migal_panel table) {
+        border-collapse: separate;
+        border-spacing: 0;
+        > thead > tr > :is(th,td) {
+            background: #244575;
+            color: #fff;
+            font-weight: 700;
+            border-bottom: 2px solid #779bce;
+        }
+        > :is(thead,tbody,tfoot) > tr > :is(th,td) {
+            border-inline: 0;
+            border-bottom: 1px solid #d5e0ef;
+        }
+        > tbody > tr:nth-child(even) > td { background-color: #f5f8fd; }
+        > tbody > tr:hover > td { background-color: #e9f0fc; }
+        > tfoot > tr > :is(th,td) { background: #e8effa; font-weight: 600; }
+    }
+    .o_list_table > thead > tr > th :is(a,button,.o_column_sortable,.text-muted) { color: #fff !important; }
+    .o_list_table .o_data_row.o_selected_row > td,
+    .o_list_table .o_data_row:has(.o_list_record_selector input:checked) > td { background-color: #dae7fc; }
+    .o_horizontal_separator {
+        background: #244575; color: #fff;
+        padding: 8px 12px; border-inline-start: 3px solid #00339F; border-bottom: 1px solid #bdcee8;
+        font-weight: 700;
+    }
+    .o_form_statusbar { background: #f5f8fd; border-bottom: 1px solid #bdcee8; }
+    .o_notebook_headers .nav-tabs { background: #edf3fc; border-bottom: 1px solid #bdcee8; }
+    .o_migal_venta_resumen_seccion > h3 { padding: 7px 10px; background: #244575; color: #fff; border-inline-start: 3px solid #00339F; }
+    .o_migal_mensaje.o_migal_ok { border-left-color: #00339F; }
+    .o_migal_mensaje.o_migal_error { border-left-color: #0E1B3D; }
+    .o_migal_contacto_cinta_interna { background: #00339F; }
+    .o_migal_contacto_cinta_maestro { background: #355f9b; }
+    .o_status_green { background-color: #4079cb; }
+    .o_migal_accion.o_migal_accion_principal > .fa:first-child { color: #a8c8ff; }
+    .o_migal_sidebar button:focus-visible { outline: 2px solid #a8c8ff; outline-offset: -2px; }
+    .o_migal_menu_sections_editor summary { cursor: pointer; color: #00339F; }
+    .o_migal_menu_organizacion .o_migal_menu_group_row > th { background: #e8effa; color: #0E1B3D; font-weight: 700; }
+}
+@media (max-width: 767px) {
+    .o_web_client { --migal-sidebar-width: 180px; }
+    .o_web_client:has(.o_migal_sidebar) .o_control_panel_navigation { justify-content: flex-start !important; }
+}
+@media print {
+    .o_migal_sidebar { display: none !important; }
+    .o_web_client:has(.o_migal_sidebar) > .o_action_manager { margin-inline-start: 0; }
+}

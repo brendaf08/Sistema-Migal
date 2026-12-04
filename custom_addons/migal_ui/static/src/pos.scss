@@ -1,0 +1,13 @@
+.pos {
+    --primary: #00339F;
+    --bs-primary: #00339F;
+    --bs-primary-rgb: 0, 51, 159;
+    background: #E8EDF7;
+    .pos-topheader { background: #0E1B3D; color: white; }
+    .btn-primary { --bs-btn-bg: #00339F; --bs-btn-border-color: #00339F; --bs-btn-hover-bg: #002878; }
+    .product { border-radius: 10px; }
+    .btn-success { --bs-btn-bg: #377E21; --bs-btn-border-color: #377E21; --bs-btn-hover-bg: #2d642d; }
+    table > thead > tr > :is(th,td) { background: #2d642d; color: #fff; font-weight: 700; border-bottom: 2px solid #a6c99b; }
+    table > :is(thead,tbody,tfoot) > tr > :is(th,td) { border-inline: 0; border-bottom: 1px solid #d4e3ce; }
+    table > tbody > tr:nth-child(even) > td { background-color: #f5faf2; }
+}

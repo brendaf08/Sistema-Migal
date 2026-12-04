@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+medio_user,Medios lectura,model_migal_medio_pago,base.group_user,1,0,0,0
+medio_admin,Medios administracion,model_migal_medio_pago,base.group_system,1,1,1,1
+pago_proveedor_fco,Pago proveedor Finanzas,model_migal_pago_proveedor_wizard,account.group_account_invoice,1,1,1,1
+venta_fco,Ventas lectura Finanzas,sale.model_sale_order,account.group_account_invoice,1,0,0,0
+compra_fco,Compras lectura Finanzas,purchase.model_purchase_order,account.group_account_invoice,1,0,0,0
+venta_linea_fco,Lineas venta lectura Finanzas,sale.model_sale_order_line,account.group_account_invoice,1,0,0,0
+compra_linea_fco,Lineas compra lectura Finanzas,purchase.model_purchase_order_line,account.group_account_invoice,1,0,0,0
+anticipo_fco,Aplicar anticipo Finanzas,model_migal_anticipo_aplicar,account.group_account_invoice,1,1,1,1

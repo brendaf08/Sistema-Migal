@@ -1,0 +1,19 @@
+{
+    'name': 'MIGAL | Interfaz clara',
+    'version': '19.0.1.9.0',
+    'license': 'LGPL-3',
+    'author': 'Equipo MIGAL',
+    'depends': ['migal_reportes', 'migal_ocr', 'crm'],
+    'data': ['views/interfaz.xml', 'views/menus_por_area.xml', 'views/productos.xml'],
+    'assets': {
+        'web._assets_primary_variables': [
+            ('prepend', 'migal_ui/static/src/paleta.scss'),
+        ],
+        'web.assets_backend': ['migal_ui/static/src/interfaz.scss', 'migal_ui/static/src/estructura.scss', 'migal_ui/static/src/productos.scss', 'migal_ui/static/src/resumen_venta.scss',
+            'migal_ui/static/src/inicio.js', 'migal_ui/static/src/inicio.xml',
+            'migal_ui/static/src/menu_organizacion.js', 'migal_ui/static/src/navegacion.js', 'migal_ui/static/src/vistas.js',
+            'migal_ui/static/src/navegacion.xml', 'migal_ui/static/src/menu_organizacion.xml', 'migal_ui/static/src/vistas.xml'],
+        'point_of_sale._assets_pos': ['migal_ui/static/src/pos.scss'],
+    },
+    'installable': True,
+}

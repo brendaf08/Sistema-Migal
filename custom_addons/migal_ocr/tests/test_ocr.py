@@ -94,17 +94,25 @@ class TestEscanearLista(TransactionCase):
         self.assertEqual(doc.linea_ids.product_id, self.wincha)
 
     def test_foto_sin_clave_explica_que_hacer(self):
-        self.env["ir.config_parameter"].sudo().set_param("migal_agente.llm_api_key", "")
+        icp = self.env["ir.config_parameter"].sudo()
+        icp.set_param("migal_agente.llm_api_key", "")
+        icp.set_param("migal_ocr.llm_api_key", "")
+        icp.set_param("migal_ocr.llm_enabled", "True")
+        icp.set_param("migal_ocr.llm_data_ack", "True")
         doc = self._doc(archivo=base64.b64encode(PNG_1PX))
         with patch.object(lectura, "urlopen", side_effect=AssertionError("La prueba no debe llamar a Gemini")),                 self.assertRaises(UserError) as err:
             doc.action_leer()
-        self.assertIn("clave de Gemini", str(err.exception))
+        self.assertIn("clave de API para OCR", str(err.exception))
 
     def test_foto_con_gemini_simulado(self):
         icp = self.env["ir.config_parameter"].sudo()
         icp.set_param("migal_agente.llm_proveedor", "gemini")
         icp.set_param("migal_agente.llm_api_key", "clave-de-prueba")
-        icp.set_param("migal_agente.llm_data_ack", "True")
+        # Consentimiento OCR explícito; no se hereda del chat. La llamada al
+        # proveedor queda reemplazada por falso(), sin transmisión de datos.
+        icp.set_param("migal_ocr.llm_enabled", "True")
+        icp.set_param("migal_ocr.llm_data_ack", "True")
+        icp.set_param("migal_ocr.llm_api_key", "clave-de-prueba")
         salida = {"legible": True, "lineas": [{"textoCrudo": "Cem. Sol 42,5 kg", "cantidadLeida": 8},
                                               {"textoCrudo": "F° 3/8\"", "cantidadLeida": 15}]}
         respuesta = {"candidates": [{"content": {"parts": [{"text": json.dumps(salida)}]}}]}

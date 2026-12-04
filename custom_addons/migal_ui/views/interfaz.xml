@@ -1,0 +1,39 @@
+<odoo>
+    <!-- Abrir el chat no requiere leer la bitácora de auditoría. -->
+    <record id="migal_agente.action_server_abrir_chat_agente" model="ir.actions.server">
+        <field name="model_id" ref="base.model_res_partner"/>
+    </record>
+    <template id="ventana_azul" inherit_id="web.webclient_bootstrap"><xpath expr="//meta[@name='theme-color']" position="attributes"><attribute name="content">#00339F</attribute></xpath></template>
+    <record id="inicio_action" model="ir.actions.client"><field name="name">Mi trabajo</field><field name="tag">migal_ui.inicio</field></record>
+    <record id="migal_reportes.menu_migal_reportes_root" model="ir.ui.menu"><field name="action" eval="'ir.actions.client,%s' % ref('inicio_action')"/><field name="sequence">1</field></record>
+    <menuitem id="inicio_menu" name="Mi trabajo" parent="migal_reportes.menu_migal_reportes_root" action="inicio_action" sequence="1"/>
+    <record id="solicitud_clara" model="ir.ui.view">
+        <field name="name">migal.ui.solicitud.clara</field>
+        <field name="model">sale.order.request</field>
+        <field name="inherit_id" ref="migal_reportes.view_migal_solicitud_form"/>
+        <field name="priority">200</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_migal_elegir_comprobante']" position="attributes">
+                <attribute name="string">Confirmar venta</attribute>
+            </xpath>
+            <xpath expr="//div[@name='button_box']/button[@name='action_migal_ir_orden']" position="attributes">
+                <attribute name="invisible">state != 'confirmed'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']" position="before">
+                <p class="o_migal_nota" invisible="state != 'approved'">Solicitud aprobada. Falta que el vendedor solicitante confirme la venta.</p>
+                <p class="o_migal_nota" invisible="state != 'pending_approval'">Pendiente de revisión interna. La venta todavía no está confirmada.</p>
+            </xpath>
+        </field>
+    </record>
+    <record id="confirmacion_clara" model="ir.ui.view">
+        <field name="name">migal.ui.confirmacion.clara</field>
+        <field name="model">migal.venta.confirmar.solicitud.wizard</field>
+        <field name="inherit_id" ref="migal_reportes.view_migal_confirmar_solicitud_wizard"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes"><attribute name="string">Confirmar venta</attribute></xpath>
+            <xpath expr="//group" position="before"><p>La cotización conservará su número y pasará a orden confirmada. El comprobante se emite en KeyFacil; aquí solo se indica el tipo previsto.</p></xpath>
+        </field>
+    </record>
+    <record id="sale.sale_order_menu" model="ir.ui.menu"><field name="name">Más opciones</field></record>
+    <record id="migal_reportes.menu_migal_ventas_por_emitir" model="ir.ui.menu"><field name="name">Comprobantes externos</field></record>
+</odoo>

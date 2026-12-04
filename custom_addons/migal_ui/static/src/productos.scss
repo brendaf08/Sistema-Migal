@@ -1,0 +1,66 @@
+.o_web_client {
+    --migal-verde: #377E21;
+    --migal-verde-oscuro: #2d642d;
+    --migal-verde-texto: #28562b;
+    --migal-verde-suave: #eef6eb;
+    --migal-verde-borde: #bed4b5;
+
+    // Información general en azul suave; productos en verde.
+    .o_form_sheet:has(.o_migal_productos) > :is(.o_migal_encabezado, .o_migal_venta_encabezado) {
+        background: #f6f8fd;
+        border-bottom-color: #cbd8ed;
+    }
+
+    .o_notebook:has(.o_migal_productos) {
+        > .o_notebook_headers,
+        > .o_notebook_headers > .nav-tabs {
+            background: var(--migal-verde-suave);
+            border-color: var(--migal-verde-borde);
+        }
+        > .o_notebook_headers {
+            border-top: 3px solid var(--migal-verde);
+        }
+        > .o_notebook_headers .nav-link {
+            color: #3e5b43;
+            &:hover, &:focus-visible { background: #e0eedb; color: var(--migal-verde-texto); }
+            &.active {
+                background: #fff;
+                color: var(--migal-verde-texto);
+                border-bottom: 3px solid var(--migal-verde);
+                font-weight: 600;
+            }
+        }
+    }
+
+    .o_migal_productos .o_list_table {
+        > thead > tr > :is(th,td) {
+            background: var(--migal-verde-oscuro);
+            color: #fff;
+            border-bottom: 2px solid #a6c99b;
+        }
+        > :is(thead,tbody,tfoot) > tr > :is(th,td) {
+            border-inline: 0;
+            border-bottom-color: #d4e3ce;
+        }
+        > tbody > tr:nth-child(even) > td { background-color: #f5faf2; }
+        > tbody > tr:hover > td { background-color: #e7f2e1; }
+        > tbody > tr.o_selected_row > td,
+        > tbody > tr:has(.o_list_record_selector input:checked) > td { background-color: #dcecd4; }
+        > tfoot > tr > :is(th,td) { background: var(--migal-verde-suave); }
+        // Secciones escritas dentro de la lista conservan la jerarquía de productos.
+        .o_is_line_section > td { background: #e0eedb; color: var(--migal-verde-texto); }
+    }
+    .o_migal_productos_titulo {
+        background: var(--migal-verde-suave);
+        color: var(--migal-verde-texto);
+        border-inline-start-color: var(--migal-verde);
+        border-bottom-color: var(--migal-verde-borde);
+    }
+    .o_form_sheet:has(.o_migal_productos) .oe_subtotal_footer {
+        background: #f5faf2;
+        border: 1px solid var(--migal-verde-borde);
+        border-radius: 8px;
+        padding: 12px;
+    }
+    .o_status_green { background-color: var(--migal-verde); }
+}

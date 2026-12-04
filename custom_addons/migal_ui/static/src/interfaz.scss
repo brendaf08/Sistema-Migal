@@ -1,0 +1,68 @@
+.o_web_client {
+    --migal-azul: #00339F;
+    --migal-tinta: #0E1B3D;
+    --migal-plano: #E8EDF7;
+    --migal-borde: #d6deed;
+    --migal-acento: #7ba8f5;
+    --o-webclient-background-color: #E8EDF7;
+
+    .o_main_navbar { background: #0E1B3D; border-bottom: 0 !important; box-shadow: none !important; }
+    .o_main_navbar :is(.o_nav_entry, .o_menu_brand, button):hover,
+    .o_main_navbar :is(.o_nav_entry, .o_menu_brand, button):focus-visible {
+        background-color: #436fae !important;
+        color: #fff !important;
+    }
+    .o_main_navbar :is(.o_nav_entry, .o_menu_brand, button)::before,
+    .o_main_navbar :is(.o_nav_entry, .o_menu_brand, button)::after { border-bottom-color: transparent !important; }
+    .o_action_manager, .o_form_sheet_bg { background-color: var(--migal-plano); }
+    .o_form_sheet { border-radius: 12px; border-color: var(--migal-borde); box-shadow: 0 2px 10px #0e1b3d08; }
+    .o_control_panel { border-bottom: 1px solid var(--migal-borde); }
+    .o_form_sheet:has(> .o_migal_encabezado),
+    .o_form_sheet:has(> .o_migal_venta_encabezado), .o_migal_inicio_ventas {
+        --migal-encabezado: #fff;
+        --migal-encabezado-texto: #0E1B3D;
+        --migal-encabezado-control: #f5f7fc;
+        --migal-encabezado-activo: #E8EDF7;
+        --migal-encabezado-foco: #c6d5ef;
+        --migal-venta-fondo: #fff;
+        --migal-venta-borde: #d6deed;
+        --migal-venta-tinta: #0E1B3D;
+    }
+    .o_form_sheet > :is(.o_migal_encabezado, .o_migal_venta_encabezado) {
+        background: #fff; color: var(--migal-tinta);
+        border-bottom: 1px solid var(--migal-borde);
+        padding-top: 20px; padding-bottom: 12px;
+        h1 { font-size: 1.6rem; }
+        .o_input::placeholder { color: #667085; }
+        .o_input:focus { border-color: var(--migal-azul); box-shadow: 0 0 0 2px #00339f18; }
+    }
+    .o_migal_venta_pestanas .nav-tabs .nav-link.active,
+    .o_migal_encabezado_pestanas .nav-tabs .nav-link.active {
+        color: var(--migal-azul); background: #fff; border-bottom: 2px solid var(--migal-azul);
+    }
+    .o_migal_venta_resumen_tarjeta { border-color: var(--migal-borde); border-radius: 12px; }
+    .o_migal_venta_resumen_seccion { border-color: var(--migal-borde); }
+    .o_migal_venta_opcion { background: #fff; }
+    .o_migal_venta_opcion:hover { background: #E8EDF7; }
+    .o_migal_av_fondo { fill: #00339F; }
+    .o_migal_av_micro_punta { fill: #7ba8f5; }
+    .o_migal_cabecera, .o_migal_accion.o_migal_accion_principal { background: #00339F; }
+    .o_migal_mensaje.o_migal_yo { background: #00339F; }
+    .o_migal_globo, .o_migal_accion > .fa:first-child { color: #00339F; }
+    .o_migal_fab { animation: none; box-shadow: 0 4px 14px #0e1b3d28; }
+    .o_migal_resumen_estados { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 10px 0; font-size: 0.95rem; }
+    .o_migal_resumen_estados > div { display: flex; gap: 8px; align-items: center; }
+    .o_migal_nota { color: #526078; font-size: 0.9rem; margin-bottom: 12px; }
+    .o_migal_dashboard_card {
+        background: #fff; color: #0E1B3D; border: 1px solid #d6deed; border-radius: 12px;
+        transition: border-color .15s, box-shadow .15s;
+        &:hover, &:focus-visible { border-color: #00339F; box-shadow: 0 3px 12px #00339f12; }
+        > .fa { font-size: 1.25rem; }
+    }
+}
+@media (max-width: 991px) {
+    .o_web_client .o_migal_venta_resumen { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .o_web_client .o_migal_agente * { animation: none !important; }
+}
