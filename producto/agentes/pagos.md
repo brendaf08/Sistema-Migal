@@ -22,6 +22,21 @@ Nota: el módulo `migal_finanzas` redefine `facturas_por_vencer` y `resumen_obli
 
 MIGAL registra en Odoo las facturas de sus proveedores; la factura es el documento de control de este agente.
 
+Cuando la factura tiene un XML electrónico (importado o adjunto), `cruzar_factura` agrega el control «Factura electrónica», que compara moneda, total, cantidades y precios netos. `facturas_por_revisar` y `proponer_programa_pagos` aplican el mismo control.
+
+Importación de la factura electrónica (UBL 2.1 con el formato de SUNAT), al subir el XML en las facturas de proveedor:
+
+- Reconoce al proveedor registrado por su RUC, aunque el XML lo declare solo como identificación, y no modifica su ficha. No crea proveedores a partir de ese dato.
+- Completa el número del comprobante cuando tiene el formato de serie y correlativo. La factura queda en borrador.
+- Con el número de la orden de compra en el XML, Odoo vincula la factura si el total coincide o si los precios coinciden. Sin ese número, solo cuando hay una única orden del proveedor con el mismo total.
+
+Límites conocidos:
+
+- Probado con XML ficticios; falta comprobar un archivo real de un proveedor y la subida desde la pantalla.
+- Si el total coincide con el de la orden, Odoo sustituye las líneas del XML por las de la orden. El control «Factura electrónica» advierte la diferencia, pero no corrige la factura.
+- Con descuentos o cargos generales en el XML, solo se compara el total.
+- Una unidad de medida distinta en la orden se informa como diferencia.
+
 Botones del asistente flotante:
 
 | Pantalla | Botón | Herramienta |
@@ -35,7 +50,7 @@ Pendiente en el núcleo: el orquestador comprueba `if agente and record` en `wid
 
 ## 2. Por construir (en este orden)
 
-1. Registro de facturas: probar la importación del XML electrónico del proveedor; usar OCR solo si no resulta suficiente.
+1. Registro de facturas: comprobar la importación con un XML real de un proveedor y decidir si se requiere OCR para los comprobantes sin XML.
 2. Escuchar EV-027 (preparar el cruce cuando llegue la factura) y EV-058 (registrar la observación contable).
 
 La detección de facturas duplicadas no requiere herramienta propia: la localización peruana de Odoo impide publicar dos facturas del mismo proveedor con el mismo número.
