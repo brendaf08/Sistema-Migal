@@ -143,10 +143,6 @@ class AgentePagos(models.AbstractModel):
             _soles(por_pagar), _soles(vencido)), datos={"por_pagar": round(por_pagar, 2), "vencido": round(vencido, 2),
                                                         "proximos_7_dias": round(proximos, 2)})
 
-    def _al_validarse_recepcion(self, datos):
-        """EV-027. Por hacer: preparar el cruce con la factura del proveedor cuando llegue."""
-        _logger.info("Agente pagos: EV-027 recibido (%s, %s).", datos.get("recepcion"), datos.get("orden_compra"))
-
     def _al_detectarse_inconsistencia(self, datos):
         """EV-058. Por hacer: registrar la observación de contabilidad para revisarla."""
         _logger.info("Agente pagos: EV-058 recibido (%s).", datos.get("documento"))
