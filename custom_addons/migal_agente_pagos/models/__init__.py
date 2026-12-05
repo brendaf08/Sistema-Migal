@@ -1,6 +1,7 @@
 from . import agente
 from . import botones
 from . import cruce
+from . import cruce_xml
 from . import eventos
 from . import factura_electronica
 from . import programa

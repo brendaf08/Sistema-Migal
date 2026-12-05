@@ -15,8 +15,8 @@ Agente de cuentas por pagar (responsable: Diego Pinedo)
 * proponer_programa_pagos: sugiere el orden de pago por vencimiento, sin las facturas observadas y con los
   gastos sin orden de compra aparte.
 * Botones del asistente en la factura de proveedor y en la orden de compra.
-* Importación de la factura electrónica del proveedor: reconoce el RUC y completa el número
-  del comprobante.
+* Importación de la factura electrónica del proveedor: reconoce el RUC, completa el número del comprobante
+  y el cruce compara la factura registrada con el XML.
 * Por hacer: registro de facturas sin XML.
 * No aprueba ni ejecuta pagos (RN-014).
 * Emite EV-040 (comprobante de compra recibido) y EV-055 (pago a proveedor aplicado). Escucha EV-027 y EV-058.
