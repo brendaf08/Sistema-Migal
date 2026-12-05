@@ -1,6 +1,6 @@
 {
     "name": "Agente MIGAL · Cuentas por pagar",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Accounting",
     "summary": "Agente de cuentas por pagar: facturas de proveedor, cruce con la recepción y programación de pagos",
     "description": """
@@ -8,8 +8,9 @@ Agente de cuentas por pagar (responsable: Diego Pinedo)
 =======================================================
 
 * Herramientas iniciales: facturas_por_vencer y resumen_obligaciones (la usa contabilidad).
-* Por hacer: leer facturas de proveedor con OCR (migal_ocr), cruzar orden de compra, recepción y factura
-  (consulta consultar_recepcion a suministro) y proponer el programa de pagos.
+* cruzar_factura: compara la factura con la orden de compra y la recepción (consulta consultar_recepcion
+  a suministro) y avisa de pagos o notas de crédito sin aplicar.
+* Por hacer: listar facturas por revisar, proponer el programa de pagos y facilitar el registro de facturas.
 * No aprueba ni ejecuta pagos (RN-014).
 * Emite EV-040 (comprobante de compra recibido) y EV-055 (pago a proveedor aplicado). Escucha EV-027 y EV-058.
 

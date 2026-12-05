@@ -46,12 +46,28 @@ class AgentePagos(models.AbstractModel):
                 "reglas": [],
                 "metodo": "resumen_obligaciones",
             },
+            "cruzar_factura": {
+                "description": "Compara una factura de proveedor con la orden de compra, la recepción y los precios, "
+                               "y avisa si hay pagos o notas de crédito sin aplicar.",
+                "input_schema": {"type": "object", "properties": {
+                    "factura": {"type": "string", "minLength": 3, "maxLength": 60,
+                                "description": "Número o referencia de la factura, p. ej. F001-00003307."},
+                    "proveedor": NOMBRE}, "required": ["factura"], "additionalProperties": False},
+                "roles": ["FCO", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-013", "RN-014"],
+                "metodo": "cruzar_factura",
+            },
         }
 
     def _eventos_escuchados(self):
         return {"EV-027": "_al_validarse_recepcion", "EV-058": "_al_detectarse_inconsistencia"}
 
     def _reconocer(self, texto):
+        cruce = re.search(r"\b(?:revisa|revisar|cruza|cruzar|cruce(?: de)?|verifica|verificar)(?: la)? factura "
+                          r"(?:de proveedor )?([a-z0-9]+(?:-[a-z0-9]+)+)", texto)
+        if cruce:
+            return "cruzar_factura", {"factura": cruce.group(1)}
         if re.search(r"\b(facturas? por vencer|cuentas por pagar|que debemos|deudas? con proveedores|facturas? de proveedor)\b", texto):
             return "facturas_por_vencer", {}
         return None
