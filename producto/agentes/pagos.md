@@ -12,16 +12,50 @@ Lee primero [AGENTS.md](../../AGENTS.md) y la [guía del equipo](README.md). Los
 
 | Herramienta | Qué hace | Roles |
 |---|---|---|
-| `facturas_por_vencer` | Facturas de proveedor sin pagar que vencen pronto o ya vencieron. | FCO, GER |
+| `facturas_por_vencer` | Documentos pendientes de pago que vencen pronto, ya vencieron o no tienen fecha acordada. | FCO, GER |
 | `resumen_obligaciones` | Por pagar, vencido y próximos 7 días (la consume contabilidad). | FCO, GER |
+| `cruzar_factura` | Compara la factura del proveedor con la orden de compra, la recepción y los precios, y avisa de pagos o notas de crédito sin aplicar. | FCO, GER |
+| `facturas_por_revisar` | Lista las facturas abiertas (también en borrador) con diferencias o pagos sin aplicar, y las compras recibidas sin factura registrada. | FCO, GER |
+| `proponer_programa_pagos` | Sugiere el orden de pago por vencimiento: excluye las facturas observadas y los borradores, y muestra aparte los gastos sin orden de compra. | FCO, GER |
+
+Nota: el módulo `migal_finanzas` redefine `facturas_por_vencer` y `resumen_obligaciones` para incluir las órdenes de compra confirmadas sin factura publicada. La conducta vigente de ambas herramientas se modifica en ese módulo.
+
+MIGAL registra en Odoo las facturas de sus proveedores; la factura es el documento de control de este agente.
+
+Cuando la factura tiene un XML electrónico (importado o adjunto), `cruzar_factura` agrega el control «Factura electrónica», que compara moneda, total, cantidades y precios netos. `facturas_por_revisar` y `proponer_programa_pagos` aplican el mismo control.
+
+Importación de la factura electrónica (UBL 2.1 con el formato de SUNAT), al subir el XML en las facturas de proveedor:
+
+- Reconoce al proveedor registrado por su RUC, aunque el XML lo declare solo como identificación, y no modifica su ficha. No crea proveedores a partir de ese dato.
+- Completa el número del comprobante cuando tiene el formato de serie y correlativo. La factura queda en borrador.
+- Con el número de la orden de compra en el XML, Odoo vincula la factura si el total coincide o si los precios coinciden. Sin ese número, solo cuando hay una única orden del proveedor con el mismo total.
+
+Límites conocidos:
+
+- Probado con XML ficticios; falta comprobar un archivo real de un proveedor y la subida desde la pantalla.
+- Si el total coincide con el de la orden, Odoo sustituye las líneas del XML por las de la orden. El control «Factura electrónica» advierte la diferencia, pero no corrige la factura.
+- Con descuentos o cargos generales en el XML, solo se compara el total.
+- Una unidad de medida distinta en la orden se informa como diferencia.
+
+Botones del asistente flotante:
+
+| Pantalla | Botón | Herramienta |
+|---|---|---|
+| Factura de proveedor | Revisar antes de pagar | `cruzar_factura` |
+| Orden de compra confirmada | Revisar su factura (si la orden tiene una sola) | `cruzar_factura` |
+| Orden de compra confirmada | Pendientes del proveedor | `facturas_por_revisar` |
+| Proveedor | Facturas por vencer | `facturas_por_vencer` |
+
+Pendiente en el núcleo: el orquestador comprueba `if agente and record` en `widget_ejecutar` y, como el modelo abstracto del agente se evalúa como falso, no ejecuta los botones de ningún agente especialista. `models/puente_botones.py` atiende solo los botones de este agente mediante una solución temporal, que se puede eliminar cuando el núcleo quede corregido.
 
 ## 2. Por construir (en este orden)
 
-1. Cruce de tres vías: orden de compra, recepción (`_consultar('consultar_recepcion', ...)`) y factura; marcar diferencias de cantidad y precio (RN-013, CT-007).
-2. Leer la factura del proveedor con OCR reutilizando `migal_ocr` (Gemini) y proponer el borrador.
-3. Programa de pagos sugerido por vencimiento; el pago lo ejecuta FCO (RN-014).
-4. Escuchar EV-027: preparar el cruce cuando llegue la factura.
-5. Escuchar EV-058: registrar la observación contable.
+1. Registro de facturas: comprobar la importación con un XML real de un proveedor y decidir si se requiere OCR para los comprobantes sin XML.
+2. Escuchar EV-027 (preparar el cruce cuando llegue la factura) y EV-058 (registrar la observación contable).
+
+La detección de facturas duplicadas no requiere herramienta propia: la localización peruana de Odoo impide publicar dos facturas del mismo proveedor con el mismo número.
+
+Pendiente en `migal_finanzas`: un pago registrado desde la orden de compra antes de publicar la factura no se aplica a esta de forma automática, y `facturas_por_vencer` muestra la deuda completa hasta la conciliación manual. `cruzar_factura` lo advierte como pago sin aplicar.
 
 Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga, descuenta ni envía en masa (ver [seguridad de agentes](../../arquitectura/seguridad/seguridad-agentes.md)).
 
@@ -44,11 +78,15 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 
 - «facturas por vencer»
 - «¿qué debemos a proveedores?»
+- «revisar factura F001-00003307» (facturado más de lo recibido)
+- «cruce de la factura F001-00004410» (precio distinto al pedido)
+- «facturas por revisar» o «compras recibidas sin factura»
+- «programa de pagos», «qué facturas pagamos primero» o «programa de pagos para 15 días»
 
 ## 6. Terminado significa
 
 - Cada herramienta nueva declarada en `_herramientas()` con descripción, `input_schema` cerrado, roles y reglas RN.
-- Pruebas en `tests/test_pagos.py` que pasan: herramienta, permiso por rol y frase de chat.
+- Pruebas en `tests/` que pasan: herramienta, permiso por rol y frase de chat.
 - Las consultas que ofreces devuelven las mismas claves que `ejemplo_salida` del catálogo.
 - Toda la batería pasa (`-u migal_agente_pagos --test-tags /migal_agente,/migal_agente_pagos`).
 - PR a `main` con las cuatro secciones de CONTRIBUTING, revisado por Gabriel y aprobado por Luis.

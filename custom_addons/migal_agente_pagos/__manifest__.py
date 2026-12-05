@@ -1,6 +1,6 @@
 {
     "name": "Agente MIGAL · Cuentas por pagar",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.5.0",
     "category": "Accounting",
     "summary": "Agente de cuentas por pagar: facturas de proveedor, cruce con la recepción y programación de pagos",
     "description": """
@@ -8,8 +8,16 @@ Agente de cuentas por pagar (responsable: Diego Pinedo)
 =======================================================
 
 * Herramientas iniciales: facturas_por_vencer y resumen_obligaciones (la usa contabilidad).
-* Por hacer: leer facturas de proveedor con OCR (migal_ocr), cruzar orden de compra, recepción y factura
-  (consulta consultar_recepcion a suministro) y proponer el programa de pagos.
+* cruzar_factura: compara la factura con la orden de compra y la recepción (consulta consultar_recepcion
+  a suministro) y avisa de pagos o notas de crédito sin aplicar.
+* facturas_por_revisar: lista las facturas abiertas con diferencias o pagos sin aplicar y las compras
+  recibidas sin factura registrada.
+* proponer_programa_pagos: sugiere el orden de pago por vencimiento, sin las facturas observadas y con los
+  gastos sin orden de compra aparte.
+* Botones del asistente en la factura de proveedor y en la orden de compra.
+* Importación de la factura electrónica del proveedor: reconoce el RUC, completa el número del comprobante
+  y el cruce compara la factura registrada con el XML.
+* Por hacer: registro de facturas sin XML.
 * No aprueba ni ejecuta pagos (RN-014).
 * Emite EV-040 (comprobante de compra recibido) y EV-055 (pago a proveedor aplicado). Escucha EV-027 y EV-058.
 
@@ -18,7 +26,7 @@ Ficha: producto/agentes/pagos.md · Contratos: arquitectura/integraciones/INT-02
     "author": "Grupo 1 GE703 - ERP MIGAL",
     "website": "https://github.com/brendaf08/ERP-Migal",
     "license": "LGPL-3",
-    "depends": ["migal_agente", "purchase", "account"],
+    "depends": ["migal_agente", "purchase", "account", "account_edi_ubl_cii"],
     "data": [],
     "installable": True,
     "application": False,
