@@ -1,6 +1,6 @@
-"""Evento que escucha el agente: recepción validada (EV-027).
+"""Eventos que escucha el agente: recepción validada (EV-027) e inconsistencia contable (EV-058).
 
-La escucha deja una nota interna en la factura afectada, sin modificarla. Se ejecuta con los permisos
+Cada escucha deja una nota interna en el documento afectado, sin modificarlo. Se ejecuta con los permisos
 de quien origina el evento: sin acceso de lectura a las facturas, no deja nota.
 """
 import logging
@@ -40,3 +40,25 @@ class AgentePagosEscuchas(models.AbstractModel):
             else:
                 titulo = "recepción %s validada. Sin diferencias en el cruce." % datos.get("recepcion")
             self._anotar(factura, titulo, revision["diferencias"])
+
+    def _documentos_observados(self, referencia):
+        """Facturas y pagos de proveedor identificados por la referencia."""
+        documentos = []
+        if self.env["account.move"].has_access("read"):
+            documentos += list(self._buscar_facturas(referencia))
+        if self.env["account.payment"].has_access("read"):
+            documentos += list(self.env["account.payment"].search(
+                [("name", "=", referencia), ("partner_type", "=", "supplier"),
+                 ("company_id", "=", self.env.company.id)]))
+        return documentos
+
+    def _al_detectarse_inconsistencia(self, datos):
+        """EV-058: anota la observación de contabilidad en la factura o el pago al proveedor."""
+        referencia = (datos.get("documento") or "").strip()
+        documentos = self._documentos_observados(referencia) if len(referencia) >= 3 else []
+        if len(documentos) != 1:
+            # Los documentos de clientes no aparecen aquí; una referencia repetida no se adivina.
+            _logger.info("Agente pagos: EV-058 sin nota (%s, %s coincidencias).", referencia, len(documentos))
+            return
+        self._anotar(documentos[0], "observación de Contabilidad para revisar.",
+                     [valor for valor in (datos.get("tipo"), datos.get("detalle")) if valor])

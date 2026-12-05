@@ -1,4 +1,5 @@
-"""Pruebas de el evento EV-027 (recepción validada)."""
+"""Pruebas de los eventos que escucha el agente: EV-027 (recepción validada) y EV-058 (inconsistencia contable)."""
+from odoo import Command
 from odoo.tests import new_test_user, tagged
 
 from .comun import ComunPagos
@@ -29,6 +30,11 @@ class TestEscuchasPagos(ComunPagos):
     def emitir_recepcion(self, orden, user=None):
         return self.env["migal.agente"].with_user(user or self.compras).emitir(
             "EV-027", {"recepcion": "WH/IN/PRUEBA", "orden_compra": orden.name}, desde="suministro")
+
+    def emitir_inconsistencia(self, documento, user=None):
+        return self.env["migal.agente"].with_user(user or self.fco).emitir(
+            "EV-058", {"tipo": "[PRUEBA] Importe sin asiento", "documento": documento,
+                       "detalle": "[PRUEBA] Revisar el importe."}, desde="contabilidad")
 
     def test_recepcion_real_deja_el_resultado_en_la_factura(self):
         if "migal.agente.suministro" not in self.env:
@@ -76,3 +82,33 @@ class TestEscuchasPagos(ComunPagos):
         entregados = self.env["migal.agente"].with_user(self.compras).emitir(
             "EV-027", {"recepcion": "WH/IN/PRUEBA", "orden_compra": "P99999999"}, desde="suministro")
         self.assertIn("pagos", entregados)
+
+    def test_inconsistencia_se_anota_en_la_factura(self):
+        factura = self.factura()
+        self.assertIn("pagos", self.emitir_inconsistencia(factura.name))
+        notas = self.notas(factura)
+        self.assertEqual(len(notas), 1, notas)
+        self.assertIn("Importe sin asiento", notas[0])
+        self.assertIn("Revisar el importe", notas[0])
+
+    def test_inconsistencia_se_anota_en_el_pago_al_proveedor(self):
+        factura = self.factura()
+        pago = self.env["account.payment.register"].with_context(
+            active_model="account.move", active_ids=factura.ids).create({})._create_payments()
+        self.emitir_inconsistencia(pago.name)
+        self.assertEqual(len(self.notas(pago)), 1)
+
+    def test_inconsistencia_de_otro_documento_se_ignora(self):
+        cliente = self.env["account.move"].create({
+            "move_type": "out_invoice", "partner_id": self.proveedor.id, "invoice_date": self.hoy,
+            "invoice_line_ids": [Command.create({"product_id": self.producto.id, "price_unit": 5, "tax_ids": []})]})
+        cliente.action_post()
+        self.assertIn("pagos", self.emitir_inconsistencia(cliente.name))
+        self.assertEqual(self.notas(cliente), [])
+
+    def test_inconsistencia_ambigua_no_se_anota(self):
+        otro = self.env["res.partner"].create({"name": "[PRUEBA] Otro proveedor", "supplier_rank": 1})
+        una = self.factura(referencia="PRUEBA-REPETIDA")
+        dos = self.factura(referencia="PRUEBA-REPETIDA", proveedor=otro)
+        self.emitir_inconsistencia("PRUEBA-REPETIDA")
+        self.assertEqual(self.notas(una) + self.notas(dos), [])
