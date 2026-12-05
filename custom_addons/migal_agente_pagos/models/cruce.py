@@ -121,23 +121,14 @@ class AgentePagosCruce(models.AbstractModel):
             ("reconciled", "=", False), ("amount_residual", ">", 0)])
         return round(sum(apuntes.mapped("amount_residual")), 2)
 
-    def cruzar_factura(self, factura, proveedor=None):
-        facturas = self._buscar_facturas(factura, proveedor)
-        if not facturas:
-            return self._resultado(False, "error", "Cruce de factura",
-                                   "No encontré la factura de proveedor %s." % factura)
-        if len(facturas) > 1:
-            opciones = ["%s de %s" % (f.name, f.partner_id.display_name) for f in facturas]
-            return self._resultado(False, "ambiguo", "Cruce de factura",
-                                   "Hay varias facturas con esa referencia: %s. Indique el proveedor." % (
-                                       "; ".join(opciones)), datos={"candidatas": opciones})
-        documento = facturas
-        ordenes, filas, de_orden, de_recepcion, de_precio = self._cruzar_lineas(documento)
-        sin_aplicar = self._pagos_sin_aplicar(documento)
+    def _revisar(self, factura):
+        """Aplica los cuatro controles a una factura, sin modificarla."""
+        ordenes, filas, de_orden, de_recepcion, de_precio = self._cruzar_lineas(factura)
+        sin_aplicar = self._pagos_sin_aplicar(factura)
         de_pagos = []
         if sin_aplicar:
             de_pagos.append("El proveedor tiene %s en pagos o notas de crédito sin aplicar: revisar antes de pagar." % (
-                _importe(documento.company_id.currency_id, sin_aplicar)))
+                _importe(factura.company_id.currency_id, sin_aplicar)))
 
         sin_orden = "No se puede verificar sin una orden de compra."
         controles = [
@@ -149,6 +140,25 @@ class AgentePagosCruce(models.AbstractModel):
                           " ".join(de_precio) or ("Coincide con la orden de compra." if ordenes else sin_orden)),
             self._control("Pagos sin aplicar", not de_pagos, " ".join(de_pagos) or "Ninguno pendiente."),
         ]
+        return {"controles": controles, "ordenes": ordenes, "filas": filas, "sin_aplicar": sin_aplicar,
+                "diferencias": de_orden + de_recepcion + de_precio + de_pagos,
+                # Las diferencias de compra requieren a Gerencia; los pagos sin aplicar los resuelve Finanzas.
+                "escalar": bool(de_orden or de_recepcion or de_precio)}
+
+    def cruzar_factura(self, factura, proveedor=None):
+        facturas = self._buscar_facturas(factura, proveedor)
+        if not facturas:
+            return self._resultado(False, "error", "Cruce de factura",
+                                   "No encontré la factura de proveedor %s." % factura)
+        if len(facturas) > 1:
+            opciones = ["%s de %s" % (f.name, f.partner_id.display_name) for f in facturas]
+            return self._resultado(False, "ambiguo", "Cruce de factura",
+                                   "Hay varias facturas con esa referencia: %s. Indique el proveedor." % (
+                                       "; ".join(opciones)), datos={"candidatas": opciones})
+        documento = facturas
+        revision = self._revisar(documento)
+        controles = revision["controles"]
+        ordenes, sin_aplicar = revision["ordenes"], revision["sin_aplicar"]
         observados = [c["control"] for c in controles if not c["ok"]]
         saldo = documento.amount_residual
         resumen = "%s · total %s, saldo %s." % (documento.partner_id.display_name,
@@ -161,9 +171,9 @@ class AgentePagosCruce(models.AbstractModel):
         return self._resultado(
             True, "alerta" if observados else "ok", "Cruce de la factura %s" % documento.name, resumen,
             res=documento, controles=controles, reglas=["RN-013", "RN-014"], avisos=avisos,
-            escalar_a=["GER"] if de_orden or de_recepcion or de_precio else [],
+            escalar_a=["GER"] if revision["escalar"] else [],
             datos={"factura": documento.name, "proveedor": documento.partner_id.display_name,
                    "ordenes": ordenes.mapped("name"), "saldo": round(saldo, 2), "pagos_sin_aplicar": sin_aplicar,
-                   "diferencias": de_orden + de_recepcion + de_precio + de_pagos,
+                   "diferencias": revision["diferencias"],
                    "tabla": {"columnas": ["Producto", "Pedido", "Recibido", "Facturado", "En esta factura",
-                                          "Precio orden", "Precio factura"], "filas": filas}})
+                                          "Precio orden", "Precio factura"], "filas": revision["filas"]}})
