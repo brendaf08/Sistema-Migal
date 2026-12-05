@@ -68,12 +68,27 @@ class AgentePagos(models.AbstractModel):
                 "reglas": ["RN-013", "RN-014"],
                 "metodo": "facturas_por_revisar",
             },
+            "proponer_programa_pagos": {
+                "description": "Orden sugerido de pago a proveedores por vencimiento, sin las facturas observadas "
+                               "y con los gastos sin orden de compra aparte. No registra pagos.",
+                "input_schema": {"type": "object", "properties": {"dias": DIAS, "proveedor": NOMBRE},
+                                 "required": [], "additionalProperties": False},
+                "roles": ["FCO", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-013", "RN-014"],
+                "metodo": "proponer_programa_pagos",
+            },
         }
 
     def _eventos_escuchados(self):
         return {"EV-027": "_al_validarse_recepcion", "EV-058": "_al_detectarse_inconsistencia"}
 
     def _reconocer(self, texto):
+        if re.search(r"\bprograma(?:cion)? de pagos\b|\borden de pagos\b"
+                     r"|\bque (?:facturas )?(?:pagamos|(?:debemos|hay que|conviene) pagar) primero\b", texto):
+            ventana = re.search(r"\b([1-9]\d{0,2}) dias\b", texto)
+            dias = min(int(ventana.group(1)), 730) if ventana else None
+            return "proponer_programa_pagos", {"dias": dias} if dias else {}
         if re.search(r"\bfacturas?(?: de proveedor(?:es)?)? (?:por|para) revisar\b|\bque facturas (?:debo |hay que )?revisar\b"
                      r"|\b(?:compras?|recibid[oa]s?|mercaderia)(?: recibid[oa]s?)? sin factura\b", texto):
             return "facturas_por_revisar", {}
