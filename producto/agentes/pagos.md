@@ -22,11 +22,21 @@ Nota: el módulo `migal_finanzas` redefine `facturas_por_vencer` y `resumen_obli
 
 MIGAL registra en Odoo las facturas de sus proveedores; la factura es el documento de control de este agente.
 
+Botones del asistente flotante:
+
+| Pantalla | Botón | Herramienta |
+|---|---|---|
+| Factura de proveedor | Revisar antes de pagar | `cruzar_factura` |
+| Orden de compra confirmada | Revisar su factura (si la orden tiene una sola) | `cruzar_factura` |
+| Orden de compra confirmada | Pendientes del proveedor | `facturas_por_revisar` |
+| Proveedor | Facturas por vencer | `facturas_por_vencer` |
+
+Pendiente en el núcleo: el orquestador comprueba `if agente and record` en `widget_ejecutar` y, como el modelo abstracto del agente se evalúa como falso, no ejecuta los botones de ningún agente especialista. `models/puente_botones.py` atiende solo los botones de este agente mediante una solución temporal, que se puede eliminar cuando el núcleo quede corregido.
+
 ## 2. Por construir (en este orden)
 
-1. Botones del asistente en la factura y en la orden de compra.
-2. Registro de facturas: probar la importación del XML electrónico del proveedor; usar OCR solo si no resulta suficiente.
-3. Escuchar EV-027 (preparar el cruce cuando llegue la factura) y EV-058 (registrar la observación contable).
+1. Registro de facturas: probar la importación del XML electrónico del proveedor; usar OCR solo si no resulta suficiente.
+2. Escuchar EV-027 (preparar el cruce cuando llegue la factura) y EV-058 (registrar la observación contable).
 
 La detección de facturas duplicadas no requiere herramienta propia: la localización peruana de Odoo impide publicar dos facturas del mismo proveedor con el mismo número.
 
