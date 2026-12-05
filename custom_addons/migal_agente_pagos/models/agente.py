@@ -58,12 +58,25 @@ class AgentePagos(models.AbstractModel):
                 "reglas": ["RN-013", "RN-014"],
                 "metodo": "cruzar_factura",
             },
+            "facturas_por_revisar": {
+                "description": "Facturas de proveedor abiertas con diferencias o pagos sin aplicar, y compras "
+                               "recibidas que aún no tienen factura.",
+                "input_schema": {"type": "object", "properties": {"proveedor": NOMBRE}, "required": [],
+                                 "additionalProperties": False},
+                "roles": ["FCO", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-013", "RN-014"],
+                "metodo": "facturas_por_revisar",
+            },
         }
 
     def _eventos_escuchados(self):
         return {"EV-027": "_al_validarse_recepcion", "EV-058": "_al_detectarse_inconsistencia"}
 
     def _reconocer(self, texto):
+        if re.search(r"\bfacturas?(?: de proveedor(?:es)?)? (?:por|para) revisar\b|\bque facturas (?:debo |hay que )?revisar\b"
+                     r"|\b(?:compras?|recibid[oa]s?|mercaderia)(?: recibid[oa]s?)? sin factura\b", texto):
+            return "facturas_por_revisar", {}
         cruce = re.search(r"\b(?:revisa|revisar|cruza|cruzar|cruce(?: de)?|verifica|verificar)(?: la)? factura "
                           r"(?:de proveedor )?([a-z0-9]+(?:-[a-z0-9]+)+)", texto)
         if cruce:
