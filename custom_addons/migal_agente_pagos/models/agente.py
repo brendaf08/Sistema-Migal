@@ -46,12 +46,56 @@ class AgentePagos(models.AbstractModel):
                 "reglas": [],
                 "metodo": "resumen_obligaciones",
             },
+            "cruzar_factura": {
+                "description": "Compara una factura de proveedor con la orden de compra, la recepción y los precios, "
+                               "y avisa si hay pagos o notas de crédito sin aplicar.",
+                "input_schema": {"type": "object", "properties": {
+                    "factura": {"type": "string", "minLength": 3, "maxLength": 60,
+                                "description": "Número o referencia de la factura, p. ej. F001-00003307."},
+                    "proveedor": NOMBRE}, "required": ["factura"], "additionalProperties": False},
+                "roles": ["FCO", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-013", "RN-014"],
+                "metodo": "cruzar_factura",
+            },
+            "facturas_por_revisar": {
+                "description": "Facturas de proveedor abiertas con diferencias o pagos sin aplicar, y compras "
+                               "recibidas que aún no tienen factura.",
+                "input_schema": {"type": "object", "properties": {"proveedor": NOMBRE}, "required": [],
+                                 "additionalProperties": False},
+                "roles": ["FCO", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-013", "RN-014"],
+                "metodo": "facturas_por_revisar",
+            },
+            "proponer_programa_pagos": {
+                "description": "Orden sugerido de pago a proveedores por vencimiento, sin las facturas observadas "
+                               "y con los gastos sin orden de compra aparte. No registra pagos.",
+                "input_schema": {"type": "object", "properties": {"dias": DIAS, "proveedor": NOMBRE},
+                                 "required": [], "additionalProperties": False},
+                "roles": ["FCO", "GER"],
+                "escritura": "Ninguna (solo bitácora).",
+                "reglas": ["RN-013", "RN-014"],
+                "metodo": "proponer_programa_pagos",
+            },
         }
 
     def _eventos_escuchados(self):
         return {"EV-027": "_al_validarse_recepcion", "EV-058": "_al_detectarse_inconsistencia"}
 
     def _reconocer(self, texto):
+        if re.search(r"\bprograma(?:cion)? de pagos\b|\borden de pagos\b"
+                     r"|\bque (?:facturas )?(?:pagamos|(?:debemos|hay que|conviene) pagar) primero\b", texto):
+            ventana = re.search(r"\b([1-9]\d{0,2}) dias\b", texto)
+            dias = min(int(ventana.group(1)), 730) if ventana else None
+            return "proponer_programa_pagos", {"dias": dias} if dias else {}
+        if re.search(r"\bfacturas?(?: de proveedor(?:es)?)? (?:por|para) revisar\b|\bque facturas (?:debo |hay que )?revisar\b"
+                     r"|\b(?:compras?|recibid[oa]s?|mercaderia)(?: recibid[oa]s?)? sin factura\b", texto):
+            return "facturas_por_revisar", {}
+        cruce = re.search(r"\b(?:revisa|revisar|cruza|cruzar|cruce(?: de)?|verifica|verificar)(?: la)? factura "
+                          r"(?:de proveedor )?([a-z0-9]+(?:-[a-z0-9]+)+)", texto)
+        if cruce:
+            return "cruzar_factura", {"factura": cruce.group(1)}
         if re.search(r"\b(facturas? por vencer|cuentas por pagar|que debemos|deudas? con proveedores|facturas? de proveedor)\b", texto):
             return "facturas_por_vencer", {}
         return None

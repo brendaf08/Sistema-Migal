@@ -11,6 +11,7 @@ La revisión y aprobación del contenido generado con apoyo de IA son responsabi
 | OpenAI Codex | Elaboración de los cambios documentales de procesos y reglas, datos y trazabilidad, y casos de prueba. | Ramas `codex/b2-procesos-reglas`, `codex/b3-datos-trazabilidad` y `codex/b4-casos-prueba`, integradas mediante los PR #8, #9 y #10. |
 | GitHub Copilot (revisor de PR) | Revisión automática de los Pull Requests. | Revisiones de `copilot-pull-request-reviewer[bot]` en los PR #5 al #19. |
 | Herramientas LLM (ChatGPT / Claude) | Asistencia en la programación en Python, depuración de errores y generación de datos sintéticos (JSON) para el entorno de pruebas del Agente Comercial O2C. | Commits de implementación del agente comercial integrados en el PR #19. |
+| Claude Code (Anthropic) | Evaluación del repositorio y planificación del agente de cuentas por pagar; programación de las herramientas `cruzar_factura`, `facturas_por_revisar` y `proponer_programa_pagos` y de los botones del asistente, y de la importación y comparación de la factura electrónica del proveedor, sus pruebas y la actualización de la ficha del agente; ejecución de las pruebas y revisión del asistente en el navegador en un entorno local aislado con datos sintéticos. | Commits de la rama `feat/agente-pagos`. |
 
 | ChatGPT (OpenAI) | Apoyo en la elaboración y corrección del addon de reportes y las personalizaciones comerciales de Odoo 19. | Cambios en `migal_reportes` y `partner_relation_multi`. Validación estática durante la publicación. |
 
@@ -35,6 +36,6 @@ Todos los resultados generados fueron analizados, adaptados a la realidad operat
 ## 4. Criterios aplicados y limitaciones
 
 - Los hechos sobre MIGAL proceden de las fuentes registradas en [fuentes del negocio](fuentes-negocio.md), no de las herramientas de IA.
-- Las herramientas de IA no ejecutaron pruebas en la instancia local de Odoo.
+- Las herramientas de IA no ejecutaron pruebas en la instancia local de Odoo, salvo Claude Code en el agente de cuentas por pagar, que las ejecuta, y revisa las respuestas del chat en el navegador, en un entorno aislado con datos sintéticos, sin respaldo ni datos del negocio.
 - Las salidas de IA se revisaron mediante Pull Requests antes de integrarse en `main`.
 - Esta declaración se actualiza cuando se incorpora un nuevo uso relevante de IA.
