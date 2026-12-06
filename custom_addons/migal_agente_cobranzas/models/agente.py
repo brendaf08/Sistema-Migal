@@ -768,6 +768,13 @@ class AgenteCobranzas(models.AbstractModel):
         excede = bool(limite_credito > 0 and total_proyectado > limite_credito)
         exceso = round(total_proyectado - limite_credito, 2) if excede else 0.0
         partner = self.env["res.partner"].browse(situacion["res_id"]).exists() if situacion.get("res_id") else self.env["res.partner"]
+        if not partner:
+            try:
+                encontrados = self._buscar_cliente_por_ref(cliente)
+                if len(encontrados) == 1:
+                    partner = encontrados
+            except AccessError:
+                _logger.debug("Agente cobranzas: EV-018 sin acceso a res.partner para %s.", cliente)
 
         if not excede:
             _logger.info(

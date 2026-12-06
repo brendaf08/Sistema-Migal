@@ -453,3 +453,51 @@ class TestAgenteCobranzas(TransactionCase):
             self.assertFalse(res["datos"]["ajuste_automatico"])
             self.assertIsNone(res["datos"]["monto"])
             self.assertTrue(any("incompletos" in aviso for aviso in res["avisos"]))
+
+    def test_ev018_resuelve_cliente_si_situacion_omite_res_id(self):
+        cliente = self.env["res.partner"].create({
+            "name": "[PRUEBA] Cliente Sin ResId",
+            "credit_limit": 1000.0,
+        })
+        respuesta_sin_res_id = {
+            "ok": True,
+            "estado": "ok",
+            "titulo": "Saldo comercial del cliente",
+            "mensaje": "Saldo por órdenes confirmadas: S/ 700.00; vencido: S/ 700.00.",
+            "datos": {
+                "cliente": cliente.display_name,
+                "deuda_total": 700.0,
+                "deuda_vencida": 700.0,
+                "limite_credito": 1000.0,
+                "excede_limite": False,
+                "excluir": False,
+            },
+        }
+        payload = {
+            "orden": "[PRUEBA] S99004",
+            "cliente": cliente.name,
+            "monto": 500.0,
+        }
+        modelo_cls = type(self.env["migal.agente.cobranzas"])
+        with patch.object(modelo_cls, "consultar_situacion_credito", return_value=respuesta_sin_res_id):
+            recibieron = self.agente(self.fco).emitir("EV-018", payload, desde="ventas")
+            self.assertIn("cobranzas", recibieron)
+            res = self.env["migal.agente.cobranzas"].with_user(self.fco)._al_confirmarse_venta(payload)
+
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["estado"], "alerta")
+        self.assertEqual(res["res_model"], "res.partner")
+        self.assertEqual(res["res_id"], cliente.id)
+        self.assertEqual(res["datos"]["cliente_id"], cliente.id)
+
+        log = self.env["migal.agente.log"].sudo().search([
+            ("agente", "=", "cobranzas"),
+            ("canal", "=", "evento"),
+            ("escalation_flag", "=", True),
+            ("res_model", "=", "res.partner"),
+            ("res_id", "=", cliente.id),
+        ], order="id desc", limit=1)
+        self.assertTrue(
+            log,
+            "Debe resolver el cliente y registrar res_model/res_id aunque consultar_situacion_credito omita res_id",
+        )
