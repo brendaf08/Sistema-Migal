@@ -75,12 +75,32 @@ class AgentePagos(models.AbstractModel):
                 "reglas": ["RN-013", "RN-014"],
                 "metodo": "proponer_programa_pagos",
             },
+            "preparar_factura_compra": {
+                "description": "Prepara en borrador la factura de proveedor de una orden de compra, con lo recibido "
+                               "y aún no facturado, para un comprobante sin factura electrónica. No la publica.",
+                "input_schema": {"type": "object", "properties": {
+                    "orden_compra": {"type": "string", "pattern": r"^[A-Za-z]{1,4}\d{3,}$", "maxLength": 30,
+                                     "description": "Orden de compra, p. ej. P00006."},
+                    "numero": {"type": "string", "pattern": r"^[A-Za-z0-9]{4}-\d{1,8}$", "maxLength": 13,
+                               "description": "Serie y número del comprobante, p. ej. F001-00000123."},
+                    "fecha": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$", "maxLength": 10,
+                              "description": "Fecha de emisión, AAAA-MM-DD."}},
+                    "required": ["orden_compra", "numero"], "additionalProperties": False},
+                "roles": ["FCO"],
+                "escritura": "Factura de proveedor en borrador; no se publica.",
+                "reglas": ["RN-013"],
+                "metodo": "preparar_factura_compra",
+            },
         }
 
     def _eventos_escuchados(self):
         return {"EV-027": "_al_validarse_recepcion", "EV-058": "_al_detectarse_inconsistencia"}
 
     def _reconocer(self, texto):
+        registro = re.search(r"\bprepara(?:r)?(?: la)? factura (?:de proveedor )?([a-z0-9]{4}-\d{1,8}) "
+                             r"(?:de|para)(?: la)? (?:orden(?: de compra)? )?([a-z]{1,4}\d{3,})\b", texto)
+        if registro:
+            return "preparar_factura_compra", {"numero": registro.group(1), "orden_compra": registro.group(2)}
         if re.search(r"\bprograma(?:cion)? de pagos\b|\borden de pagos\b"
                      r"|\bque (?:facturas )?(?:pagamos|(?:debemos|hay que|conviene) pagar) primero\b", texto):
             ventana = re.search(r"\b([1-9]\d{0,2}) dias\b", texto)
