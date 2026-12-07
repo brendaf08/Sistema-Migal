@@ -1,3 +1,4 @@
+from odoo.tools import format_amount
 """Pruebas del agente cuentas por cobrar (registro, herramientas, permisos, chat y eventos)."""
 from datetime import timedelta
 from unittest.mock import patch
@@ -201,7 +202,7 @@ class TestAgenteCobranzas(TransactionCase):
         self.assertEqual(datos["monto_por_vencer"], 300.0)
         self.assertEqual(datos["monto_total"], 750.0)
         self.assertIn(cliente.name, datos["borrador"])
-        self.assertIn("S/ 450.00", datos["borrador"])
+        self.assertIn(format_amount(self.env, 450, self.env.company.currency_id), datos["borrador"])
         self.assertIn(fac_vencida.name, datos["borrador"])
         self.assertIn(fac_por_vencer.name, datos["borrador"])
         self.assertIn("999888777", datos["borrador"])
@@ -283,7 +284,7 @@ class TestAgenteCobranzas(TransactionCase):
         self.assertIn("borrador_recordatorio_pago", log.tools_invoked)
         self.assertEqual(log.agente, "cobranzas")
         self.assertIn("Borrador de recordatorio", html)
-        self.assertIn("S/ 250.00", html)
+        self.assertIn(format_amount(self.env, 250, self.env.company.currency_id), html)
 
         _html_masivo, log_masivo = self.agente(self.fco).procesar_mensaje(
             "enviar recordatorio de pago a todos los clientes", canal="prueba",

@@ -4,6 +4,7 @@ Las órdenes y los residuales anteriores se leen una sola vez. Los anticipos
 sin aplicar se informan aparte: nunca se asignan a documentos por suposición.
 """
 import re
+from markupsafe import Markup
 from odoo import fields, models
 from odoo.exceptions import AccessError
 from odoo.tools import format_amount, format_date
@@ -54,13 +55,13 @@ class CobranzaComercial(models.AbstractModel):
             'total_vencido': round(sum(c['monto_vencido'] for c in cuentas), 2),
             'monto_mostrado': round(sum(c['monto_vencido'] for c in mostradas), 2),
             'puntaje_total': round(sum(c['puntaje_prioridad'] for c in cuentas), 2)}
-        return self._resultado(True, 'alerta' if cuentas else 'ok', 'Cobros que requieren atención',
+        return self._resultado(True, 'alerta' if cuentas else 'ok', 'Lista priorizada de cobranza del día',
             '%s documentos vencidos; saldo %s.' % (len(cuentas), format_amount(self.env, resumen['total_vencido'], self.env.company.currency_id)),
             reglas=['RN-010', 'RN-014'],
             avisos=['Se incluyen órdenes sin factura interna. Los anticipos disponibles se revisan en el estado de cuenta antes de contactar al cliente. No se aplican automáticamente.'],
             datos={'fecha_corte': str(hoy), 'criterio_prioridad': 'monto_vencido * dias_vencidos',
                 'limite': limite, 'dias_minimos': dias_minimos, 'cuentas': mostradas, 'resumen': resumen,
-                'tabla': {'columnas': ['#', 'Cliente', 'Documento', 'Vencimiento', 'Saldo', 'Días', 'Prioridad'],
+                'tabla': {'columnas': ['#', 'Cliente', 'Documento', 'Vencimiento', 'Monto vencido', 'Días vencidos', 'Puntaje'],
                     'filas': [[c['prioridad'], c['cliente'], c['documento'], c['fecha_vencimiento'], c['monto_vencido'], c['dias_vencidos'], c['puntaje_prioridad']] for c in mostradas]}})
 
     def borrador_recordatorio_pago(self, cliente, tono='cordial', incluir_detalle=True, incluir_por_vencer=True):
@@ -69,7 +70,7 @@ class CobranzaComercial(models.AbstractModel):
         partners = self._buscar_cliente_por_ref(cliente)
         if len(partners) != 1:
             return self._resultado(False, 'ambiguo' if partners else 'error', 'Identificar cliente',
-                'Selecciona un cliente único.', datos={'candidatos_ids': partners[:8].ids, 'candidatos': partners[:8].mapped('display_name')})
+                'Selecciona un cliente único.', datos={'candidatos_ids': partners[:8].ids, 'candidatos': partners[:8].mapped('display_name'), 'requiere_revision_humana': True, 'envio_automatico': False})
         partner, hoy = partners, self._hoy()
         docs = self._documentos_comerciales(partner)
         comprobantes = []
@@ -101,11 +102,14 @@ class CobranzaComercial(models.AbstractModel):
                     texto.append('Hay %s documentos adicionales; adjunte el estado de cuenta completo.' % (len(comprobantes) - 10))
             if situacion['deuda_total'] < vencido + futuro:
                 texto.append('Existen abonos o ajustes disponibles. Saldo comercial neto del cliente: %s. Revisaremos su aplicación antes de solicitar un pago.' % fmt(situacion['deuda_total']))
+            metodos, titular = self.env['migal.agente.tool.estado.cuenta']._metodos_pago()
+            for medio in metodos:
+                texto.append('%s: %s' % (medio['metodo'], ' | '.join(medio['lineas'])))
             texto.append('Si ya realizó el abono, compártanos la constancia para revisarlo. Muchas gracias.')
         borrador = '\n'.join(texto)
         mensaje = ('Borrador individual preparado; revise los abonos y el texto antes del envío manual.' if comprobantes
                    else 'No hay documentos incluidos en este filtro. Consulte el estado de cuenta para revisar saldos y abonos.')
-        return self._resultado(True, 'alerta' if vencido else 'ok', 'Recordatorio para revisión', mensaje,
+        return self._resultado(True, 'alerta' if vencido else 'ok', 'Borrador de recordatorio · ' + partner.display_name, mensaje,
             res=partner, reglas=['RN-010', 'RN-014', 'RN-022'],
             avisos=['No se envió ningún mensaje. Los documentos sin fecha acordada no se consideran vencidos.',
                     'El saldo de documentos y el saldo neto pueden diferir mientras existan anticipos sin aplicar.'],
@@ -117,5 +121,6 @@ class CobranzaComercial(models.AbstractModel):
                 'monto_por_vencer': futuro, 'monto_total': round(vencido + futuro, 2),
                 'saldo_neto_cliente': situacion['deuda_total'], 'comprobantes': comprobantes, 'borrador': borrador,
                 'requiere_revision_humana': True, 'envio_automatico': False,
-                'tabla': {'columnas': ['Documento', 'Saldo', 'Fecha acordada'],
-                    'filas': [[d['documento'], d['monto'], d['fecha_vencimiento'] or 'Sin fecha acordada'] for d in comprobantes]}})
+                'tabla': {'columnas': ['Campo', 'Contenido'], 'filas': [
+                    ['Cliente', partner.display_name], ['Saldo de documentos', fmt(vencido + futuro)],
+                    ['Borrador WhatsApp', Markup('<div style="white-space:pre-line">%s</div>') % borrador]]}})
