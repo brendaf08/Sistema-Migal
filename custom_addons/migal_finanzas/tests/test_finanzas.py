@@ -248,3 +248,61 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
     def test_recordatorio_masivo_sigue_bloqueado(self):
         res = self.env['migal.agente.cobranzas'].with_user(self.fco).borrador_recordatorio_pago('todos')
         self.assertEqual(res['estado'], 'bloqueado')
+
+    def test_ayuda_no_confirma_ni_registra_dinero(self):
+        before = self.env['account.payment'].search_count([])
+        action = self.orden.action_migal_que_falta()
+        self.assertEqual(action['target'], 'new')
+        ayuda = self.env[action['res_model']].browse(action['res_id'])
+        self.assertIn('100', ayuda.texto)
+        self.assertEqual(self.orden.state, 'sale')
+        self.assertEqual(self.env['account.payment'].search_count([]), before)
+        self.assertFalse(self.orden.invoice_ids)
+
+    def test_siguiente_paso_distingue_cobro_y_documento(self):
+        self.assertIn('Falta cobrar', self.orden.migal_paso_actual)
+        self.cobrar(100)
+        self.assertIn('completos', self.orden.migal_paso_actual)
+        self.orden.migal_comprobante_externo = 'receipt_pending'
+        self.assertIn('Key Fácil', self.orden.migal_paso_actual)
+        self.assertEqual(self.orden.migal_entrega_pendiente, 'Sin cantidades pendientes de entrega.')
+
+    def test_explicacion_saldo_restringida_y_sin_pagos_nuevos(self):
+        with self.assertRaises(AccessError):
+            self.orden.with_user(self.sin_rol).action_migal_explicar_saldo()
+        action = self.orden.with_user(self.fco).action_migal_explicar_saldo()
+        self.assertIn('100', self.env[action['res_model']].browse(action['res_id']).texto)
+
+    def test_recepcion_desde_compra_abre_documento_existente(self):
+        producto = self.env['product.product'].create({'name': '[PRUEBA] Producto recibido', 'type': 'consu', 'is_storable': True})
+        compra = self.env['purchase.order'].create({'partner_id': self.cliente.id,
+            'order_line': [Command.create({'product_id': producto.id, 'product_qty': 4,
+                'price_unit': 10, 'tax_ids': [Command.clear()], 'date_planned': fields.Datetime.now()})]})
+        compra.button_confirm()
+        action = compra.action_migal_recepciones_operacion()
+        self.assertEqual(action['res_id'], compra.picking_ids.id)
+        self.assertEqual(action['target'], 'new')
+        self.assertIn('Falta recibir', compra.migal_compra_paso)
+        self.assertNotEqual(compra.picking_ids.state, 'done')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    def test_resumen_keyfacil_es_solo_texto(self):
+        count = self.env['account.move'].search_count([])
+        action = self.orden.action_migal_resumen_keyfacil()
+        texto = self.env[action['res_model']].browse(action['res_id']).texto
+        self.assertIn(self.orden.name, texto)
+        self.assertIn('Total de la operación', texto)
+        self.assertEqual(self.env['account.move'].search_count([]), count)
+        self.assertFalse(self.orden.invoice_ids)

@@ -24,3 +24,7 @@ Ver la [guía de despliegue](../../infra/odoo/EXPERIENCIA_MIGAL.md) para requisi
 ## Cobranza desde órdenes
 
 La lista priorizada y el borrador individual de recordatorio incluyen órdenes con saldo y residuales históricos sin duplicarlos. Las órdenes sin fecha acordada se muestran como pendientes, nunca como vencidas. Los anticipos sin aplicar se informan para revisión; no se reparten entre documentos automáticamente. No se envían mensajes.
+
+## Continuar desde la operación
+
+Ventas y compras muestran el siguiente paso. Las entregas y recepciones se abren desde el pedido; los movimientos permiten volver a su origen. ¿Qué falta?, Explicar saldo, Preparar mensaje y Resumen para Key Fácil preparan información para revisar y copiar, sin confirmar, enviar, cobrar ni emitir. Las cancelaciones explican que los movimientos existentes requieren revisión.
