@@ -1,0 +1,32 @@
+<odoo>
+    <record id="cobro_contexto" model="ir.ui.view">
+        <field name="name">migal.cobro.contexto</field><field name="model">migal.venta.cobro.wizard</field>
+        <field name="inherit_id" ref="cobro_simple"/><field name="priority">270</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group" position="before"><div class="o_migal_paso p-3 mb-3">Registra el dinero que ya recibiste. Para un adelanto, indica solo ese importe; el resto seguirá pendiente.</div></xpath>
+            <xpath expr="//field[@name='order_id']" position="attributes"><attribute name="invisible">0</attribute><attribute name="string">Venta</attribute></xpath>
+            <xpath expr="//field[@name='amount']" position="before"><field name="saldo_anterior"/></xpath>
+            <xpath expr="//field[@name='amount']" position="after"><field name="saldo_despues"/></xpath>
+            <xpath expr="//field[@name='medio_id']" position="attributes"><attribute name="domain">[('company_id','=',company_id),('active','=',True)]</attribute></xpath>
+            <xpath expr="//field[@name='reference']" position="attributes"><attribute name="required">referencia_necesaria</attribute></xpath>
+            <xpath expr="//field[@name='reference']" position="before"><field name="referencia_necesaria" invisible="1"/></xpath>
+            <xpath expr="//group" position="after"><details class="mt-3"><summary>Preferencias del medio de pago</summary><group><field name="recordar_medio"/></group></details></xpath>
+            <xpath expr="//footer/button[@name='action_registrar']" position="attributes"><attribute name="string">Guardar cobro y volver a la venta</attribute></xpath>
+        </field>
+    </record>
+    <record id="pago_contexto" model="ir.ui.view">
+        <field name="name">migal.pago.contexto</field><field name="model">migal.pago.proveedor.wizard</field>
+        <field name="inherit_id" ref="pago_proveedor"/><field name="priority">270</field>
+        <field name="arch" type="xml">
+            <xpath expr="//group" position="before"><div class="o_migal_paso p-3 mb-3">Registra únicamente dinero que ya entregaste al proveedor. Un adelanto no confirma la recepción de mercadería.</div></xpath>
+            <xpath expr="//field[@name='order_id']" position="attributes"><attribute name="string">Compra</attribute></xpath>
+            <xpath expr="//field[@name='amount']" position="before"><field name="saldo_anterior"/></xpath>
+            <xpath expr="//field[@name='amount']" position="after"><field name="saldo_despues"/></xpath>
+            <xpath expr="//field[@name='medio_id']" position="attributes"><attribute name="domain">[('company_id','=',company_id),('active','=',True),('salida_id','!=',False)]</attribute></xpath>
+            <xpath expr="//field[@name='reference']" position="before"><field name="referencia_necesaria" invisible="1"/><field name="company_id" invisible="1"/></xpath>
+            <xpath expr="//field[@name='reference']" position="attributes"><attribute name="required">referencia_necesaria</attribute></xpath>
+            <xpath expr="//group" position="after"><details class="mt-3"><summary>Preferencias del medio de pago</summary><group><field name="recordar_medio"/></group></details></xpath>
+            <xpath expr="//footer/button[@name='action_pagar']" position="attributes"><attribute name="string">Guardar pago y volver a la compra</attribute></xpath>
+        </field>
+    </record>
+</odoo>

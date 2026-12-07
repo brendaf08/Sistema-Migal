@@ -285,18 +285,18 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         self.assertIn('Falta recibir', compra.migal_compra_paso)
         self.assertNotEqual(compra.picking_ids.state, 'done')
 
-
-
-
-
-
-
-
-
-
-
-
-
+    def test_cobro_muestra_adelanto_y_vuelve_sin_duplicar(self):
+        w = self.env['migal.venta.cobro.wizard'].with_user(self.fco).create({
+            'order_id': self.orden.id, 'amount': 30, 'medio_id': self.medio.id})
+        self.assertAlmostEqual(w.saldo_anterior, 100)
+        self.assertAlmostEqual(w.saldo_despues, 70)
+        action = w.action_registrar()
+        self.assertEqual(action['res_id'], self.orden.id)
+        self.assertEqual(self.fco.migal_medio_habitual_id, self.medio)
+        payment = w.payment_id
+        w.action_registrar()
+        self.assertEqual(w.payment_id, payment)
+        self.assertAlmostEqual(self.saldo(), 70)
 
     def test_resumen_keyfacil_es_solo_texto(self):
         count = self.env['account.move'].search_count([])

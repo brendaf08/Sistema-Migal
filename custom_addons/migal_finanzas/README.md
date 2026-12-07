@@ -28,3 +28,7 @@ La lista priorizada y el borrador individual de recordatorio incluyen órdenes c
 ## Continuar desde la operación
 
 Ventas y compras muestran el siguiente paso. Las entregas y recepciones se abren desde el pedido; los movimientos permiten volver a su origen. ¿Qué falta?, Explicar saldo, Preparar mensaje y Resumen para Key Fácil preparan información para revisar y copiar, sin confirmar, enviar, cobrar ni emitir. Las cancelaciones explican que los movimientos existentes requieren revisión.
+
+## Cobros y pagos sencillos
+
+El formulario identifica la operación, muestra saldo actual, importe recibido/pagado y saldo que quedaría. El medio habitual del usuario se propone visible y se conserva solo tras guardar un movimiento válido; se descarta como propuesta si pertenece a otra compañía. La referencia requerida y las validaciones originales se mantienen. Guardar regresa al pedido, y el reintento no duplica el pago.
