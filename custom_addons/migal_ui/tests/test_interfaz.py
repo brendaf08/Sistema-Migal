@@ -148,3 +148,12 @@ class TestInterfazMigal(TransactionCase):
         self.assertEqual(action['tag'], 'display_notification')
         self.assertEqual(order.state, 'draft')
         self.assertFalse(order.order_line)
+
+    def test_condiciones_desplegables_contienen_los_campos_reales(self):
+        from lxml import etree
+        arch = etree.fromstring(self.env['sale.order'].with_user(self.sales).get_view(view_type='form')['arch'])
+        details = arch.xpath("//details[@name='migal_condiciones_venta']")
+        self.assertEqual(len(details), 1)
+        self.assertTrue(details[0].xpath(".//field[@name='payment_term_id']"))
+        self.assertFalse(details[0].xpath('.//xpath'))
+        self.assertFalse(details[0].xpath(".//field[@name='validity_date']"))

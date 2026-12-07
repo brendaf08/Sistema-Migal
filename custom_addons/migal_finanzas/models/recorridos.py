@@ -41,8 +41,10 @@ class Venta(models.Model):
     migal_tiene_entregas = fields.Boolean(compute='_compute_migal_recorrido')
 
     @api.depends('state', 'migal_cobrado', 'migal_saldo_cobro', 'migal_fecha_vencimiento',
-                 'migal_comprobante_externo', 'migal_codigo_comprobante', 'migal_solicitud_id.state',
+                 'migal_comprobante_externo', 'migal_codigo_comprobante', 'migal_solicitudes_revision_ids.state',
+                 'current_revision_id.migal_solicitudes_revision_ids.state',
                  'order_line.product_uom_qty', 'order_line.qty_delivered', 'picking_ids.state')
+    @api.depends_context('uid', 'company')
     def _compute_migal_recorrido(self):
         for order in self:
             pendientes = order.order_line.filtered(lambda l: not l.display_type and l.product_id.type != 'service'

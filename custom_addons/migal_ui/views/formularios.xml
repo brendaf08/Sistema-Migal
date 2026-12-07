@@ -8,8 +8,10 @@
             <xpath expr="//group[@name='sale_header']" position="after">
                 <details name="migal_condiciones_venta" class="o_migal_task p-3 my-3"><summary>Condiciones y fechas de la operación</summary>
                     <p class="text-muted mt-2">Consulta o modifica los términos cuando corresponda. Las fechas y precios acordados se conservan.</p>
-                    <xpath expr="//group[@name='order_details']" position="move"/>
                 </details>
+            </xpath>
+            <xpath expr="//details[@name='migal_condiciones_venta']" position="inside">
+                <xpath expr="//group[@name='order_details']" position="move"/>
             </xpath>
             <xpath expr="//field[@name='partner_id']" position="attributes"><attribute name="placeholder">Buscar cliente por nombre, documento o teléfono…</attribute></xpath>
             <xpath expr="//field[@name='order_line']" position="before"><div class="d-flex gap-2 my-2" invisible="state not in ('draft','sent')">
