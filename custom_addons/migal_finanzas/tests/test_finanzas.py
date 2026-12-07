@@ -204,3 +204,47 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         self.env['migal.pago.proveedor.wizard'].with_user(self.fco).create({
             'order_id': compra.id, 'amount': 25, 'medio_id': self.medio.id}).action_pagar()
         self.assertAlmostEqual(agente.resumen_obligaciones()['datos']['por_pagar'], 675)
+
+    def test_recordatorio_incluye_orden_sin_factura_y_abono(self):
+        self.cobrar(30)
+        agente = self.env['migal.agente.cobranzas'].with_user(self.fco)
+        datos = agente.borrador_recordatorio_pago(str(self.cliente.id))['datos']
+        self.assertTrue(datos['tiene_deuda'])
+        self.assertAlmostEqual(datos['monto_total'], 70)
+        self.assertEqual(datos['comprobantes'][0]['documento'], self.orden.name)
+        self.assertFalse(datos['envio_automatico'])
+        self.assertIn('sin fecha acordada', datos['borrador'])
+        self.assertAlmostEqual(datos['saldo_neto_cliente'], self.saldo())
+
+    def test_prioridad_comercial_fecha_vencida_y_sin_fecha(self):
+        agente = self.env['migal.agente.cobranzas'].with_user(self.fco)
+        self.assertNotIn(self.orden.name, [c['documento'] for c in agente.lista_priorizada_cobranza()['datos']['cuentas']])
+        self.orden.migal_fecha_vencimiento = fields.Date.today() - timedelta(days=5)
+        cuenta = next(c for c in agente.lista_priorizada_cobranza()['datos']['cuentas'] if c['documento'] == self.orden.name)
+        self.assertAlmostEqual(cuenta['monto_vencido'], 100)
+        self.assertEqual(cuenta['dias_vencidos'], 5)
+        self.cobrar(100)
+        self.assertNotIn(self.orden.name, [c['documento'] for c in agente.lista_priorizada_cobranza()['datos']['cuentas']])
+
+    def test_recordatorio_conserva_residual_anterior_y_no_duplica_orden(self):
+        factura = self.factura_anterior(100)
+        factura.button_draft()
+        factura.invoice_line_ids.sale_line_ids = [Command.set(self.orden.order_line.ids)]
+        factura.action_post()
+        self.pago_anterior(factura, 40)
+        datos = self.env['migal.agente.cobranzas'].with_user(self.fco).borrador_recordatorio_pago(str(self.cliente.id))['datos']
+        self.assertAlmostEqual(datos['monto_total'], 60)
+        self.assertEqual(len(datos['comprobantes']), 1)
+
+    def test_recordatorio_sin_rol_y_cancelacion(self):
+        with self.assertRaises(AccessError):
+            self.env['migal.agente.cobranzas'].with_user(self.sin_rol)._documentos_comerciales(self.cliente)
+        self.cobrar(30)
+        self.orden.action_cancel()
+        datos = self.env['migal.agente.cobranzas'].with_user(self.fco).borrador_recordatorio_pago(str(self.cliente.id))['datos']
+        self.assertFalse(datos['tiene_deuda'])
+        self.assertEqual(datos['monto_total'], 0)
+
+    def test_recordatorio_masivo_sigue_bloqueado(self):
+        res = self.env['migal.agente.cobranzas'].with_user(self.fco).borrador_recordatorio_pago('todos')
+        self.assertEqual(res['estado'], 'bloqueado')

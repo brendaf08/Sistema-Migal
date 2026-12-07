@@ -20,3 +20,7 @@ Configuración: Medios de cobro y pago en Finanzas → Configuración, solo para
 Las órdenes que ya tienen facturas internas publicadas conservan el tratamiento contable anterior y se excluyen del cargo comercial por orden. Los pagos ya conciliados no se reutilizan como anticipos; los créditos parcialmente aplicados aportan solo el residual. Los movimientos y reversiones de pagos vinculados a órdenes se excluyen de la segunda fuente para evitar duplicaciones. El mismo criterio se aplica a proveedores.
 
 Ver la [guía de despliegue](../../infra/odoo/EXPERIENCIA_MIGAL.md) para requisitos, roles, pruebas y reversión. Las lecturas de compatibilidad no generan nuevas facturas ni reconocen ingresos desde las órdenes.
+
+## Cobranza desde órdenes
+
+La lista priorizada y el borrador individual de recordatorio incluyen órdenes con saldo y residuales históricos sin duplicarlos. Las órdenes sin fecha acordada se muestran como pendientes, nunca como vencidas. Los anticipos sin aplicar se informan para revisión; no se reparten entre documentos automáticamente. No se envían mensajes.
