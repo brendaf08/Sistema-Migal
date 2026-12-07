@@ -31,3 +31,7 @@ Las etiquetas se distribuyen mediante XML y traducciones estándar. La instalaci
 ## Inicio por tareas y menú diario
 
 Mi trabajo ofrece vender/cotizar, comprar, recibir/entregar, cobrar/pagar y revisar pendientes según los permisos existentes. Los contadores se pueden actualizar. El menú diario prioriza las áreas operativas; Ver menú completo recupera los demás accesos autorizados y conserva las preferencias personales. Este filtro visual no sustituye permisos.
+
+## Búsquedas y formularios diarios
+
+Los contactos se encuentran también por los dígitos del teléfono, respetando sus permisos. Productos habituales abre el catálogo nativo filtrado a los veinte productos más repetidos en las últimas cuarenta operaciones confirmadas del operador; no añade líneas por sí solo ni sustituye precios o impuestos. Sin historial se indica usar el catálogo completo. Las condiciones y fechas de venta quedan desplegables, la vigencia sigue visible y Guardar y continuar después conserva la etapa de borrador.

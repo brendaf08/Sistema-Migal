@@ -1,10 +1,10 @@
 {
     'name': 'MIGAL | Interfaz clara',
-    'version': '19.0.1.10.0',
+    'version': '19.0.1.12.0',
     'license': 'LGPL-3',
     'author': 'Equipo MIGAL',
     'depends': ['migal_reportes', 'migal_ocr', 'crm'],
-    'data': ['views/interfaz.xml', 'views/menus_por_area.xml', 'views/productos.xml'],
+    'data': ['views/interfaz.xml', 'views/menus_por_area.xml', 'views/productos.xml', 'views/formularios.xml'],
     'assets': {
         'web._assets_primary_variables': [
             ('prepend', 'migal_ui/static/src/paleta.scss'),
