@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from odoo import Command, fields
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -96,6 +96,29 @@ class TestAgenteSuministro(TransactionCase):
         self.assertIn(self.po.name, res["datos"]["por_recibir"])
         res = self._agente(self.cmp).ejecutar_herramienta("consultar_recepcion", {"orden_compra": self.po.name})
         self.assertEqual(res["estado"], "pendiente")
+
+    def test_widget_boton_estado_recepcion(self):
+        agente = self._agente(self.cmp)
+        contexto = agente.widget_contexto("purchase.order", self.po.id)
+        accion = "suministro.consultar_recepcion"
+        self.assertIn(accion, [boton["id"] for boton in contexto["acciones"]])
+
+        res = agente.widget_ejecutar(accion, "purchase.order", self.po.id)
+        self.assertTrue(res["ok"], res["final"])
+        self.assertIn(f"Recepción de {self.po.name}", res["html"])
+        self.assertIn("Pendiente", res["html"])
+        log = self.env["migal.agente.log"].sudo().search([
+            ("canal", "=", "boton"), ("res_model", "=", "purchase.order"), ("res_id", "=", self.po.id),
+        ], limit=1)
+        self.assertIn("consultar_recepcion", log.tools_invoked)
+
+        sin_acceso = new_test_user(self.env, login="sin_compras_widget_sum", groups="base.group_user")
+        with self.assertRaises(AccessError):
+            self._agente(sin_acceso).widget_ejecutar(accion, "purchase.order", self.po.id)
+
+        borrador = self.env["purchase.order"].create({"partner_id": self.proveedor.id})
+        res_borrador = agente.widget_ejecutar(accion, "purchase.order", borrador.id)
+        self.assertFalse(res_borrador["ok"])
 
     def test_recepcion_parcial_emite_ev027(self):
         picking = self.po.picking_ids
@@ -574,3 +597,20 @@ class TestAgenteSuministro(TransactionCase):
         self.assertIn("Disponibilidad por ubicación", html)
         self.assertIn("consultar_disponibilidad_producto", log.tools_invoked)
         self.assertEqual(log.agente, "suministro")
+
+    def test_widget_disponibilidad_producto_desde_cotizacion(self):
+        self.producto.default_code = "PRUEBA-SUM-WIDGET"
+        cotizacion = self.env["sale.order"].create({
+            "partner_id": self.proveedor.id,
+            "user_id": self.ven.id,
+            "order_line": [Command.create({"product_id": self.producto.id, "product_uom_qty": 1})],
+        })
+        agente = self._agente(self.ven)
+        for frase in (
+            "disponibilidad de PRUEBA-SUM-WIDGET",
+            f"¿Cuánto stock hay de {self.producto.name}?",
+        ):
+            with self.subTest(frase=frase):
+                res = agente.widget_mensaje(frase, "sale.order", cotizacion.id)
+                self.assertEqual(res["resultado"], "ok", res["html"])
+                self.assertIn(self.producto.default_code, res["html"])
