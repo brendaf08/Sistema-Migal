@@ -1,17 +1,31 @@
 <templates xml:space="preserve"><t t-name="migal_ui.Inicio">
-    <main class="o_migal_dashboard h-100 overflow-auto p-4 p-md-5">
+    <main class="o_migal_dashboard h-100 overflow-auto p-3 p-md-5">
         <div class="mx-auto" style="max-width:1100px">
-            <p class="text-primary fw-semibold mb-1">MIGAL</p><h1 class="h3">Mi trabajo</h1>
-            <p class="text-muted mb-4">Pendientes y accesos de tus áreas. Cada acción conserva los permisos de tu usuario.</p>
-            <div t-if="state.error" class="alert alert-warning">Algún contador no pudo cargarse. Puedes consultar los documentos desde su aplicación.</div>
-            <div class="row g-3"><div t-foreach="state.cards" t-as="card" t-key="card.title" class="col-12 col-md-6 col-xl-4">
-                <button class="o_migal_dashboard_card text-start w-100 h-100 p-4" t-on-click="() => this.open(card)">
-                    <i t-att-class="'fa '+card.icon+' text-primary mb-3'" aria-hidden="true"/>
-                    <span class="d-block h5" t-esc="card.title"/><span class="d-block text-muted" t-esc="card.description"/>
-                    <strong class="d-block mt-3 fs-3" t-esc="card.total === null ? '—' : card.total"/>
-                </button>
-            </div></div>
-            <p t-if="!state.cards.length" class="mt-4 text-muted">Tus accesos de configuración están disponibles en el menú de aplicaciones.</p>
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+                <div><p class="text-primary fw-semibold mb-1">MIGAL</p><h1 class="h3">¿Qué necesitas hacer?</h1>
+                    <p class="text-muted mb-0">Empieza una operación o continúa donde la dejaste.</p></div>
+                <button class="btn btn-outline-primary" t-on-click="load" t-att-disabled="state.loading" aria-label="Actualizar pendientes"><i class="fa fa-refresh"/> Actualizar</button>
+            </div>
+            <div t-if="state.error" class="alert alert-warning" role="status">Algún contador no pudo cargarse. Puedes abrir la lista y revisar los documentos.</div>
+            <div class="row g-3">
+                <section t-foreach="state.tasks" t-as="task" t-key="task.title" class="col-12 col-md-6">
+                    <div class="o_migal_task h-100 p-4">
+                        <h2 class="h5"><i t-att-class="'fa '+task.icon+' me-2 text-primary'" aria-hidden="true"/><t t-esc="task.title"/></h2>
+                        <p class="text-muted" t-esc="task.description"/>
+                        <div class="d-flex flex-wrap gap-2"><button t-foreach="task.links" t-as="link" t-key="link.title"
+                            t-att-class="link_first ? 'btn btn-primary' : 'btn btn-outline-primary'" t-on-click="() => this.open(link)" t-esc="link.title"/></div>
+                    </div>
+                </section>
+                <section class="col-12" t-if="state.pending.length">
+                    <div class="o_migal_task p-4"><h2 class="h5"><i class="fa fa-clock-o me-2 text-primary"/>Revisar pendientes</h2>
+                        <p class="text-muted">Abre una lista para ver el responsable y continuar la operación.</p>
+                        <div class="d-flex flex-wrap gap-2"><button t-foreach="state.pending" t-as="item" t-key="item.title" class="btn btn-outline-primary"
+                            t-on-click="() => this.open(item)"><t t-esc="item.title"/> <strong class="ms-2" t-esc="item.total === null ? '—' : item.total"/></button></div>
+                    </div>
+                </section>
+            </div>
+            <p t-if="!state.tasks.length" class="text-muted mt-4">Usa el menú completo para administrar el sistema. Tus accesos dependen de los permisos asignados.</p>
+            <details class="o_migal_task p-3 mt-4"><summary>Cómo empezar</summary><p class="mt-3 mb-0">Si el cliente compra ahora, abre Mostrador. Para una lista de materiales o una entrega posterior, prepara una cotización. Si la operación ya existe, búscala y continúa desde su ficha; sus productos, entregas y pagos permanecen vinculados.</p></details>
         </div>
     </main>
 </t></templates>

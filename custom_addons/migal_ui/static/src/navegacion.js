@@ -81,17 +81,29 @@ patch(NavBar.prototype, {
         this.migalSidebarKey = `migal.sidebar.${session.db}.${user.userId}`;
         let open = false;
         try { open = browser.localStorage.getItem(this.migalSidebarKey) === '1'; } catch { /* memoria de sesión */ }
-        this.migalNavigation = useState({ open });
+        this.migalModeKey = `migal.menu.mode.${session.db}.${user.userId}`;
+        let full = false;
+        try { full = browser.localStorage.getItem(this.migalModeKey) === 'full'; } catch { /* sesión */ }
+        this.migalNavigation = useState({ open, full });
         this.migalLayoutKey = `migal.menu.layout.${session.db}.${user.userId}`;
         let layout = {};
         try { layout = JSON.parse(browser.localStorage.getItem(this.migalLayoutKey) || '{}'); } catch { /* configuración inicial */ }
         this.migalMenu = useState({ layout: normalizarMenu(this.menuService.getApps(), layout) });
     },
     get migalSeccionesMenu() {
-        return agruparMenu(this.menuService.getApps(), this.migalMenu.layout, this.migalAppsPreference.hidden);
+        const daily = new Set(['migal_reportes.menu_migal_reportes_root', 'sale.sale_menu_root',
+            'point_of_sale.menu_point_root', 'purchase.menu_purchase_root', 'stock.menu_stock_root',
+            'account.menu_finance', 'crm.crm_menu_root', 'contacts.menu_contacts']);
+        const apps = this.migalNavigation.full ? this.menuService.getApps()
+            : this.menuService.getApps().filter((app) => daily.has(app.xmlid));
+        return agruparMenu(apps, this.migalMenu.layout, this.migalAppsPreference.hidden);
     },
     get migalAppsVisibles() {
         return this.migalSeccionesMenu.flatMap((section) => section.apps);
+    },
+    migalAlternarModo() {
+        this.migalNavigation.full = !this.migalNavigation.full;
+        try { browser.localStorage.setItem(this.migalModeKey, this.migalNavigation.full ? 'full' : 'daily'); } catch { /* sesión */ }
     },
     migalEditarAplicaciones() {
         this.migalDialog.add(MigalOrganizarMenu, {

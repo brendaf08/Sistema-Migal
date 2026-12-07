@@ -27,3 +27,7 @@ En Ventas hay un solo menú de Órdenes y se muestran Cotizaciones, Solicitudes,
 La aplicación Reportes, ubicada inicialmente en Extras, reúne el menú Ventas con Resumen de ventas, análisis por vendedor/producto/cliente e Historial de solicitudes. Conserva los grupos de acceso de los informes originales. Es distinta de MIGAL, que contiene plantillas e impresión de documentos. Finanzas muestra Cobros y Pagos a proveedores; Saldos de clientes se encuentra en Finanzas → Cobros. No se muestran catálogos de productos ni facturas recurrentes internas.
 
 Las etiquetas se distribuyen mediante XML y traducciones estándar. La instalación no requiere activar es_PE previamente; las traducciones incluidas actualizan las etiquetas de una base peruana existente. Ver la [guía de despliegue](../../infra/odoo/EXPERIENCIA_MIGAL.md).
+
+## Inicio por tareas y menú diario
+
+Mi trabajo ofrece vender/cotizar, comprar, recibir/entregar, cobrar/pagar y revisar pendientes según los permisos existentes. Los contadores se pueden actualizar. El menú diario prioriza las áreas operativas; Ver menú completo recupera los demás accesos autorizados y conserva las preferencias personales. Este filtro visual no sustituye permisos.
