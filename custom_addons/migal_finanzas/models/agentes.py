@@ -292,9 +292,9 @@ class Marketing(models.AbstractModel):
 class ResumenFinanciero(models.AbstractModel):
     _inherit='migal.agente.contabilidad'
 
-    def pendientes_cierre(self):
-        anterior = super().pendientes_cierre()
-        anterior = anterior if isinstance(anterior, dict) else {}
+    def _enriquecer_pendientes_cierre(self, resultado, contexto):
+        resultado = super()._enriquecer_pendientes_cierre(resultado, contexto)
+        anterior = resultado if isinstance(resultado, dict) else {}
         datos_base = dict(anterior.get('datos') or {})
         fuentes = datos_base.get('fuentes') if isinstance(datos_base.get('fuentes'), dict) else {}
 
@@ -341,13 +341,18 @@ class ResumenFinanciero(models.AbstractModel):
 
         avisos = list(anterior.get('avisos') or [])
         controles = list(anterior.get('controles') or [])
-        avisos_finanzas = [
-            'KeyFacil conserva la emisión fiscal. Este resumen no calcula IGV fiscal, utilidad ni ingresos contables a partir de órdenes.',
-            'Registrar un pago no acredita conciliación bancaria. Los campos IGV de compatibilidad solo describen documentos internos anteriores.',
-        ]
-        for aviso in avisos_finanzas:
-            if aviso not in avisos:
-                avisos.append(aviso)
+        hay_info_igv = bool(datos_base.get('igv_calculable'))
+        if hay_info_igv:
+            aviso_fiscal = 'Este resumen es informativo y no sustituye la declaración fiscal.'
+            if aviso_fiscal not in avisos:
+                avisos.append(aviso_fiscal)
+
+        hay_movimientos_pago = bool(cobros or salidas)
+        hay_revision_conciliacion = bool(revisar_calculable and revisar)
+        if hay_movimientos_pago or hay_revision_conciliacion:
+            aviso_conciliacion = 'Un pago registrado no significa que ya esté conciliado con el banco.'
+            if aviso_conciliacion not in avisos:
+                avisos.append(aviso_conciliacion)
 
         fuentes_no_disponibles = []
         for nombre, fuente in (('resumen_cartera', cartera), ('resumen_obligaciones', obligaciones)):

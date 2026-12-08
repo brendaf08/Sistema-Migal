@@ -148,9 +148,13 @@ class TestFinanzasPendientesCierreIntegracion(AccountTestInvoicingCommon):
         self.assertTrue(datos.get('avisos_contabilidad'))
         self.assertIn('tabla_contabilidad', datos)
         self.assertGreater(datos.get('borradores', 0), 0)
-        avisos = res.get('avisos') or []
-        self.assertTrue(any('keyfacil' in str(a).lower() for a in avisos))
-        self.assertTrue(any('borrador' in str(a).lower() or 'borrador' in str(c.get('control', '')).lower() for a in avisos for c in [{}]) or any('borrador' in str(c.get('control', '')).lower() or 'borrador' in str(c.get('mensaje', '')).lower() for c in (res.get('controles') or [])) or datos.get('borradores', 0) > 0)
+        avisos = [str(a) for a in (res.get('avisos') or [])]
+        # La aclaración fiscal se muestra cuando hay información de IGV presentada.
+        if datos.get('igv_calculable'):
+            self.assertTrue(any('declaración fiscal' in a.lower() for a in avisos))
+        else:
+            self.assertFalse(any('declaración fiscal' in a.lower() for a in avisos))
+        self.assertTrue(any('borrador' in str(c.get('control', '')).lower() or 'borrador' in str(c.get('detalle', '')).lower() for c in (res.get('controles') or [])) or any('borrador' in a.lower() for a in (datos.get('avisos_contabilidad') or [])) or datos.get('borradores', 0) > 0)
 
     def test_indicadores_financieros_con_fuentes_reales(self):
         agente = self._agente()
@@ -169,3 +173,113 @@ class TestFinanzasPendientesCierreIntegracion(AccountTestInvoicingCommon):
         self.assertIn('pagos_registrados', datos)
         self.assertIsInstance(datos.get('cobros_registrados'), (int, float))
         self.assertIsInstance(datos.get('pagos_registrados'), (int, float))
+
+    def test_no_duplica_consultas_interagente(self):
+        agente = self._agente()
+        llamadas = []
+
+        def _consultar(contrato, args):
+            llamadas.append(contrato)
+            return self._consultar_real(contrato, args)
+
+        with patch.object(type(agente), '_consultar', side_effect=_consultar):
+            res = agente.pendientes_cierre()
+        self.assertEqual(llamadas.count('resumen_cartera'), 1)
+        self.assertEqual(llamadas.count('resumen_obligaciones'), 1)
+        datos = res.get('datos') or {}
+        self.assertIn('tabla_contabilidad', datos)
+        self.assertIn('cobros_registrados', datos)
+
+    def test_sin_pagos_cobros_ni_revision_no_muestra_aviso_conciliacion(self):
+        agente = self._agente()
+        pagos_vacios = self.env['account.payment'].browse([])
+        with patch.object(type(agente), '_consultar', side_effect=self._consultar_real), \
+             patch.object(type(agente), '_indicador_pagos_sin_conciliar', return_value=(0, {'calculable': True, 'motivo': False})), \
+             patch.object(type(self.env['account.payment']), 'search', return_value=pagos_vacios):
+            res = agente.pendientes_cierre()
+        avisos = [str(a).lower() for a in (res.get('avisos') or [])]
+        self.assertFalse(any('conciliado con el banco' in a for a in avisos))
+
+    def test_con_revision_conciliacion_muestra_aviso_breve(self):
+        agente = self._agente()
+        pagos_vacios = self.env['account.payment'].browse([])
+        with patch.object(type(agente), '_consultar', side_effect=self._consultar_real), \
+             patch.object(type(agente), '_indicador_pagos_sin_conciliar', return_value=(2, {'calculable': True, 'motivo': False})), \
+             patch.object(type(self.env['account.payment']), 'search', return_value=pagos_vacios):
+            res = agente.pendientes_cierre()
+        avisos = [str(a).lower() for a in (res.get('avisos') or [])]
+        self.assertTrue(any('conciliado con el banco' in a for a in avisos))
+
+    def test_con_pagos_registrados_muestra_aviso_breve(self):
+        agente = self._agente()
+        # crear un pago registrado real para que el resumen tenga movimientos
+        pago = self.env['account.payment'].create({
+            'payment_type': 'inbound',
+            'partner_type': 'customer',
+            'partner_id': self.partner_a.id,
+            'amount': 10.0,
+            'date': fields.Date.today(),
+            'journal_id': self.company_data['default_journal_bank'].id,
+        })
+        pago.action_post()
+        with patch.object(type(agente), '_consultar', side_effect=self._consultar_real), \
+             patch.object(type(agente), '_indicador_pagos_sin_conciliar', return_value=(0, {'calculable': True, 'motivo': False})):
+            res = agente.pendientes_cierre()
+        avisos = [str(a).lower() for a in (res.get('avisos') or [])]
+        self.assertTrue(any('conciliado con el banco' in a for a in avisos))
+
+    def test_con_info_fiscal_relevante_muestra_aclaracion_fiscal(self):
+        agente = self._agente()
+        pagos_vacios = self.env['account.payment'].browse([])
+        resultado_contable = {
+            'ok': True,
+            'estado': 'ok',
+            'titulo': 'Pendientes de cierre',
+            'mensaje': 'Sin puntos pendientes.',
+            'datos': {
+                'igv_calculable': True,
+                'igv_ventas': 10.0,
+                'igv_compras': 5.0,
+                'pagos_sin_conciliar': 0,
+                'pagos_sin_conciliar_calculable': True,
+                'borradores': 0,
+                'facturas_sin_oc': 0,
+                'facturas_sin_oc_calculable': True,
+                'fuentes': {
+                    'resumen_cartera': {'contrato': 'resumen_cartera', 'estado_fuente': 'real', 'disponible': True, 'simulado': False, 'ok': True, 'estado': 'ok', 'mensaje': ''},
+                    'resumen_obligaciones': {'contrato': 'resumen_obligaciones', 'estado_fuente': 'real', 'disponible': True, 'simulado': False, 'ok': True, 'estado': 'ok', 'mensaje': ''},
+                },
+                'avisos_contabilidad': [],
+                'controles_contabilidad': [],
+                'estado_contabilidad': 'ok',
+            },
+            'avisos': [],
+            'controles': [],
+            'reglas': ['RN-009', 'RN-014'],
+        }
+        contexto = {'company': self.env.company}
+        with patch.object(type(self.env['account.payment']), 'search', return_value=pagos_vacios):
+            res = agente._enriquecer_pendientes_cierre(resultado_contable, contexto)
+        avisos = [str(a).lower() for a in (res.get('avisos') or [])]
+        self.assertTrue(any('declaración fiscal' in a for a in avisos))
+
+    def test_sin_info_fiscal_relevante_no_muestra_aclaracion_fiscal(self):
+        agente = self._agente()
+        pagos_vacios = self.env['account.payment'].browse([])
+        igv_no = {
+            "calculable": False, "sin_permiso": False, "motivo": "sin datos",
+            "igv_ventas": 0.0, "igv_compras": 0.0, "igv_neto_periodo": 0.0,
+            "igv_identificado": False, "documentos_sin_igv_identificado": 0,
+            "impuestos_totales_ventas": 0.0, "impuestos_totales_compras": 0.0,
+            "otros_impuestos_ventas": 0.0, "otros_impuestos_compras": 0.0,
+            "por_tipo": [],
+        }
+        with patch.object(type(agente), '_consultar', side_effect=self._consultar_real), \
+             patch.object(type(agente), '_indicador_pagos_sin_conciliar', return_value=(0, {'calculable': True, 'motivo': False})), \
+             patch.object(type(self.env['account.payment']), 'search', return_value=pagos_vacios), \
+             patch.object(type(agente), '_calcular_igv_periodo', return_value=igv_no):
+            res = agente.pendientes_cierre()
+        avisos = [str(a).lower() for a in (res.get('avisos') or [])]
+        self.assertFalse(any('declaración fiscal' in a for a in avisos))
+        self.assertFalse(any('keyfacil' in a for a in avisos))
+        self.assertFalse(any('campos igv de compatibilidad' in a for a in avisos))
