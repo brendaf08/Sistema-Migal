@@ -17,11 +17,19 @@ Lee primero [AGENTS.md](../../AGENTS.md) y la [guía del equipo](README.md). Los
 | `cruzar_factura` | Compara la factura del proveedor con la orden de compra, la recepción y los precios, y avisa de pagos o notas de crédito sin aplicar. | FCO, GER |
 | `facturas_por_revisar` | Lista las facturas abiertas (también en borrador) con diferencias o pagos sin aplicar, y las compras recibidas sin factura registrada. | FCO, GER |
 | `proponer_programa_pagos` | Sugiere el orden de pago por vencimiento: excluye las facturas observadas y los borradores, y muestra aparte los gastos sin orden de compra. | FCO, GER |
-| `preparar_factura_compra` | Crea en borrador la factura de un comprobante sin XML, con lo recibido y aún no facturado de la orden. No la publica. | FCO |
+| `preparar_factura_compra` | Crea en borrador la factura de un comprobante sin XML, con lo recibido y aún no facturado de la orden. Registra el total del comprobante si se indica. No la publica. | FCO |
 
 Nota: el módulo `migal_finanzas` redefine `facturas_por_vencer` y `resumen_obligaciones` para incluir las órdenes de compra confirmadas sin factura publicada. La conducta vigente de ambas herramientas se modifica en ese módulo.
 
-MIGAL registra en Odoo las facturas de sus proveedores; la factura es el documento de control de este agente.
+MIGAL registra en Odoo las facturas de sus proveedores; la factura es el documento de control de este agente. Los comprobantes llegan principalmente en PDF.
+
+Registro de un comprobante en PDF o en papel:
+
+1. Pedir en el chat el borrador con el número, la orden de compra y el total, por ejemplo «preparar la factura F001-00000123 de la orden P00006 por 481.44».
+2. Abrir el borrador, completar la fecha de emisión y adjuntar el PDF.
+3. Revisar las diferencias antes de publicar.
+
+El campo «Total del comprobante» de la factura de proveedor también se puede completar a mano. Cuando tiene valor, `cruzar_factura` agrega el control del mismo nombre (admite 0.05 de redondeo); si no coincide, la factura queda observada y fuera del programa de pagos. Los cambios del campo quedan en el historial de la factura.
 
 Cuando la factura tiene un XML electrónico (importado o adjunto), `cruzar_factura` agrega el control «Factura electrónica», que compara moneda, total, cantidades y precios netos. `facturas_por_revisar` y `proponer_programa_pagos` aplican el mismo control.
 
@@ -62,7 +70,7 @@ Pendiente en el núcleo: el orquestador comprueba `if agente and record` en `wid
 
 - Comprobar la importación con un XML real de un proveedor.
 - Probar el chat con Gemini activado y con una copia de la base del negocio.
-- Evaluar OCR para los comprobantes sin XML según su volumen. `preparar_factura_compra` cubre el registro desde la orden de compra, pero toma cantidades y precios de la orden y la recepción, no del comprobante.
+- Evaluar OCR para los comprobantes sin XML según su volumen. `preparar_factura_compra` toma cantidades y precios de la orden y la recepción; del comprobante solo se compara el total.
 
 La detección de facturas duplicadas no requiere herramienta propia: la localización peruana de Odoo impide publicar dos facturas del mismo proveedor con el mismo número.
 
@@ -93,7 +101,7 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 - «cruce de la factura F001-00004410» (precio distinto al pedido)
 - «facturas por revisar» o «compras recibidas sin factura»
 - «programa de pagos», «qué facturas pagamos primero» o «programa de pagos para 15 días»
-- «preparar la factura F001-00000123 de la orden P00006»
+- «preparar la factura F001-00000123 de la orden P00006 por 481.44» (el total es opcional)
 
 ## 6. Terminado significa
 
