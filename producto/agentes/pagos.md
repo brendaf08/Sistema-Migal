@@ -45,7 +45,7 @@ Eventos que escucha (dejan una nota interna, sin modificar el documento):
 | `EV-027` Recepción validada | Cruza las facturas pendientes de la orden recibida y anota el resultado en cada una. |
 | `EV-058` Inconsistencia contable | Anota la observación en la factura o el pago al proveedor identificado. Una referencia repetida se ignora. |
 
-Ambas se ejecutan con los permisos de quien origina el evento. Quien valida una recepción con permiso de almacén, sin acceso de lectura a las facturas, no genera la nota; el cruce y los pendientes consideran igualmente la recepción al consultarse. Contabilidad todavía no emite `EV-058`.
+Ambas se ejecutan con los permisos de quien origina el evento. Quien valida una recepción con permiso de almacén, sin acceso de lectura a las facturas, no genera la nota; el cruce y los pendientes consideran igualmente la recepción al consultarse.
 
 Botones del asistente flotante:
 
@@ -79,7 +79,7 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 | Emite (evento) | `EV-040` Comprobante de compra recibido | contabilidad | Se emite |
 | Emite (evento) | `EV-055` Pago a proveedor aplicado a obligación | contabilidad | Se emite |
 | Escucha (evento) | `EV-027` Recepción validada | suministro | Implementada |
-| Escucha (evento) | `EV-058` Inconsistencia contable detectada | contabilidad | Implementada; contabilidad aún no la emite |
+| Escucha (evento) | `EV-058` Inconsistencia contable detectada | contabilidad | Implementada |
 
 ## 4. Datos de prueba
 
