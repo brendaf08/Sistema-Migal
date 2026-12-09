@@ -292,26 +292,114 @@ class Marketing(models.AbstractModel):
 class ResumenFinanciero(models.AbstractModel):
     _inherit='migal.agente.contabilidad'
 
-    def pendientes_cierre(self):
-        # Mantener las claves históricas del consumidor. Sus importes fiscales
-        # proceden solo de documentos publicados en Odoo, nunca de órdenes.
-        anterior = super().pendientes_cierre()
-        cartera=self._consultar('resumen_cartera',{})
-        obligaciones=self._consultar('resumen_obligaciones',{})
-        pagos=self.env['account.payment'].search([('company_id','=',self.env.company.id),('state','in',('paid','in_process'))])
-        pagos=pagos.filtered(lambda p:p.move_id.state=='posted' and not p.move_id.reversal_move_ids.filtered(lambda m:m.state=='posted'))
-        def importe(p): return p.currency_id._convert(p.amount,self.env.company.currency_id,self.env.company,p.date)
-        cobros=sum(importe(p) for p in pagos if p.payment_type=='inbound' and p.partner_type=='customer')
-        salidas=sum(importe(p) for p in pagos if p.payment_type=='outbound' and p.partner_type=='supplier')
-        revisar=len(pagos.filtered(lambda p:not p.is_matched)) if 'is_matched' in pagos._fields else len(pagos)
-        return self._resultado(cartera.get('ok') and obligaciones.get('ok'),'alerta' if revisar else 'ok',
-            'Control financiero operativo','Revise saldos comerciales, anticipos y conciliación de caja/banco.',
-            datos={**anterior.get('datos', {}), 'por_cobrar':cartera.get('datos',{}).get('por_cobrar'),'por_pagar':obligaciones.get('datos',{}).get('por_pagar'),
-                'cobros_registrados':round(cobros,2),'pagos_registrados':round(salidas,2),'conciliacion_por_revisar':revisar,
-                'tabla':{'columnas':['Concepto','Valor'],'filas':[
-                    ['Por cobrar',cartera.get('datos',{}).get('por_cobrar','Consulta fallida')],
-                    ['Por pagar',obligaciones.get('datos',{}).get('por_pagar','Consulta fallida')],
-                    ['Cobros registrados',round(cobros,2)],['Pagos registrados',round(salidas,2)],
-                    ['Conciliación por revisar',revisar]]}},
-            avisos=['KeyFacil conserva la emisión fiscal. Este resumen no calcula IGV fiscal, utilidad ni ingresos contables a partir de órdenes.',
-                    'Registrar un pago no acredita conciliación bancaria. Los campos IGV de compatibilidad solo describen documentos internos anteriores.'])
+    def _enriquecer_pendientes_cierre(self, resultado, contexto):
+        resultado = super()._enriquecer_pendientes_cierre(resultado, contexto)
+        anterior = resultado if isinstance(resultado, dict) else {}
+        datos_base = dict(anterior.get('datos') or {})
+        fuentes = datos_base.get('fuentes') if isinstance(datos_base.get('fuentes'), dict) else {}
+
+        def _fuente(nombre, claves):
+            info = fuentes.get(nombre) if isinstance(fuentes.get(nombre), dict) else {}
+            disponible = bool(info.get('disponible')) and info.get('estado_fuente') == 'real' and not info.get('simulado')
+            valores = {}
+            for clave in claves:
+                valor = datos_base.get(clave)
+                valores[clave] = valor if disponible and isinstance(valor, (int, float)) and not isinstance(valor, bool) else None
+            return {
+                'info': info,
+                'disponible': disponible,
+                'simulado': bool(info.get('simulado')),
+                'ok': bool(info.get('ok')),
+                'estado': info.get('estado'),
+                'mensaje': info.get('mensaje') or '',
+                'valores': valores,
+            }
+
+        cartera = _fuente('resumen_cartera', ('por_cobrar', 'vencido_cobrar'))
+        obligaciones = _fuente('resumen_obligaciones', ('por_pagar', 'vencido_pagar', 'proximos_7_dias_pagar'))
+
+        pagos = self.env['account.payment'].search([
+            ('company_id', '=', self.env.company.id),
+            ('state', 'in', ('paid', 'in_process')),
+        ])
+        pagos = pagos.filtered(
+            lambda p: p.move_id.state == 'posted'
+            and not p.move_id.reversal_move_ids.filtered(lambda m: m.state == 'posted')
+        )
+
+        def importe(p):
+            return p.currency_id._convert(p.amount, self.env.company.currency_id, self.env.company, p.date)
+
+        cobros = sum(importe(p) for p in pagos if p.payment_type == 'inbound' and p.partner_type == 'customer')
+        salidas = sum(importe(p) for p in pagos if p.payment_type == 'outbound' and p.partner_type == 'supplier')
+
+        revisar_calculable = bool(datos_base.get('pagos_sin_conciliar_calculable'))
+        revisar = datos_base.get('pagos_sin_conciliar') if revisar_calculable else None
+        if revisar_calculable and (isinstance(revisar, bool) or not isinstance(revisar, int)):
+            revisar = None
+            revisar_calculable = False
+
+        avisos = list(anterior.get('avisos') or [])
+        controles = list(anterior.get('controles') or [])
+        hay_info_igv = bool(datos_base.get('igv_calculable'))
+        if hay_info_igv:
+            aviso_fiscal = 'Este resumen es informativo y no sustituye la declaración fiscal.'
+            if aviso_fiscal not in avisos:
+                avisos.append(aviso_fiscal)
+
+        hay_movimientos_pago = bool(cobros or salidas)
+        hay_revision_conciliacion = bool(revisar_calculable and revisar)
+        if hay_movimientos_pago or hay_revision_conciliacion:
+            aviso_conciliacion = 'Un pago registrado no significa que ya esté conciliado con el banco.'
+            if aviso_conciliacion not in avisos:
+                avisos.append(aviso_conciliacion)
+
+        fuentes_no_disponibles = []
+        for nombre, fuente in (('resumen_cartera', cartera), ('resumen_obligaciones', obligaciones)):
+            if not fuente['disponible']:
+                fuentes_no_disponibles.append(nombre)
+
+        contabilidad_alerta = bool(anterior.get('estado') == 'alerta' or not anterior.get('ok'))
+        hay_alerta = contabilidad_alerta or bool(fuentes_no_disponibles) or not revisar_calculable or bool(revisar)
+        estado = 'alerta' if hay_alerta else 'ok'
+        ok = bool(anterior.get('ok')) and not contabilidad_alerta and not fuentes_no_disponibles and revisar_calculable and not bool(revisar)
+
+        def _fmt_monto(valor):
+            return round(valor, 2) if isinstance(valor, (int, float)) and not isinstance(valor, bool) else 'No disponible'
+
+        filas = [
+            ['Por cobrar', _fmt_monto(cartera['valores'].get('por_cobrar'))],
+            ['Por pagar', _fmt_monto(obligaciones['valores'].get('por_pagar'))],
+            ['Cobros registrados', round(cobros, 2)],
+            ['Pagos registrados', round(salidas, 2)],
+            ['Conciliación por revisar', revisar if revisar_calculable else 'No calculable'],
+        ]
+
+        mensaje = anterior.get('mensaje') or 'Revise saldos comerciales, anticipos y conciliación de caja/banco.'
+        if revisar_calculable and revisar:
+            mensaje = '%s %s pago(s) por revisar.' % (mensaje, revisar)
+
+        datos = dict(datos_base)
+        datos.update({
+            'por_cobrar': cartera['valores'].get('por_cobrar'),
+            'por_pagar': obligaciones['valores'].get('por_pagar'),
+            'vencido_cobrar': cartera['valores'].get('vencido_cobrar'),
+            'vencido_pagar': obligaciones['valores'].get('vencido_pagar'),
+            'proximos_7_dias_pagar': obligaciones['valores'].get('proximos_7_dias_pagar'),
+            'cobros_registrados': round(cobros, 2),
+            'pagos_registrados': round(salidas, 2),
+            'conciliacion_por_revisar': revisar,
+            'conciliacion_por_revisar_calculable': revisar_calculable,
+            'tabla': {'columnas': ['Concepto', 'Valor'], 'filas': filas},
+        })
+
+        return self._resultado(
+            ok,
+            estado,
+            anterior.get('titulo') or 'Control financiero operativo',
+            mensaje,
+            datos=datos,
+            avisos=avisos,
+            controles=controles,
+            reglas=anterior.get('reglas') or ['RN-009', 'RN-014'],
+        )
