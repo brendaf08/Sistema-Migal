@@ -622,7 +622,7 @@ class MigalAgente(models.AbstractModel):
             if "qr_png_base64" in datos:
                 partes.append(Markup(
                     "<p><img src='data:image/png;base64,%s' alt='QR' style='width:180px;height:180px'/><br/>"
-                    "<small><a href='%s' target='_blank' rel='noopener'>Abrir la versi?n digital</a></small></p>")
+                    "<small><a href='%s' target='_blank' rel='noopener'>Abrir la versión digital</a></small></p>")
                     % (datos["qr_png_base64"], datos["url"]))
             elif "enlace_whatsapp" in datos:
                 partes.append(renderer["preparar_whatsapp"](datos))

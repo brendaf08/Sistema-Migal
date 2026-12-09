@@ -192,7 +192,7 @@ class TestRenderRespuesta(TransactionCase):
             mensaje="No se encontraron cotizaciones para ese criterio.",
             datos={},
         )
-        with patch.object(llm, "run", return_value=("No encontr? cotizaciones.", [("tool_x", {}, res)])):
+        with patch.object(llm, "run", return_value=("No encontré cotizaciones.", [("tool_x", {}, res)])):
             html, log = self.agente.procesar_mensaje("consulta", canal="prueba")
         texto = str(html)
         self.assertIn("Cotizaciones", texto)
