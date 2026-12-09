@@ -30,6 +30,7 @@ Ficha: producto/agentes/pagos.md · Contratos: arquitectura/integraciones/INT-02
     "license": "LGPL-3",
     "depends": ["migal_agente", "purchase", "account", "account_edi_ubl_cii"],
     "data": ["views/account_move_views.xml"],
+    "assets": {"web.assets_backend": ["migal_agente_pagos/static/src/total_comprobante.scss"]},
     "installable": True,
     "application": False,
 }
