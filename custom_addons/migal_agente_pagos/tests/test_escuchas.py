@@ -31,9 +31,9 @@ class TestEscuchasPagos(ComunPagos):
         return self.env["migal.agente"].with_user(user or self.compras).emitir(
             "EV-027", {"recepcion": "WH/IN/PRUEBA", "orden_compra": orden.name}, desde="suministro")
 
-    def emitir_inconsistencia(self, documento, user=None):
+    def emitir_inconsistencia(self, documento, user=None, tipo="[PRUEBA] Importe sin asiento"):
         return self.env["migal.agente"].with_user(user or self.fco).emitir(
-            "EV-058", {"tipo": "[PRUEBA] Importe sin asiento", "documento": documento,
+            "EV-058", {"tipo": tipo, "documento": documento,
                        "detalle": "[PRUEBA] Revisar el importe."}, desde="contabilidad")
 
     def test_recepcion_real_deja_el_resultado_en_la_factura(self):
@@ -90,6 +90,13 @@ class TestEscuchasPagos(ComunPagos):
         self.assertEqual(len(notas), 1, notas)
         self.assertIn("Importe sin asiento", notas[0])
         self.assertIn("Revisar el importe", notas[0])
+
+    def test_codigo_de_contabilidad_se_anota_con_su_nombre(self):
+        factura = self.factura()
+        self.emitir_inconsistencia(factura.name, tipo="factura_sin_recepcion")
+        nota = self.notas(factura)[0]
+        self.assertIn("Factura de proveedor sin recepción", nota)
+        self.assertNotIn("factura_sin_recepcion", nota)
 
     def test_inconsistencia_se_anota_en_el_pago_al_proveedor(self):
         factura = self.factura()

@@ -11,6 +11,13 @@ from odoo import models
 
 _logger = logging.getLogger(__name__)
 
+# Códigos con los que contabilidad identifica cada inconsistencia. Un tipo desconocido se muestra tal cual llega.
+TIPOS_INCONSISTENCIA = {
+    "factura_sin_recepcion": "Factura de proveedor sin recepción",
+    "pago_sin_factura": "Pago sin factura aplicada",
+    "monto_no_cuadra": "Precio unitario distinto al de la orden de compra",
+}
+
 
 class AgentePagosEscuchas(models.AbstractModel):
     _inherit = "migal.agente.pagos"
@@ -60,5 +67,6 @@ class AgentePagosEscuchas(models.AbstractModel):
             # Los documentos de clientes no aparecen aquí; una referencia repetida no se adivina.
             _logger.info("Agente pagos: EV-058 sin nota (%s, %s coincidencias).", referencia, len(documentos))
             return
+        tipo = TIPOS_INCONSISTENCIA.get(datos.get("tipo"), datos.get("tipo"))
         self._anotar(documentos[0], "observación de Contabilidad para revisar.",
-                     [valor for valor in (datos.get("tipo"), datos.get("detalle")) if valor])
+                     [valor for valor in (tipo, datos.get("detalle")) if valor])
