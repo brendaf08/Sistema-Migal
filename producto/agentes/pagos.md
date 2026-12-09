@@ -17,6 +17,7 @@ Lee primero [AGENTS.md](../../AGENTS.md) y la [guía del equipo](README.md). Los
 | `cruzar_factura` | Compara la factura del proveedor con la orden de compra, la recepción y los precios, y avisa de pagos o notas de crédito sin aplicar. | FCO, GER |
 | `facturas_por_revisar` | Lista las facturas abiertas (también en borrador) con diferencias o pagos sin aplicar, y las compras recibidas sin factura registrada. | FCO, GER |
 | `proponer_programa_pagos` | Sugiere el orden de pago por vencimiento: excluye las facturas observadas y los borradores, y muestra aparte los gastos sin orden de compra. | FCO, GER |
+| `preparar_factura_compra` | Crea en borrador la factura de un comprobante sin XML, con lo recibido y aún no facturado de la orden. No la publica. | FCO |
 
 Nota: el módulo `migal_finanzas` redefine `facturas_por_vencer` y `resumen_obligaciones` para incluir las órdenes de compra confirmadas sin factura publicada. La conducta vigente de ambas herramientas se modifica en ese módulo.
 
@@ -32,10 +33,19 @@ Importación de la factura electrónica (UBL 2.1 con el formato de SUNAT), al su
 
 Límites conocidos:
 
-- Probado con XML ficticios; falta comprobar un archivo real de un proveedor y la subida desde la pantalla.
+- Probado con XML ficticios; falta comprobar un archivo real de un proveedor.
 - Si el total coincide con el de la orden, Odoo sustituye las líneas del XML por las de la orden. El control «Factura electrónica» advierte la diferencia, pero no corrige la factura.
 - Con descuentos o cargos generales en el XML, solo se compara el total.
 - Una unidad de medida distinta en la orden se informa como diferencia.
+
+Eventos que escucha (dejan una nota interna, sin modificar el documento):
+
+| Evento | Qué hace |
+|---|---|
+| `EV-027` Recepción validada | Cruza las facturas pendientes de la orden recibida y anota el resultado en cada una. |
+| `EV-058` Inconsistencia contable | Anota la observación en la factura o el pago al proveedor identificado. Una referencia repetida se ignora. |
+
+Ambas se ejecutan con los permisos de quien origina el evento. Quien valida una recepción con permiso de almacén, sin acceso de lectura a las facturas, no genera la nota; el cruce y los pendientes consideran igualmente la recepción al consultarse. Contabilidad todavía no emite `EV-058`.
 
 Botones del asistente flotante:
 
@@ -48,10 +58,11 @@ Botones del asistente flotante:
 
 Pendiente en el núcleo: el orquestador comprueba `if agente and record` en `widget_ejecutar` y, como el modelo abstracto del agente se evalúa como falso, no ejecuta los botones de ningún agente especialista. `models/puente_botones.py` atiende solo los botones de este agente mediante una solución temporal, que se puede eliminar cuando el núcleo quede corregido.
 
-## 2. Por construir (en este orden)
+## 2. Pendiente
 
-1. Registro de facturas: comprobar la importación con un XML real de un proveedor y decidir si se requiere OCR para los comprobantes sin XML.
-2. Escuchar EV-027 (preparar el cruce cuando llegue la factura) y EV-058 (registrar la observación contable).
+- Comprobar la importación con un XML real de un proveedor.
+- Probar el chat con Gemini activado y con una copia de la base del negocio.
+- Evaluar OCR para los comprobantes sin XML según su volumen. `preparar_factura_compra` cubre el registro desde la orden de compra, pero toma cantidades y precios de la orden y la recepción, no del comprobante.
 
 La detección de facturas duplicadas no requiere herramienta propia: la localización peruana de Odoo impide publicar dos facturas del mismo proveedor con el mismo número.
 
@@ -67,8 +78,8 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 | Consume (consulta) | `consultar_recepcion` | suministro | Llamar con `self._consultar(...)` |
 | Emite (evento) | `EV-040` Comprobante de compra recibido | contabilidad | Se emite |
 | Emite (evento) | `EV-055` Pago a proveedor aplicado a obligación | contabilidad | Se emite |
-| Escucha (evento) | `EV-027` Recepción validada | suministro | Método creado, lógica por hacer |
-| Escucha (evento) | `EV-058` Inconsistencia contable detectada | contabilidad | Método creado, lógica por hacer |
+| Escucha (evento) | `EV-027` Recepción validada | suministro | Implementada |
+| Escucha (evento) | `EV-058` Inconsistencia contable detectada | contabilidad | Implementada; contabilidad aún no la emite |
 
 ## 4. Datos de prueba
 
@@ -82,6 +93,7 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 - «cruce de la factura F001-00004410» (precio distinto al pedido)
 - «facturas por revisar» o «compras recibidas sin factura»
 - «programa de pagos», «qué facturas pagamos primero» o «programa de pagos para 15 días»
+- «preparar la factura F001-00000123 de la orden P00006»
 
 ## 6. Terminado significa
 
