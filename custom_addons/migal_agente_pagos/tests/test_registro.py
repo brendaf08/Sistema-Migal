@@ -96,6 +96,50 @@ class TestRegistroPagos(ComunPagos):
             self.assertEqual(self.preparar(orden, user=usuario)["estado"], "sin_permiso")
         self.assertFalse(self.facturas(orden))
 
+    def test_total_coincidente(self):
+        orden = self.orden()
+        self.recibir(orden, 10)
+        res = self.preparar(orden, total=1000.0)
+        self.assertTrue(res["ok"], res["mensaje"])
+        self.assertEqual(self.facturas(orden).migal_total_comprobante, 1000.0)
+        self.assertNotIn("No coincide", res["mensaje"])
+
+    def test_total_distinto_deja_el_borrador_observado(self):
+        orden = self.orden()
+        self.recibir(orden, 10)
+        res = self.preparar(orden, total=1180.0)
+        self.assertEqual(res["estado"], "alerta")
+        self.assertIn("No coincide con el total del comprobante", res["mensaje"])
+        self.assertEqual(self.facturas(orden).state, "draft")
+
+    def test_sin_total_lo_solicita(self):
+        orden = self.orden()
+        self.recibir(orden, 10)
+        res = self.preparar(orden)
+        self.assertIn("Falta el total del comprobante", " ".join(res["avisos"]))
+
+    def test_frase_de_chat_con_total(self):
+        agente = self.env["migal.agente.pagos"]
+        base = "preparar la factura f001-00000501 de la orden p00006"
+        for frase, total in (
+                (" por 481.44", 481.44), (" por s/ 1,481.44.", 1481.44), (" por s/481,44", 481.44),
+                (", total 500", 500.0), (" con un total de s/. 500.50", 500.5)):
+            self.assertEqual(agente._reconocer(base + frase)[1].get("total"), total, frase)
+        self.assertNotIn("total", agente._reconocer(base)[1])
+
+    def test_total_ilegible_no_prepara_nada(self):
+        orden = self.orden()
+        self.recibir(orden, 10)
+        self.assertEqual(self.preparar(orden, total="1.481,44")["estado"], "entrada_invalida")
+        self.assertFalse(self.facturas(orden))
+
+    def test_chat_registra_el_total(self):
+        orden = self.orden()
+        self.recibir(orden, 10)
+        self.env["migal.agente"].with_user(self.fco).procesar_mensaje(
+            "preparar la factura %s de la orden %s por S/ 1,000.00" % (NUMERO, orden.name), canal="prueba")
+        self.assertEqual(self.facturas(orden).migal_total_comprobante, 1000.0)
+
     def test_frase_de_chat(self):
         orden = self.orden()
         self.recibir(orden, 10)

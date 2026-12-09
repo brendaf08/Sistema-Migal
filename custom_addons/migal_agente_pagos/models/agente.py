@@ -17,6 +17,19 @@ def _soles(valor):
     return "S/ {:,.2f}".format(valor or 0.0)
 
 
+def _importe_escrito(texto):
+    """Número de un importe escrito como 1481.44, 1,481.44 o 481,44.
+
+    Un formato no reconocido se devuelve como texto para que la validación lo rechace en lugar de ignorarlo.
+    """
+    texto = texto.rstrip(".,")
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?", texto):
+        return float(texto.replace(",", ""))
+    if re.fullmatch(r"\d+,\d{1,2}", texto):
+        return float(texto.replace(",", "."))
+    return texto
+
+
 class AgentePagos(models.AbstractModel):
     _name = "migal.agente.pagos"
     _inherit = "migal.agente.especialista"
@@ -77,14 +90,17 @@ class AgentePagos(models.AbstractModel):
             },
             "preparar_factura_compra": {
                 "description": "Prepara en borrador la factura de proveedor de una orden de compra, con lo recibido "
-                               "y aún no facturado, para un comprobante sin factura electrónica. No la publica.",
+                               "y aún no facturado, para un comprobante sin factura electrónica. Con el total del "
+                               "comprobante, avisa si no coincide. No la publica.",
                 "input_schema": {"type": "object", "properties": {
                     "orden_compra": {"type": "string", "pattern": r"^[A-Za-z]{1,4}\d{3,}$", "maxLength": 30,
                                      "description": "Orden de compra, p. ej. P00006."},
                     "numero": {"type": "string", "pattern": r"^[A-Za-z0-9]{4}-\d{1,8}$", "maxLength": 13,
                                "description": "Serie y número del comprobante, p. ej. F001-00000123."},
                     "fecha": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$", "maxLength": 10,
-                              "description": "Fecha de emisión, AAAA-MM-DD."}},
+                              "description": "Fecha de emisión, AAAA-MM-DD."},
+                    "total": {"type": "number", "minimum": 0.01,
+                              "description": "Importe total con impuestos que figura en el comprobante."}},
                     "required": ["orden_compra", "numero"], "additionalProperties": False},
                 "roles": ["FCO"],
                 "escritura": "Factura de proveedor en borrador; no se publica.",
@@ -100,7 +116,12 @@ class AgentePagos(models.AbstractModel):
         registro = re.search(r"\bprepara(?:r)?(?: la)? factura (?:de proveedor )?([a-z0-9]{4}-\d{1,8}) "
                              r"(?:de|para)(?: la)? (?:orden(?: de compra)? )?([a-z]{1,4}\d{3,})\b", texto)
         if registro:
-            return "preparar_factura_compra", {"numero": registro.group(1), "orden_compra": registro.group(2)}
+            args = {"numero": registro.group(1), "orden_compra": registro.group(2)}
+            total = re.match(r",? (?:por(?: un total de)?|(?:con )?(?:un )?total(?: de)?:?) (?:s/\.? ?)?(\d[\d.,]*)",
+                             texto[registro.end():])
+            if total:
+                args["total"] = _importe_escrito(total.group(1))
+            return "preparar_factura_compra", args
         if re.search(r"\bprograma(?:cion)? de pagos\b|\borden de pagos\b"
                      r"|\bque (?:facturas )?(?:pagamos|(?:debemos|hay que|conviene) pagar) primero\b", texto):
             ventana = re.search(r"\b([1-9]\d{0,2}) dias\b", texto)
