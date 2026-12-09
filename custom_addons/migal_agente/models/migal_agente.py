@@ -172,7 +172,6 @@ class MigalAgente(models.AbstractModel):
                     ejecutar_herramienta=lambda n, a: self.ejecutar_herramienta(n, a, traza=traza))
                 resultados = [r for (_n, _a, r) in llamadas]
             except llm.LLMUnavailable as exc:
-                # Se atiende igual con el intérprete propio; el detalle queda en el registro del servidor.
                 _logger.warning("Agente MIGAL: servicio de IA no disponible (%s)", exc)
                 modo = "reglas"
 
@@ -235,6 +234,25 @@ class MigalAgente(models.AbstractModel):
         return self._responder(texto, canal, modo, session_id, traza, resultados,
                                texto_llm=texto_llm, aviso_llm=aviso_llm)
 
+    def _aviso_ya_en_texto(self, aviso, texto_llm):
+        norm = lambda s: re.sub(r'\s+', ' ', guardrails.normalize(str(s or ''))).strip()
+        a = norm(aviso)
+        t = norm(texto_llm)
+        if not a or not t:
+            return False
+        return a in t
+
+    def _filtrar_avisos_duplicados(self, res, texto_llm):
+        avisos = res.get("avisos") or []
+        if not texto_llm or not avisos:
+            return res
+        filtrados = [a for a in avisos if not self._aviso_ya_en_texto(a, texto_llm)]
+        if len(filtrados) == len(avisos):
+            return res
+        nuevo = dict(res)
+        nuevo["avisos"] = filtrados
+        return nuevo
+
     def _responder(self, texto, canal, modo, session_id, traza, resultados, *, texto_llm="", aviso_llm=None,
                    previo=None):
         """Compone el HTML de los resultados y registra la bitácora."""
@@ -243,10 +261,18 @@ class MigalAgente(models.AbstractModel):
             partes.append(Markup("<p><i>%s</i></p>") % aviso_llm)
         if texto_llm:
             partes.append(self._texto_ia_a_html(texto_llm))
-            if resultados:
+            complementos = []
+            for res in resultados:
+                res_compacto = self._filtrar_avisos_duplicados(res, texto_llm)
+                bloque = self.render_resultado(res_compacto, incluir_encabezado=False)
+                if bloque:
+                    complementos.append(bloque)
+            if complementos:
                 partes.append(Markup("<p><small><i>Detalle:</i></small></p>"))
-        for res in resultados:
-            partes.append(self.render_resultado(res))
+                partes.extend(complementos)
+        else:
+            for res in resultados:
+                partes.append(self.render_resultado(res))
         if not partes:
             partes.append(self._render_ayuda())
         html = Markup("").join(partes)
@@ -558,16 +584,35 @@ class MigalAgente(models.AbstractModel):
             "<p>No se realizó ningún cambio en Odoo. Puede informar al cliente que la condición está en "
             "revisión.</p>") % filas
 
-    def render_resultado(self, res):
+    def render_resultado(self, res, *, incluir_encabezado=True):
         icono = "✅" if res.get("ok") else (
             "🔒" if res.get("estado") == "sin_permiso" else "🔎" if res.get("estado") == "sin_resultados" else "⚠️")
-        partes = [Markup("<p>%s <b>%s</b><br/>%s</p>") % (icono, res.get("titulo", ""), res.get("mensaje", ""))]
+        partes = []
+        estado = res.get("estado")
         controles = res.get("controles") or []
+        datos = res.get("datos") or {}
+        # En modo compacto (respuesta LLM) no repetir titulo/mensaje ya resumidos.
+        # R1: cualquier resultado no-ok conserva encabezado/mensaje (incluye ambiguo/sin_resultados).
+        # R2: resultados ok sin bloque de datos renderizable conservan encabezado/mensaje
+        # (avisos o datos escalares no sustituyen al mensaje).
+        avisos = res.get("avisos") or []
+        tiene_bloque_datos = bool(
+            controles
+            or datos.get("tabla")
+            or datos.get("lineas")
+            or datos.get("movimientos")
+            or datos.get("detalle_cotizacion")
+            or datos.get("qr_png_base64")
+            or datos.get("enlace_whatsapp")
+            or datos.get("opciones")
+        )
+        mostrar_encabezado = incluir_encabezado or (not res.get("ok")) or (not tiene_bloque_datos)
+        if mostrar_encabezado:
+            partes.append(Markup("<p>%s <b>%s</b><br/>%s</p>") % (icono, res.get("titulo", ""), res.get("mensaje", "")))
         if controles:
             partes.append(Markup("<ul>%s</ul>") % Markup("").join(
                 Markup("<li>%s %s: %s</li>") % ("✔" if c["ok"] else "✖", c["control"], c["detalle"])
                 for c in controles))
-        datos = res.get("datos") or {}
         if res.get("ok"):
             renderer = {
                 "preparar_whatsapp": self._render_whatsapp,
@@ -577,7 +622,7 @@ class MigalAgente(models.AbstractModel):
             if "qr_png_base64" in datos:
                 partes.append(Markup(
                     "<p><img src='data:image/png;base64,%s' alt='QR' style='width:180px;height:180px'/><br/>"
-                    "<small><a href='%s' target='_blank' rel='noopener'>Abrir la versión digital</a></small></p>")
+                    "<small><a href='%s' target='_blank' rel='noopener'>Abrir la versi?n digital</a></small></p>")
                     % (datos["qr_png_base64"], datos["url"]))
             elif "enlace_whatsapp" in datos:
                 partes.append(renderer["preparar_whatsapp"](datos))
@@ -588,7 +633,13 @@ class MigalAgente(models.AbstractModel):
             elif datos.get("detalle_cotizacion"):
                 partes.append(self._render_cotizacion(datos))
             elif datos.get("tabla"):
-                partes.append(self._render_tabla(datos["tabla"]))
+                partes.append(self._render_tabla(datos["tabla"], mostrar_vacio=incluir_encabezado))
+            elif datos.get("opciones"):
+                partes.append(self._render_opciones(datos, ""))
+        elif estado in ("ambiguo", "sin_resultados"):
+            # R1: mostrar opciones/tabla de desambiguacion o resultado vacio estructurado.
+            if datos.get("tabla"):
+                partes.append(self._render_tabla(datos["tabla"], mostrar_vacio=incluir_encabezado))
             elif datos.get("opciones"):
                 partes.append(self._render_opciones(datos, ""))
         for aviso in res.get("avisos") or []:
@@ -673,12 +724,12 @@ class MigalAgente(models.AbstractModel):
             html += Markup("<p><small><b>Informativo (no suma al saldo):</b></small></p><ul><small>%s</small></ul>") % info
         return html
 
-    def _render_tabla(self, tabla):
+    def _render_tabla(self, tabla, *, mostrar_vacio=True):
         """Tabla genérica para los agentes: {"columnas": [...], "filas": [[...], ...]}."""
         columnas = tabla.get("columnas") or []
         filas = tabla.get("filas") or []
         if not filas:
-            return Markup("<p><small><i>Sin resultados.</i></small></p>")
+            return Markup("<p><small><i>Sin resultados.</i></small></p>") if mostrar_vacio else Markup("")
         cab = Markup("").join(Markup("<th>%s</th>") % c for c in columnas)
         cuerpo = Markup("").join(
             Markup("<tr>%s</tr>") % Markup("").join(Markup("<td>%s</td>") % ("" if v is None else v) for v in fila)

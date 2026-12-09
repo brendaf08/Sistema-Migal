@@ -6,3 +6,4 @@ from . import test_p1_security
 from . import test_p2_r04_security
 from . import test_p2_r05_security
 from . import test_p3_security
+from . import test_render_respuesta
