@@ -150,7 +150,13 @@ class TestFinanzasPendientesCierreIntegracion(AccountTestInvoicingCommon):
         self.assertGreater(datos.get('borradores', 0), 0)
         avisos = [str(a) for a in (res.get('avisos') or [])]
         # La aclaración fiscal se muestra cuando hay información de IGV presentada.
-        if datos.get('igv_calculable'):
+        # B3 expone igv_calculable en contexto (no en datos); la señal observable
+        # en datos es que el impuesto no haya quedado como no calculable.
+        igv_no_calculable = any(
+            'no se pudo calcular el impuesto del periodo' in str(a).lower()
+            for a in (datos.get('avisos_contabilidad') or []) + avisos
+        )
+        if not igv_no_calculable:
             self.assertTrue(any('declaración fiscal' in a.lower() for a in avisos))
         else:
             self.assertFalse(any('declaración fiscal' in a.lower() for a in avisos))
@@ -237,7 +243,6 @@ class TestFinanzasPendientesCierreIntegracion(AccountTestInvoicingCommon):
             'titulo': 'Pendientes de cierre',
             'mensaje': 'Sin puntos pendientes.',
             'datos': {
-                'igv_calculable': True,
                 'igv_ventas': 10.0,
                 'igv_compras': 5.0,
                 'pagos_sin_conciliar': 0,
@@ -257,9 +262,31 @@ class TestFinanzasPendientesCierreIntegracion(AccountTestInvoicingCommon):
             'controles': [],
             'reglas': ['RN-009', 'RN-014'],
         }
-        contexto = {'company': self.env.company}
+        # Estructura real B3: igv_calculable viaja en contexto, no en datos.
+        contexto = {'company': self.env.company, 'igv_calculable': True}
         with patch.object(type(self.env['account.payment']), 'search', return_value=pagos_vacios):
             res = agente._enriquecer_pendientes_cierre(resultado_contable, contexto)
+        avisos = [str(a).lower() for a in (res.get('avisos') or [])]
+        self.assertTrue(any('declaración fiscal' in a for a in avisos))
+
+    def test_con_info_fiscal_relevante_real_b3_muestra_aclaracion_fiscal(self):
+        agente = self._agente()
+        pagos_vacios = self.env['account.payment'].browse([])
+        igv_ok = {
+            "calculable": True, "sin_permiso": False, "motivo": False,
+            "igv_ventas": 10.0, "igv_compras": 5.0, "igv_neto_periodo": 5.0,
+            "igv_identificado": True, "documentos_sin_igv_identificado": 0,
+            "impuestos_totales_ventas": 10.0, "impuestos_totales_compras": 5.0,
+            "otros_impuestos_ventas": 0.0, "otros_impuestos_compras": 0.0,
+            "por_tipo": [],
+        }
+        with patch.object(type(agente), '_consultar', side_effect=self._consultar_real), \
+             patch.object(type(agente), '_indicador_pagos_sin_conciliar', return_value=(0, {'calculable': True, 'motivo': False})), \
+             patch.object(type(self.env['account.payment']), 'search', return_value=pagos_vacios), \
+             patch.object(type(agente), '_calcular_igv_periodo', return_value=igv_ok):
+            res = agente.pendientes_cierre()
+        # El contrato real B3 expone igv_calculable en contexto (no en datos);
+        # el enriquecimiento B2 debe detectarlo y mostrar el aviso fiscal.
         avisos = [str(a).lower() for a in (res.get('avisos') or [])]
         self.assertTrue(any('declaración fiscal' in a for a in avisos))
 

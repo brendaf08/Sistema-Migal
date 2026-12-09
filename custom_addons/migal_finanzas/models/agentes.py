@@ -341,7 +341,8 @@ class ResumenFinanciero(models.AbstractModel):
 
         avisos = list(anterior.get('avisos') or [])
         controles = list(anterior.get('controles') or [])
-        hay_info_igv = bool(datos_base.get('igv_calculable'))
+        contexto_base = contexto if isinstance(contexto, dict) else {}
+        hay_info_igv = bool(contexto_base.get('igv_calculable', datos_base.get('igv_calculable')))
         if hay_info_igv:
             aviso_fiscal = 'Este resumen es informativo y no sustituye la declaración fiscal.'
             if aviso_fiscal not in avisos:
