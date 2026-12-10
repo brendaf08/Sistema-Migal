@@ -24,7 +24,7 @@ class AgentePagosRegistro(models.AbstractModel):
                 pendientes.append((linea, falta))
         return pendientes
 
-    def preparar_factura_compra(self, orden_compra, numero, fecha=None):
+    def preparar_factura_compra(self, orden_compra, numero, fecha=None, total=None):
         numero = numero.upper()
         orden = self.env["purchase.order"].search(
             [("name", "=", orden_compra.upper()), ("company_id", "=", self.env.company.id)], limit=1)
@@ -47,6 +47,8 @@ class AgentePagosRegistro(models.AbstractModel):
         valores["ref"] = numero
         if fecha:
             valores["invoice_date"] = fecha
+        if total:
+            valores["migal_total_comprobante"] = total
         valores["invoice_line_ids"] = [
             Command.create(dict(linea._prepare_account_move_line(), quantity=cantidad))
             for linea, cantidad in pendientes]
@@ -61,13 +63,17 @@ class AgentePagosRegistro(models.AbstractModel):
                   "La factura queda en borrador; FCO la revisa y la publica."]
         if not fecha:
             avisos.append("Falta la fecha de emisión del comprobante.")
-        filas = [[linea.product_id.display_name, _cantidad(cantidad), _importe(orden.currency_id, linea.price_unit)]
+        if not total:
+            avisos.append("Falta el total del comprobante: anotarlo en la factura para compararlo.")
+        mensaje = "%s de %s por %s, desde la orden %s." % (
+            numero, proveedor.display_name, _importe(factura.currency_id, factura.amount_total), orden.name)
+        if revision.get("difiere_total"):
+            mensaje += " No coincide con el total del comprobante, %s." % _importe(factura.currency_id, total)
+        filas =[[linea.product_id.display_name, _cantidad(cantidad), _importe(orden.currency_id, linea.price_unit)]
                  for linea, cantidad in pendientes]
         observados = [c["control"] for c in revision["controles"] if not c["ok"]]
         return self._resultado(
-            True, "alerta" if observados else "ok", TITULO,
-            "%s de %s por %s, desde la orden %s." % (
-                numero, proveedor.display_name, _importe(factura.currency_id, factura.amount_total), orden.name),
+            True, "alerta" if observados else "ok", TITULO, mensaje,
             res=factura, controles=revision["controles"], reglas=["RN-013"], avisos=avisos,
             datos={"factura": numero, "orden_compra": orden.name, "total": round(factura.amount_total, 2),
                    "tabla": {"columnas": ["Producto", "Cantidad", "Precio orden"], "filas": filas}})
