@@ -39,6 +39,7 @@ class Venta(models.Model):
     migal_dinero_indicacion = fields.Char(compute='_compute_migal_recorrido')
     migal_documento_indicacion = fields.Char(compute='_compute_migal_recorrido')
     migal_tiene_entregas = fields.Boolean(compute='_compute_migal_recorrido')
+    migal_entrega_abierta = fields.Boolean(compute='_compute_migal_recorrido')
 
     @api.depends('state', 'migal_cobrado', 'migal_saldo_cobro', 'migal_fecha_vencimiento',
                  'migal_comprobante_externo', 'migal_codigo_comprobante', 'migal_solicitudes_revision_ids.state',
@@ -52,6 +53,7 @@ class Venta(models.Model):
             detalle = ['%g %s de %s' % (l.product_uom_qty - l.qty_delivered, l.product_uom_id.name, l.product_id.name) for l in pendientes[:3]]
             order.migal_entrega_pendiente = ('Falta entregar: ' + '; '.join(detalle) + (' y otros productos.' if len(pendientes) > 3 else '.')) if detalle else 'Sin cantidades pendientes de entrega.'
             order.migal_tiene_entregas = bool(order.picking_ids)
+            order.migal_entrega_abierta = bool(order.picking_ids.filtered(lambda p: p.state not in ('done','cancel')))
             order.migal_dinero_indicacion = ('Falta cobrar %s.' % format_amount(order.env, order.migal_saldo_cobro, order.currency_id)
                 if order.migal_saldo_cobro else 'Total de la orden cobrado.')
             order.migal_documento_indicacion = ('Comprobante de Key Fácil registrado: %s.' % order.migal_codigo_comprobante

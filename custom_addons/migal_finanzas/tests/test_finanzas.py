@@ -306,3 +306,47 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         self.assertIn('Total de la operación', texto)
         self.assertEqual(self.env['account.move'].search_count([]), count)
         self.assertFalse(self.orden.invoice_ids)
+
+    def test_formularios_sin_bloques_de_ayuda_ni_productos_habituales(self):
+        from lxml import etree
+        for model in ('sale.order', 'purchase.order', 'stock.picking'):
+            arch = etree.fromstring(self.env[model].get_view(view_type='form')['arch'])
+            for method in ('action_migal_que_falta', 'action_migal_preparar_contacto',
+                           'action_migal_explicar_saldo', 'action_migal_productos_habituales',
+                           'action_migal_ayuda_compra', 'action_migal_ayuda_movimiento',
+                           'action_migal_guardar_borrador'):
+                self.assertFalse(arch.xpath("//button[@name='%s']" % method), (model, method))
+            self.assertFalse(arch.xpath("//strong[normalize-space()='Siguiente paso']"))
+
+    def test_acciones_visibles_solo_en_la_etapa_correspondiente(self):
+        from lxml import etree
+        from odoo.tools.safe_eval import safe_eval
+        arch = self.env.ref('sale.view_order_form')._get_combined_arch()
+        data = {'id': False, 'state': 'draft', 'migal_cotizacion_lista': False,
+                'migal_solicitud_activa': False, 'context': {}, 'migal_solicitud_id': False}
+        def hidden(name):
+            node = arch.xpath("//button[@name='%s']" % name)[0]
+            return safe_eval(node.get('invisible'), data)
+        for name in ('action_migal_crear_solicitud','action_migal_whatsapp','action_migal_imprimir',
+                     'action_migal_abrir_solicitud','action_migal_ir_orden'):
+            self.assertTrue(hidden(name),name)
+        data.update(id=1,migal_cotizacion_lista=True)
+        self.assertFalse(hidden('action_migal_crear_solicitud'))
+        self.assertFalse(hidden('action_migal_whatsapp'))
+        data['migal_solicitud_activa']=True
+        self.assertTrue(hidden('action_migal_crear_solicitud'))
+        self.assertTrue(hidden('action_migal_whatsapp'))
+        data.update(state='sale',migal_solicitud_id=1)
+        self.assertTrue(hidden('action_migal_crear_solicitud'))
+        self.assertFalse(hidden('action_migal_abrir_solicitud'))
+        summary=arch.xpath("//section[@name='migal_venta_seguimiento']")[0]
+        self.assertFalse(safe_eval(summary.get('invisible'),data))
+        data['state']='draft'
+        self.assertTrue(safe_eval(summary.get('invisible'),data))
+
+    def test_cotizacion_lista_no_considera_notas_o_cantidades_cero(self):
+        self.assertTrue(self.orden.migal_cotizacion_lista)
+        self.orden.action_cancel()
+        self.orden.action_draft()
+        self.orden.order_line.product_uom_qty=0
+        self.assertFalse(self.orden.migal_cotizacion_lista)

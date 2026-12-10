@@ -1,35 +1,24 @@
 <odoo>
     <record id="venta_formulario_diario" model="ir.ui.view">
         <field name="name">migal.ui.venta.diaria</field><field name="model">sale.order</field>
-        <field name="inherit_id" ref="sale.view_order_form"/><field name="priority">280</field>
+        <field name="inherit_id" ref="sale.view_order_form" /><field name="priority">280</field>
         <field name="arch" type="xml">
-            <xpath expr="//header" position="inside"><button name="action_migal_guardar_borrador" type="object" string="Guardar y continuar después" class="btn-secondary" invisible="state not in ('draft','sent')"/></xpath>
-            <xpath expr="//group[@name='partner_details']" position="inside"><xpath expr="//group[@name='order_details']/field[@name='validity_date']" position="move"/></xpath>
+            <xpath expr="//group[@name='partner_details']" position="inside"><xpath expr="//group[@name='order_details']/field[@name='validity_date']" position="move" /></xpath>
             <xpath expr="//group[@name='sale_header']" position="after">
-                <details name="migal_condiciones_venta" class="o_migal_task p-3 my-3"><summary>Condiciones y fechas de la operación</summary>
-                    <p class="text-muted mt-2">Consulta o modifica los términos cuando corresponda. Las fechas y precios acordados se conservan.</p>
-                </details>
+                <details name="migal_condiciones_venta" class="my-2"><summary>Condiciones y fechas de la operación</summary>
+                    </details>
             </xpath>
             <xpath expr="//details[@name='migal_condiciones_venta']" position="inside">
-                <xpath expr="//group[@name='order_details']" position="move"/>
+                <xpath expr="//group[@name='order_details']" position="move" />
             </xpath>
             <xpath expr="//field[@name='partner_id']" position="attributes"><attribute name="placeholder">Buscar cliente por nombre, documento o teléfono…</attribute></xpath>
-            <xpath expr="//field[@name='order_line']" position="before"><div class="d-flex gap-2 my-2" invisible="state not in ('draft','sent')">
-                <button name="action_migal_productos_habituales" type="object" string="Productos habituales" icon="fa-history" class="btn btn-outline-primary"/>
-                <span class="text-muted align-self-center">Puedes recuperar productos de tus últimas ventas o buscarlos en Catálogo.</span>
-            </div></xpath>
-        </field>
+            </field>
     </record>
     <record id="compra_formulario_diario" model="ir.ui.view">
         <field name="name">migal.ui.compra.diaria</field><field name="model">purchase.order</field>
-        <field name="inherit_id" ref="purchase.purchase_order_form"/><field name="priority">280</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form" /><field name="priority">280</field>
         <field name="arch" type="xml">
-            <xpath expr="//header" position="inside"><button name="action_migal_guardar_borrador" type="object" string="Guardar y continuar después" class="btn-secondary" invisible="state not in ('draft','sent')"/></xpath>
             <xpath expr="//field[@name='partner_id']" position="attributes"><attribute name="placeholder">Buscar proveedor por nombre, documento o teléfono…</attribute></xpath>
-            <xpath expr="//field[@name='order_line']" position="before"><div class="d-flex gap-2 my-2" invisible="state not in ('draft','sent')">
-                <button name="action_migal_productos_habituales" type="object" string="Productos habituales" icon="fa-history" class="btn btn-outline-primary"/>
-                <span class="text-muted align-self-center">Continúa esta compra sin volver a escribir los productos habituales.</span>
-            </div></xpath>
-        </field>
+            </field>
     </record>
 </odoo>

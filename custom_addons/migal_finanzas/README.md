@@ -32,3 +32,6 @@ Ventas y compras muestran el siguiente paso. Las entregas y recepciones se abren
 ## Cobros y pagos sencillos
 
 El formulario identifica la operación, muestra saldo actual, importe recibido/pagado y saldo que quedaría. El medio habitual del usuario se propone visible y se conserva solo tras guardar un movimiento válido; se descarta como propuesta si pertenece a otra compañía. La referencia requerida y las validaciones originales se mantienen. Guardar regresa al pedido, y el reintento no duplica el pago.
+
+### Acciones por estado
+Se retiraron los paneles de ayuda permanente de ventas, compras y movimientos. La cotización muestra su total nativo sin resumen duplicado. Las acciones de solicitud, WhatsApp e impresión requieren cliente y productos; las solicitudes existentes conservan su acceso y las validaciones del servidor. Cobro, recepción y entrega siguen disponibles en su etapa, con permisos originales.
