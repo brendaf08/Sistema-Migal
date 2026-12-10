@@ -40,3 +40,5 @@ Validación del 7 de diciembre: integración de 480 pruebas sin fallos; después
 
 ### Simplificación del 10 de diciembre
 Se retiraron de Ventas y Compras los bloques de productos habituales y el botón adicional de guardar. Se mantiene el guardado nativo. Las condiciones se despliegan sin tarjeta ni instrucciones permanentes. La búsqueda por teléfono y el catálogo nativo se conservan.
+
+El agente muestra sus áreas en una lista vertical, con el chat de 460 px adaptable al ancho disponible. Los nombres y descripciones se ajustan sin desplazamiento horizontal del panel. Los accesos de escaneo y WhatsApp se conservan en el agente.

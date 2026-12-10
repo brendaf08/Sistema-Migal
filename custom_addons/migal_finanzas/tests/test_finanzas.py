@@ -327,12 +327,13 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         def hidden(name):
             node = arch.xpath("//button[@name='%s']" % name)[0]
             return safe_eval(node.get('invisible'), data)
-        for name in ('action_migal_crear_solicitud','action_migal_whatsapp','action_migal_imprimir',
+        for name in ('action_migal_crear_solicitud','action_migal_whatsapp','action_migal_escanear_lista','action_migal_imprimir',
                      'action_migal_abrir_solicitud','action_migal_ir_orden'):
             self.assertTrue(hidden(name),name)
         data.update(id=1,migal_cotizacion_lista=True)
         self.assertFalse(hidden('action_migal_crear_solicitud'))
-        self.assertFalse(hidden('action_migal_whatsapp'))
+        self.assertTrue(hidden('action_migal_whatsapp'))
+        self.assertTrue(hidden('action_migal_escanear_lista'))
         data['migal_solicitud_activa']=True
         self.assertTrue(hidden('action_migal_crear_solicitud'))
         self.assertTrue(hidden('action_migal_whatsapp'))

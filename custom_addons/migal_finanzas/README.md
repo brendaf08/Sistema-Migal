@@ -35,3 +35,5 @@ El formulario identifica la operación, muestra saldo actual, importe recibido/p
 
 ### Acciones por estado
 Se retiraron los paneles de ayuda permanente de ventas, compras y movimientos. La cotización muestra su total nativo sin resumen duplicado. Las acciones de solicitud, WhatsApp e impresión requieren cliente y productos; las solicitudes existentes conservan su acceso y las validaciones del servidor. Cobro, recepción y entrega siguen disponibles en su etapa, con permisos originales.
+
+Los botones Escanear lista y Abrir en WhatsApp se ocultan en el formulario de ventas: sus funciones siguen disponibles desde el agente, con los permisos y controles existentes.
