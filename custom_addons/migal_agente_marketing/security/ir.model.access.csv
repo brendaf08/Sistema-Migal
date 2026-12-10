@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+politica_ven,Políticas consultables,model_migal_marketing_beneficio,sales_team.group_sale_salesman,1,0,0,0
+politica_ger,Políticas Gerencia,model_migal_marketing_beneficio,sales_team.group_sale_manager,1,1,1,0
+propuesta_ven,Propuestas comerciales,model_migal_marketing_propuesta,sales_team.group_sale_salesman,1,1,1,0

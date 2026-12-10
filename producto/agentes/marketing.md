@@ -1,51 +1,69 @@
 # Agente de marketing
 
-- **Responsable:** Brenda Mirano · **Revisa el PR:** Alejandro · **Aprobación final:** Luis
-- **Módulo:** `custom_addons/migal_agente_marketing` · **Modelo:** `migal.agente.marketing` · **Rama:** `feat/agente-marketing`
-- **Roles que atiende:** GER (Gerencia), VEN (Ventas)
-- **Herramienta de código sugerida:** Codex
-- **Estado:** TO-BE en construcción. Lo marcado «ya funciona» está implementado y probado en la base.
+- **Responsable:** Brenda Mirano · **Revisión:** Alejandro · **Aprobación final:** Luis
+- **Módulo:** `custom_addons/migal_agente_marketing` · **Modelo:** `migal.agente.marketing`
+- **Roles:** VEN y GER. Fuentes accesibles del usuario y compañía activa; sin privilegios elevados para leer datos comerciales.
 
-Lee primero [AGENTS.md](../../AGENTS.md) y la [guía del equipo](README.md). Los contratos completos están en [INT-02](../../arquitectura/integraciones/INT-02-contratos-agentes.md).
+## Enfoque para la ferretería
 
-## 1. Ya funciona (punto de partida)
+Priorizar relaciones con maestros de obra y recuperar oportunidades con fundamento. No se instala una aplicación adicional de campañas ni se añaden paneles permanentes a Ventas. El agente prepara análisis y contactos individuales; cada contacto, aprobación y entrega se registra por acción humana.
 
-| Herramienta | Qué hace | Roles |
-|---|---|---|
-| `clientes_inactivos` | Clientes sin compras en N días con bandera de exclusión por morosidad (consulta a cobranzas). | GER, VEN |
-| `productos_para_promocion` | Productos de baja rotación (consulta a suministro; hoy simulada). | GER, VEN |
+| Herramienta | Para qué sirve |
+|---|---|
+| `aporte_maestros` | Clientes únicos, nuevos en el periodo, operaciones e importe comercial atribuido explícitamente al maestro. |
+| `seguimiento_maestros` | Maestros asociados a casos sin cierre y próxima actividad registrada. |
+| `preparar_seguimiento_maestro` | Mensaje individual sobre sus obras y coordinaciones, sin revelar compras o deudas de otros clientes. |
+| `proponer_beneficio_maestro` | Evalúa criterios de una política vigente de Gerencia y prepara una propuesta elegible. |
+| `analizar_no_cierre` | Agrupa motivos reales de Ventas y distingue vencimiento, rechazo y motivos desconocidos. |
+| `clientes_inactivos` | Última compra identificada accesible; consulta solo la bandera de exclusión a Cobranzas. Un fallo no se interpreta como autorización. |
+| `productos_para_promocion` | Consulta real de baja rotación a Suministro. |
+| `preparar_promocion_dirigida` | Contacto individual sobre un producto de baja rotación con afinidad de categoría demostrable; requiere Gerencia y no ofrece descuento automático. |
 
-## 2. Por construir (en este orden)
+## Cómo empezar
 
-1. Segmentar clientes por monto, frecuencia y última compra (RFM simple) con `sale.order` confirmadas.
-2. Analizar oportunidades por fuente (`utm.source`) y motivos de pérdida (consume `consultar_cotizaciones_perdidas`).
-3. Redactar borrador de campaña (texto y lista) y dejarlo PARA APROBACIÓN de GER. Nunca enviar (RN-022).
-4. Emitir EV-057 solo cuando GER apruebe la campaña.
+1. Clasificar maestros con el marcador existente **Maestro de obra**.
+2. Atribuir cada operación con **Maestro / referido por** en la cotización. POS permite registrar la referencia en la ficha administrativa de un ticket con cliente identificado; no se añadió un selector al terminal de caja.
+3. Abrir el agente en la ficha del maestro: consultar su aporte o preparar contacto. Los análisis generales también se consultan por chat.
+4. Para beneficios, Gerencia abre **Definir beneficios para maestros** desde el agente. Define el beneficio concreto, vigencia, periodo de evaluación y mínimo de clientes y/o importe. Cero en un mínimo significa que ese criterio no exige un mínimo; al menos uno debe ser positivo. Se deben cumplir ambos mínimos definidos.
+5. Activar la política revisada. El agente no crea políticas ni inventa porcentajes, comisiones o regalos.
+6. Preparar propuesta → revisar mensaje → solicitar revisión → Gerencia aprueba → contacto/actividad → Gerencia registra la entrega con constancia. Aprobar no equivale a entregar ni cambia precios, pagos o existencias.
 
-Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga, descuenta ni envía en masa (ver [seguridad de agentes](../../arquitectura/seguridad/seguridad-agentes.md)).
+Una política activada conserva sus condiciones: se retira y crea otra para cambiarlas. **Días mínimos para repetir = 0** significa una entrega por maestro bajo esa política. Las entregas anteriores se comprueban antes de aprobar y antes de registrar otra entrega.
 
-## 3. Contratos con otros agentes
+## Definiciones y límites de los datos
 
-| Tipo | Contrato | Con | Estado |
-|---|---|---|---|
-| Consume (consulta) | `consultar_baja_rotacion` | suministro | Llamar con `self._consultar(...)` |
-| Consume (consulta) | `consultar_situacion_credito` | cobranzas | Solo recibe: cliente, excluir |
-| Consume (consulta) | `consultar_cotizaciones_perdidas` | ventas | Llamar con `self._consultar(...)` |
-| Emite (evento) | `EV-057` Campaña comercial aprobada | ventas | Por implementar |
+- Cliente único: contacto comercial con importe neto atribuido positivo en el periodo.
+- Nuevo en el periodo: su primera compra positiva accesible en la compañía cae dentro del periodo. No significa necesariamente «captado por este maestro».
+- Importe comercial: órdenes confirmadas más POS neto identificado, descontando devoluciones POS y evitando contar dos veces una orden cobrada desde POS. Se convierte a moneda de la compañía con la fecha de la operación.
+- No equivale a cobrado, utilidad o balance contable. Las devoluciones fuera de POS requieren revisar la operación de origen.
+- El maestro de una devolución POS se toma del origen, para evitar perder su atribución.
+- Las ventas anónimas, contactos relacionados sin referencia y revisiones sustituidas no se atribuyen arbitrariamente.
+- Si el usuario no puede leer POS, el análisis se identifica como parcial. No se aprueban beneficios con una comprobación incompleta. Se requiere Gerencia con acceso a todas las fuentes pertinentes.
+- Las promociones usan stock físico de baja rotación; no prometen disponibilidad libre ni fechas de entrega. La propuesta no cambia tarifas ni descuentos.
 
-## 4. Datos de prueba
+## Odoo + IA y contratos
 
-Los mismos clientes y oportunidades «[PRUEBA]» de ventas, con fuentes UTM y motivos de pérdida. Se cargan con `infra/odoo/cargar_datos_demo.ps1` (script `herramientas/datos_prueba_agentes.py`). Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
+Las herramientas se registran automáticamente para el modelo ya configurado en el orquestador. La IA interpreta instrucciones y explica los resultados; los criterios y cifras se calculan con datos de Odoo. Los textos iniciales son editables y funcionan también sin IA. Las pruebas desactivan llamadas al proveedor.
 
-## 5. Frases de prueba en el chat
+Consume mediante `_consultar`: `consultar_cotizaciones_perdidas` (Ventas), `consultar_baja_rotacion` (Suministro) y `consultar_situacion_credito` (Cobranzas: solo cliente/bandera de exclusión). No se agregaron contratos ni se modificó otro agente.
 
+EV-057 se emite únicamente después de que Gerencia aprueba manualmente una propuesta de beneficio o promoción; nunca al generarse el borrador. No hay envíos automáticos o masivos.
+
+Frases sin IA:
+
+- «aporte de maestros»
+- «aporte del maestro Emilio»
+- «seguimiento de maestros»
+- «prepara seguimiento al maestro Emilio»
+- «beneficio para maestro Emilio»
+- «analiza motivos de no cierre»
 - «clientes inactivos»
-- «¿qué productos promocionar?»
+- «promoción dirigida a Brenda con producto CODIGO-EXACTO»
 
-## 6. Terminado significa
+## Validación
 
-- Cada herramienta nueva declarada en `_herramientas()` con descripción, `input_schema` cerrado, roles y reglas RN.
-- Pruebas en `tests/test_marketing.py` que pasan: herramienta, permiso por rol y frase de chat.
-- Las consultas que ofreces devuelven las mismas claves que `ejemplo_salida` del catálogo.
-- Toda la batería pasa (`-u migal_agente_marketing --test-tags /migal_agente,/migal_agente_marketing`).
-- PR a `main` con las cuatro secciones de CONTRIBUTING, revisado por Alejandro y aprobado por Luis.
+`tests/test_marketing.py` y `tests/test_comercial.py` cubren registro, consultas reales, permisos, aporte explícito, devolución POS, seguimiento, política obligatoria, aprobación/entrega humana, repetición de beneficios, promociones y reconocimiento de chat. Ejecutar junto con el núcleo en una base aislada, sin IA.
+
+No se cargan beneficios inventados ni se atribuyen retroactivamente las ventas antiguas. La calidad del seguimiento depende del registro de maestro, motivo y resultado del contacto. La publicación y revisión del PR quedan para el flujo del equipo.
+
+Validación local del 10/12/2026: núcleo + ambos módulos, **157 pruebas, 0 fallos y 0 errores**, en `migal_usabilidad_20261207`, con el proveedor de IA desactivado durante las pruebas.
