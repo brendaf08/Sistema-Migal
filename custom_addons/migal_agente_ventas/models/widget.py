@@ -1,0 +1,76 @@
+from markupsafe import Markup, escape
+from odoo import api, models
+from odoo.exceptions import AccessError, UserError
+from .comercial import abrir, autorizar
+
+
+class AccionesVentas(models.AbstractModel):
+    _inherit = 'migal.agente.ventas'
+
+    def _acciones_widget(self, record):
+        if not self.env.user.has_group('sales_team.group_sale_salesman'):
+            return []
+        if record._name == 'sale.order':
+            if record.current_revision_id:
+                return []
+            if record.state in ('draft', 'sent', 'cancel'):
+                acciones = [{'id': 'contexto', 'label': 'Maestro y motivo de seguimiento', 'icon': 'fa-address-book-o',
+                    'descripcion': 'Registrar la referencia de esta operación o el motivo del no cierre', 'abrir': True}]
+                if record.state in ('draft', 'sent') and record.order_line.product_id:
+                    acciones.append({'id': 'revisar_cotizacion_comercial', 'label': 'Revisar esta cotización', 'icon': 'fa-check-square-o',
+                                     'descripcion': 'Vigencia, líneas y consultas a Suministro y Cobranzas'})
+                if not record.migal_seguimiento_cerrado and record.partner_id:
+                    acciones.append({'id': 'preparar_recuperacion_cotizacion', 'label': 'Preparar seguimiento individual', 'icon': 'fa-comment-o',
+                                     'descripcion': 'Borrador para revisar; no envía mensajes'})
+                return acciones
+        if record._name == 'res.partner':
+            return [{'id': 'consultar_contexto_comercial', 'label': 'Contexto comercial', 'icon': 'fa-folder-open-o',
+                     'descripcion': 'Operaciones, maestros relacionados y próximas actividades'}]
+        return []
+
+    def _argumentos_widget(self, accion, record, params):
+        if record._name == 'sale.order' and accion in ('revisar_cotizacion_comercial', 'preparar_recuperacion_cotizacion'):
+            return {'cotizacion': record.name}
+        if record._name == 'res.partner' and accion == 'consultar_contexto_comercial':
+            return {'persona': str(record.id)}
+        return super()._argumentos_widget(accion, record, params)
+
+    def _widget_desde_resultado(self, res):
+        widget = super()._widget_desde_resultado(res)
+        table = (res.get('datos') or {}).get('tabla') or {}
+        for fila in table.get('filas', [])[:5]:
+            widget['pasos'].insert(-1, {'titulo': str(fila[0]), 'detalle': ' · '.join(map(str, fila[1:])), 'tipo': 'info'})
+        if res.get('ok') and res.get('res_model') in ('migal.venta.seguimiento', 'migal.venta.cambios'):
+            widget['documento'] = {'accion': 'ventas.abrir_propuesta', 'label': 'Revisar propuesta', 'icon': 'fa-external-link',
+                                    'params': {'modelo': res['res_model'], 'id': res['res_id']}}
+        return widget
+
+
+class PuenteVentas(models.AbstractModel):
+    _inherit = 'migal.agente'
+
+    def _widget_abrir(self, accion, record, params=None):
+        if accion == 'ventas.contexto' and record._name == 'sale.order':
+            return record.action_migal_contexto_comercial()
+        if accion == 'ventas.abrir_propuesta':
+            autorizar(self.env)
+            params = params or {}
+            if params.get('modelo') not in ('migal.venta.seguimiento', 'migal.venta.cambios') or not isinstance(params.get('id'), int):
+                raise UserError('Propuesta no válida.')
+            propuesta = self.env[params['modelo']].browse(params['id']).exists()
+            propuesta.check_access('read')
+            if not propuesta or propuesta.company_id != self.env.company:
+                raise AccessError('No hay una propuesta accesible en esta compañía.')
+            if record._name == 'sale.order' and propuesta.order_id != record:
+                raise AccessError('La propuesta no corresponde a esta cotización.')
+            if record._name == 'res.partner' and record not in (propuesta.order_id.partner_id | propuesta.order_id.migal_maestro_id):
+                raise AccessError('La propuesta no corresponde a este contacto.')
+            return abrir(propuesta, 'Revisar propuesta comercial')
+        return super()._widget_abrir(accion, record, params=params)
+
+    def render_resultado(self, res, **kwargs):
+        html = super().render_resultado(res, **kwargs)
+        if res.get('ok') and res.get('res_model') in ('migal.venta.seguimiento', 'migal.venta.cambios', 'migal.marketing.propuesta') and isinstance(res.get('res_id'), int):
+            html += Markup('<p><a href="/odoo/%s/%s">Revisar propuesta en Odoo</a></p>') % (
+                escape(res['res_model']), res['res_id'])
+        return html

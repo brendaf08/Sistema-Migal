@@ -1,0 +1,27 @@
+<odoo>
+    <record id="venta_datos_comerciales" model="ir.ui.view">
+        <field name="name">migal.ventas.contexto.discreto</field><field name="model">sale.order</field><field name="inherit_id" ref="sale.view_order_form"/><field name="priority">310</field>
+        <field name="arch" type="xml"><xpath expr="//page[@name='other_information']" position="inside">
+            <group string="Seguimiento comercial" groups="sales_team.group_sale_salesman">
+                <field name="migal_maestro_id" options="{'no_create':True}" readonly="state not in ('draft','sent')"/>
+                <field name="migal_motivo_no_cierre" readonly="1" invisible="not migal_motivo_no_cierre"/>
+                <field name="migal_ultimo_contacto" invisible="not migal_ultimo_contacto"/>
+            </group>
+        </xpath></field>
+    </record>
+    <record id="pos_referencia_maestro" model="ir.ui.view">
+        <field name="name">migal.pos.maestro.referencia</field><field name="model">pos.order</field><field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/><field name="priority">310</field>
+        <field name="arch" type="xml"><xpath expr="//field[@name='partner_id']" position="after"><field name="migal_maestro_id" options="{'no_create':True}" invisible="not partner_id"/></xpath></field>
+    </record>
+    <record id="contexto_comercial_form" model="ir.ui.view"><field name="name">migal.ventas.contexto.form</field><field name="model">migal.venta.contexto.wizard</field><field name="arch" type="xml">
+        <form string="Maestro y seguimiento"><group><field name="order_id" string="Cotización"/><field name="maestro_id" options="{'no_create':True}"/><field name="motivo"/><field name="producto_ids" widget="many2many_tags" invisible="motivo != 'stock'" required="motivo == 'stock'"/><field name="detalle"/><field name="cerrar"/></group>
+        <footer><button name="action_guardar" type="object" string="Guardar contexto" class="btn-primary"/><button special="cancel" string="Volver"/></footer></form>
+    </field></record>
+    <record id="seguimiento_form" model="ir.ui.view"><field name="name">migal.ventas.seguimiento.form</field><field name="model">migal.venta.seguimiento</field><field name="arch" type="xml">
+        <form string="Seguimiento individual" create="0" delete="0"><header><button name="action_agendar" type="object" string="Programar actividad" class="btn-primary" invisible="state != 'draft'"/><button name="action_contactado" type="object" string="Registrar contacto realizado" invisible="state not in ('draft','agendado')"/><button name="action_descartar" type="object" string="Descartar propuesta" invisible="state in ('contactado','descartado')"/><field name="state" widget="statusbar"/></header>
+        <sheet><group><field name="name" string="Propuesta" readonly="1"/><field name="order_id" string="Cotización" readonly="1"/><field name="destinatario_id" readonly="state != 'draft'"/><field name="fecha_actividad" invisible="state != 'draft'"/></group><field name="fundamento" readonly="1"/><field name="mensaje" readonly="state != 'draft'"/><field name="resultado_contacto" placeholder="Qué se coordinó, si la obra terminó o si no corresponde insistir" readonly="state in ('contactado','descartado')"/><field name="fecha_contacto" invisible="not fecha_contacto"/></sheet><chatter/></form>
+    </field></record>
+    <record id="cambios_form" model="ir.ui.view"><field name="name">migal.ventas.cambios.form</field><field name="model">migal.venta.cambios</field><field name="arch" type="xml">
+        <form string="Revisar cambios propuestos" create="0" edit="0" delete="0"><header><button name="action_aplicar" type="object" string="Aplicar cambios revisados" class="btn-primary" invisible="state != 'draft'"/><field name="state" widget="statusbar"/></header><sheet><group><field name="name"/><field name="order_id" string="Cotización"/><field name="currency_id" invisible="1"/><field name="importe_anterior"/><field name="importe_propuesto"/></group><field name="linea_ids"><list create="0" delete="0"><field name="accion"/><field name="antes"/><field name="despues"/></list></field></sheet></form>
+    </field></record>
+</odoo>
