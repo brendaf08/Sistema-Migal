@@ -42,3 +42,16 @@ Validación del 7 de diciembre: integración de 480 pruebas sin fallos; después
 Se retiraron de Ventas y Compras los bloques de productos habituales y el botón adicional de guardar. Se mantiene el guardado nativo. Las condiciones se despliegan sin tarjeta ni instrucciones permanentes. La búsqueda por teléfono y el catálogo nativo se conservan.
 
 El agente muestra sus áreas en una lista vertical, con el chat de 460 px adaptable al ancho disponible. Los nombres y descripciones se ajustan sin desplazamiento horizontal del panel. Los accesos de escaneo y WhatsApp se conservan en el agente.
+
+### Acciones por etapa en las demás aplicaciones
+
+| Área | Criterio aplicado |
+| --- | --- |
+| Contactos | Estado de cuenta, su PDF y su envío se consultan desde el agente; se ocultan los accesos repetidos del cliente. Se conservan PDF y WhatsApp general del proveedor, sin equivalente en el agente. |
+| Compras | Confirmar, aprobar, enviar e imprimir requieren proveedor y algún producto con cantidad positiva. Recibir aparece con recepciones abiertas; al cerrarlas queda el acceso al historial, sin duplicar ambos botones. |
+| Inventario | Una impresión MIGAL al estar listo o finalizado. Devolver solo después de validar. Comprobar disponibilidad se conserva: reserva stock y es diferente de una consulta del agente. |
+| Finanzas | El recibo se imprime para pagos en proceso o pagados. Registrar y aplicar pagos se conserva con sus permisos y etapas. |
+| CRM | Crear cotización solo en una oportunidad activa; consultar cotizaciones cuando existen. Se conservan convertir, ganar, perder y restaurar según las condiciones nativas. |
+| Punto de venta, Solicitudes y Reportes | Sin duplicados equivalentes en el agente: se conservan las acciones de operación, autorización, historial e impresión. |
+
+Los ajustes heredan las vistas en módulos propios. No modifican el núcleo de Odoo, las herramientas de los agentes ni los permisos. Ocultar un acceso no reemplaza las validaciones del servidor.

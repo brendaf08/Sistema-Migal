@@ -37,4 +37,13 @@
             </div>
         </xpath></field>
     </record>
+    <record id="contacto_cuenta_sin_duplicados" model="ir.ui.view">
+        <field name="name">migal.finanzas.contacto.cuenta.sin.duplicados</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="partner_saldo"/>
+        <field name="priority">310</field>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='migal_cuenta_comercial']/button[@name='action_migal_estado_cuenta']" position="attributes"><attribute name="invisible">True</attribute></xpath>
+        </field>
+    </record>
 </odoo>

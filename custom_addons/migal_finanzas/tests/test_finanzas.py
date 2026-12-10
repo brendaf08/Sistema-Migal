@@ -284,6 +284,10 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         self.assertEqual(action['target'], 'new')
         self.assertIn('Falta recibir', compra.migal_compra_paso)
         self.assertNotEqual(compra.picking_ids.state, 'done')
+        self.assertTrue(compra.migal_recepcion_abierta)
+        compra.picking_ids.action_cancel()
+        self.assertFalse(compra.migal_recepcion_abierta)
+        self.assertTrue(compra.picking_ids)  # El historial no se elimina.
 
     def test_cobro_muestra_adelanto_y_vuelve_sin_duplicar(self):
         w = self.env['migal.venta.cobro.wizard'].with_user(self.fco).create({
@@ -351,3 +355,15 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         self.orden.action_draft()
         self.orden.order_line.product_uom_qty=0
         self.assertFalse(self.orden.migal_cotizacion_lista)
+
+    def test_acciones_operativas_se_conservan_con_su_etapa(self):
+        from odoo.tools.safe_eval import safe_eval
+        partner = self.env.ref('base.view_partner_form')._get_combined_arch()
+        for button in partner.xpath("//button[@name='action_migal_estado_cuenta']"):
+            self.assertTrue(safe_eval(button.get('invisible', 'False'), {}))
+        compra = self.env.ref('purchase.purchase_order_form')._get_combined_arch()
+        pago = compra.xpath("//header/button[@name='action_migal_pagar']")[0]
+        for state, saldo, hidden in [('draft', 100, True), ('purchase', 100, False),
+                                      ('purchase', 0, True), ('cancel', 100, True)]:
+            self.assertEqual(safe_eval(pago.get('invisible'), {'state': state, 'migal_saldo': saldo}), hidden)
+        self.assertEqual(pago.get('groups'), 'account.group_account_invoice')

@@ -1,0 +1,69 @@
+<odoo>
+    <!-- Las consultas que ya ofrece el agente no se repiten en las fichas. -->
+    <record id="contacto_acciones_esenciales" model="ir.ui.view">
+        <field name="name">migal.ui.contacto.acciones.esenciales</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="priority">300</field>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_migal_estado_cuenta']" position="attributes"><attribute name="invisible">True</attribute></xpath>
+            <xpath expr="//button[@name='action_migal_estado_vista']" position="attributes"><attribute name="invisible">True</attribute></xpath>
+            <xpath expr="//page[@name='customer_statement_page']//button[@name='action_migal_contacto_whatsapp']" position="attributes"><attribute name="invisible">True</attribute></xpath>
+        </field>
+    </record>
+    <record id="compra_acciones_por_etapa" model="ir.ui.view">
+        <field name="name">migal.ui.compra.acciones.etapa</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="priority">300</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="migal_compra_lista" invisible="1"/>
+                <field name="migal_recepcion_abierta" invisible="1"/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_confirm'][1]" position="attributes"><attribute name="invisible" add="not migal_compra_lista" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='button_confirm'][2]" position="attributes"><attribute name="invisible" add="not migal_compra_lista" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='button_approve']" position="attributes"><attribute name="invisible" add="not migal_compra_lista" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='action_rfq_send'][1]" position="attributes"><attribute name="invisible" add="not migal_compra_lista" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='action_rfq_send'][2]" position="attributes"><attribute name="invisible" add="not migal_compra_lista" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='action_rfq_send'][3]" position="attributes"><attribute name="invisible" add="not migal_compra_lista" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='print_quotation']" position="attributes"><attribute name="invisible" add="not id or not migal_compra_lista or state == 'cancel'" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='%(purchase.action_report_purchase_order)d']" position="attributes"><attribute name="invisible" add="not id or not migal_compra_lista" separator=" or "/></xpath>
+            <xpath expr="//header/button[@name='action_view_picking']" position="attributes"><attribute name="invisible" add="not migal_recepcion_abierta" separator=" or "/></xpath>
+            <!-- Recibir durante la operación; acceso al historial cuando ya no hay pendientes. -->
+            <xpath expr="//div[@name='button_box']/button[@name='action_view_picking']" position="attributes"><attribute name="invisible" add="state == 'purchase' and not is_shipped and migal_recepcion_abierta" separator=" or "/></xpath>
+        </field>
+    </record>
+    <record id="almacen_acciones_por_etapa" model="ir.ui.view">
+        <field name="name">migal.ui.almacen.acciones.etapa</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="priority">300</field>
+        <field name="arch" type="xml">
+            <!-- Una sola impresión, con los formatos MIGAL. Reservar stock sigue siendo una acción operativa. -->
+            <xpath expr="//header/button[@name='do_print_picking']" position="attributes"><attribute name="invisible">True</attribute></xpath>
+            <xpath expr="//header/button[@name='%(stock.action_report_delivery)d']" position="attributes"><attribute name="invisible">True</attribute></xpath>
+            <xpath expr="//header/button[@name='action_migal_vista_previa']" position="attributes"><attribute name="invisible">not id or state not in ('assigned','done')</attribute></xpath>
+            <xpath expr="//header/button[@name='%(stock.act_stock_return_picking)d']" position="attributes"><attribute name="invisible">not id or state != 'done'</attribute></xpath>
+        </field>
+    </record>
+    <record id="pago_acciones_por_etapa" model="ir.ui.view">
+        <field name="name">migal.ui.pago.acciones.etapa</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="priority">300</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_migal_vista_previa']" position="attributes"><attribute name="invisible">not id or state not in ('in_process','paid')</attribute></xpath>
+        </field>
+    </record>
+    <record id="crm_acciones_por_etapa" model="ir.ui.view">
+        <field name="name">migal.ui.crm.acciones.etapa</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="priority">300</field>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_sale_quotations_new']" position="attributes"><attribute name="invisible" add="not active or won_status == 'lost'" separator=" or "/></xpath>
+            <xpath expr="//button[@name='action_view_sale_quotation']" position="attributes"><attribute name="invisible" add="not quotation_count" separator=" or "/></xpath>
+        </field>
+    </record>
+</odoo>
