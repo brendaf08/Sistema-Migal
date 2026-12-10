@@ -20,7 +20,8 @@ class AgentePagosPrograma(models.AbstractModel):
             revision = self._revisar(factura)
             if all(c["ok"] for c in revision["controles"]):
                 programa |= factura
-            elif not (revision["ordenes"] or revision["sin_aplicar"] or revision.get("difiere_xml")):
+            elif not (revision["ordenes"] or revision["sin_aplicar"]
+                      or revision.get("difiere_xml") or revision.get("difiere_total")):
                 # Sin orden no hay con qué cruzar: Finanzas decide si el gasto corresponde.
                 sin_orden |= factura
             else:

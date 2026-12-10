@@ -1,0 +1,5 @@
+// El encabezado de migal_reportes aplica fondo a todo elemento .o_input. En los campos de importe, Odoo
+// superpone al control un elemento con esa clase, que con fondo opaco oculta el valor escrito.
+.o_field_widget[name="migal_total_comprobante"] span.o_input.position-absolute {
+    background: transparent;
+}
