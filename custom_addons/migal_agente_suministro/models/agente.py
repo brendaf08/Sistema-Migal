@@ -252,7 +252,7 @@ class AgenteSuministro(models.AbstractModel):
         return []
 
     def _argumentos_widget(self, accion, record, params):
-        if accion == "consultar_recepcion":
+        if accion == "consultar_recepcion" and record._name == "purchase.order" and record.state == "purchase":
             return {"orden_compra": record.name}
         return None
 

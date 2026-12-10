@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="0">
+    <!-- Reglas globales: se aplican a todos los usuarios, no solo a FCO/GER.
+         El aislamiento por compañía no depende de que el usuario tenga un rol MIGAL. -->
+    <record id="migal_contabilidad_movimiento_company_rule" model="ir.rule">
+        <field name="name">MIGAL Contabilidad movimiento: compañía</field>
+        <field name="model_id" ref="model_migal_contabilidad_movimiento"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="migal_contabilidad_inconsistencia_emision_company_rule" model="ir.rule">
+        <field name="name">MIGAL Contabilidad emisión EV-058: compañía</field>
+        <field name="model_id" ref="model_migal_contabilidad_inconsistencia_emision"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
