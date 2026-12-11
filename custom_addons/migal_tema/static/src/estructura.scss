@@ -1,0 +1,126 @@
+// Barra superior clara y menú lateral con iconos por área.
+.o_web_client {
+    .o_main_navbar {
+        background: #fff;
+        border-bottom: 1px solid var(--mt-linea) !important;
+        color: var(--mt-tinta);
+
+        .o_menu_sections,
+        .o_menu_sections :is(.o_nav_entry, .dropdown-toggle, button),
+        :is(.o_nav_entry, .o_menu_brand, button, .dropdown-toggle) {
+            color: var(--mt-tinta) !important;
+            background-color: transparent !important;
+        }
+
+        .o_menu_sections :is(.o_nav_entry, .dropdown-toggle, button):hover,
+        .o_menu_sections :is(.o_nav_entry, .dropdown-toggle, button):focus-visible,
+        :is(.o_nav_entry, .o_menu_brand, button):hover,
+        :is(.o_nav_entry, .o_menu_brand, button):focus-visible {
+            background-color: var(--mt-azul-claro) !important;
+            color: var(--mt-azul-oscuro) !important;
+        }
+
+        .badge { color: #fff !important; }
+
+        .o_menu_brand {
+            font-family: var(--mt-titulo);
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+    }
+
+    .o_control_panel {
+        background: #fff;
+        border-bottom: 1px solid var(--mt-linea);
+    }
+
+    .o_migal_sidebar {
+        background: var(--mt-marino);
+        border-inline-end: 0;
+
+        .o_migal_sidebar_title {
+            padding: 12px 10px 12px 20px;
+            border-bottom: 1px solid #ffffff2b;
+        }
+
+        .o_mt_marca {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+
+            strong {
+                font-family: var(--mt-titulo);
+                font-size: 1.6rem;
+            }
+
+            small { color: #b9ccf7; font-size: .8rem; }
+        }
+
+        .o_migal_sidebar_scroll { scrollbar-color: #ffffff3d transparent; }
+
+        .o_migal_sidebar_heading {
+            color: #a9bff0;
+            font-family: inherit;
+            font-size: .8rem;
+            font-weight: 600;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        .o_migal_sidebar_app {
+            gap: 11px;
+            padding: 7px 10px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #e6eeff;
+            transition: background-color .15s ease-out;
+
+            &:hover, &:focus-visible { background: #ffffff1f; color: #fff; }
+
+            &.active, &.active:hover {
+                background: #fff;
+                color: var(--mt-marino);
+                font-weight: 600;
+            }
+        }
+
+        .o_mt_icono {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 30px;
+            height: 28px;
+            border-radius: 6px;
+            background: #ffffff21;
+            color: #fff;
+
+            &[data-area="ventas"] { background: #2d68dc; }
+            &[data-area="compras"] { background: #7a4fc9; }
+            &[data-area="almacen"] { background: #0f7c74; }
+            &[data-area="finanzas"] { background: #a35f00; }
+        }
+
+        .active .o_mt_icono:is([data-area="inicio"], [data-area="otros"]) {
+            background: var(--mt-marino);
+        }
+
+        .o_migal_sidebar_edit {
+            background: transparent;
+            border-top: 1px solid #ffffff2b;
+
+            &:hover { background: #ffffff1f; }
+        }
+    }
+}
+
+@media (max-width: 767px) {
+    .o_web_client { --migal-sidebar-width: 264px; }
+
+    // En pantallas pequeñas el menú se superpone y no reduce el contenido.
+    .o_web_client:has(.o_migal_sidebar) > .o_action_manager { margin-inline-start: 0; }
+
+    .o_web_client .o_migal_sidebar {
+        box-shadow: 0 0 0 100vmax #101a2e73;
+        overflow: hidden;
+    }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="migal_tema.NavBar" t-inherit="web.NavBar" t-inherit-mode="extension">
+        <xpath expr="//header[hasclass('o_migal_sidebar_title')]/strong" position="replace">
+            <span class="o_mt_marca"><strong>MIGAL</strong><small>Ferre &amp; Inversiones</small></span>
+        </xpath>
+        <xpath expr="//button[hasclass('o_migal_sidebar_app')]/i" position="replace">
+            <span class="o_mt_icono" t-att-data-area="this.migalIcono(app).area">
+                <i t-attf-class="fa {{this.migalIcono(app).icono}}" aria-hidden="true"/>
+            </span>
+        </xpath>
+    </t>
+</templates>

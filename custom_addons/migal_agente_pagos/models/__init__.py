@@ -2,8 +2,11 @@ from . import agente
 from . import botones
 from . import cruce
 from . import cruce_xml
+from . import escuchas
 from . import eventos
 from . import factura_electronica
 from . import programa
 from . import puente_botones
+from . import registro
 from . import revision
+from . import total
