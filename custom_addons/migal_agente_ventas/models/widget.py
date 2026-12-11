@@ -24,13 +24,19 @@ class AccionesVentas(models.AbstractModel):
                                      'descripcion': 'Borrador para revisar; no envía mensajes'})
                 return acciones
         if record._name == 'res.partner':
-            return [{'id': 'consultar_contexto_comercial', 'label': 'Contexto comercial', 'icon': 'fa-folder-open-o',
+            acciones = [{'id': 'consultar_contexto_comercial', 'label': 'Contexto comercial', 'icon': 'fa-folder-open-o',
                      'descripcion': 'Operaciones, maestros relacionados y próximas actividades'}]
+            if record.migal_marcador_contacto != 'maestro':
+                acciones.append({'id': 'cotizaciones_por_vencer', 'label': 'Cotizaciones por vencer',
+                    'icon': 'fa-calendar', 'descripcion': 'Vencimientos del cliente y acceso al documento'})
+            return acciones
         return []
 
     def _argumentos_widget(self, accion, record, params):
         if record._name == 'sale.order' and accion in ('revisar_cotizacion_comercial', 'preparar_recuperacion_cotizacion'):
             return {'cotizacion': record.name}
+        if record._name == 'res.partner' and accion == 'cotizaciones_por_vencer':
+            return {'cliente': str(record.id)}
         if record._name == 'res.partner' and accion == 'consultar_contexto_comercial':
             return {'persona': str(record.id)}
         return super()._argumentos_widget(accion, record, params)
@@ -43,6 +49,9 @@ class AccionesVentas(models.AbstractModel):
         if res.get('ok') and res.get('res_model') in ('migal.venta.seguimiento', 'migal.venta.cambios'):
             widget['documento'] = {'accion': 'ventas.abrir_propuesta', 'label': 'Revisar propuesta', 'icon': 'fa-external-link',
                                     'params': {'modelo': res['res_model'], 'id': res['res_id']}}
+        if res.get('ok') and (res.get('datos') or {}).get('tipo') == 'vencimientos_ventas' and (res.get('datos') or {}).get('total'):
+            widget['documento'] = {'accion': 'ventas.abrir_vencimientos', 'label': 'Abrir cotización' if res['datos']['total'] == 1 else 'Ver cotizaciones',
+                'icon': 'fa-external-link', 'params': {'dias': res['datos']['dias']}}
         return widget
 
 

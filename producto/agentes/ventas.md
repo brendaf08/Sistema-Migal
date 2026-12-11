@@ -8,7 +8,7 @@
 
 | Herramienta | Resultado |
 |---|---|
-| `cotizaciones_por_vencer` | Cotizaciones próximas a vencer. |
+| `cotizaciones_por_vencer` | Cotizaciones próximas a vencer, filtrables por cliente o código, con días restantes y enlaces al documento. |
 | `consultar_contexto_comercial` | Operaciones, cliente responsable, maestro referido, dirección de entrega y próxima actividad. |
 | `consultar_cotizaciones_perdidas` | Contrato real para Marketing: motivos registrados, vencidas, canceladas sin motivo y oportunidades CRM perdidas. |
 | `agenda_comercial` | Cola para revisar: recepción posterior a un faltante, actividad pendiente, vigencia y ausencia de próxima actividad. |
@@ -67,3 +67,13 @@ No se necesita modificar el núcleo, el catálogo ni otros agentes. La revisión
 Validación local del 10/12/2026: núcleo + ambos módulos, **157 pruebas, 0 fallos y 0 errores**, en `migal_usabilidad_20261207`, con el proveedor de IA desactivado durante las pruebas.
 
 Corrección del 11/12/2026: el módulo atiende directamente su prefijo de botones porque el despachador del núcleo evalúa un agente abstracto como un conjunto vacío. Conserva los contratos, roles, lectura del registro y bitácora. Las pruebas llaman al punto público `widget_ejecutar`, incluidos permisos y contexto desactualizado. Núcleo y ambos agentes: **159 pruebas, 0 fallos y 0 errores**, con IA desactivada en base aislada. Este puente local puede retirarse cuando el núcleo corrija su comprobación.
+
+## Cotizaciones por vencer: consulta y acción
+
+- Chat y texto del bot: «cotizaciones por vencer», «cotizaciones por vencer de Carmen Salazar», «cotizaciones por vencer en 14 días» o «cuándo vence S00798». La búsqueda por código informa también si está vencida, cancelada o confirmada. Una revisión reemplazada conduce a la actual accesible.
+- Resultado: código enlazado, cliente, fecha de vigencia, días restantes, estado e importe con moneda. Con varios documentos se muestran opciones para abrir, sin seleccionar uno automáticamente. La lista por vencer incluye hoy hasta el plazo indicado; las vencidas se consultan por código o por las herramientas de recuperación.
+- Contactos → ficha del cliente → bot → **Cotizaciones por vencer**. El botón **Abrir cotización** lleva al formulario si hay una sola; **Ver cotizaciones** abre la lista filtrada si hay varias. No se añaden botones a la cabecera de Ventas.
+- Se muestran hasta 20 filas; se indica el total y se puede acotar o abrir la lista desde la ficha. Compañía, permisos y cliente se comprueban en el servidor al buscar y al abrir. Las consultas no modifican vencimientos ni confirman o envían documentos.
+- Los argumentos opcionales nuevos son `cliente` y `referencia`; `dias` conserva su valor predeterminado de 7. El esquema se registra para IA y las frases anteriores funcionan sin IA.
+
+Validación de vencimientos del 11/12/2026: núcleo + Ventas, **151 pruebas, 0 fallos y 0 errores**, con IA desactivada durante las pruebas. Incluye filtro por cliente, límites de fecha, código vencido/cancelado/confirmado, revisión reemplazada, HTML seguro, permisos, compañía y navegación desde el botón público.
