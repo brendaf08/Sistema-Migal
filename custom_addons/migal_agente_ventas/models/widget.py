@@ -56,8 +56,8 @@ class AccionesVentas(models.AbstractModel):
             if res['datos']['total'] > 3:
                 widget['final'] += ' Abre la lista para ver todas.'
             widget['documento'] = {'accion': 'ventas.abrir_vencimientos', 'label': 'Abrir cotización' if res['datos']['total'] == 1 else 'Ver cotizaciones',
-                'icon': 'fa-external-link', 'params': {'dias': res['datos']['dias']}}
-        return widget
+                'icon': 'fa-external-link', 'params': {'dias': res['datos']['dias'], 'consulta': res['datos'].get('consulta', 'por_vencer')}}
+        return widget if es_vencimiento else self.env['migal.agente']._migal_widget_comercial(widget, res)
 
 
 class PuenteVentas(models.AbstractModel):

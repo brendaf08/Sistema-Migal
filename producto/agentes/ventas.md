@@ -81,3 +81,11 @@ Validación de vencimientos del 11/12/2026: núcleo + Ventas, **151 pruebas, 0 f
 Presentación de vencimientos: una sola tabla enlazada, sin repetir la enumeración de la IA ni el bloque «Detalle». Fechas breves según el idioma del usuario, vencimiento en una línea e importes en soles. El botón del bot muestra hasta tres referencias y permite abrir la lista completa.
 
 Validación de presentación del 11/12/2026: **153 pruebas, 0 fallos y 0 errores** (núcleo + Ventas), incluida la composición de respuestas de IA sin duplicación y conservación de respuestas de otras funciones.
+
+## Respuestas comerciales y cotizaciones vencidas
+
+«Cotizaciones vencidas» utiliza `cotizaciones_vencidas`: solo cotizaciones abiertas, activas y no reemplazadas cuya fecha es anterior a hoy. «Cotizaciones por vencer» / «cotizaciones x vencer» incluye hoy y los próximos días. Ambas consultas explícitas se resuelven por reglas aun con IA habilitada; mantienen permisos, guardarraíles y bitácora del núcleo. La IA global sigue habilitada para otras solicitudes.
+
+Las respuestas propias de Ventas y Marketing presentan cada resultado una vez. Las consultas usan tablas compactas; la agenda agrupa cotización y cliente, conserva el responsable y permite abrir documentos. Se muestran cinco filas y el resto queda bajo «Ver más». Los borradores presentan un mensaje y un enlace de revisión, sin repetirlo en otra tabla. Se conservan controles, advertencias, fechas y permisos. No cambia la presentación ni el contenido de las herramientas de otros especialistas.
+
+Validación de presentación comercial y vigencia del 11/12/2026: **176 pruebas, 0 fallos y 0 errores** (núcleo + Ventas + Marketing), sin llamadas externas de IA. Se verifican enrutamiento con IA habilitada, permisos, límites temporales, ausencia de duplicados, detalles desplegables sanitizados y revisión humana de propuestas.

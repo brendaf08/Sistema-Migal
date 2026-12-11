@@ -69,3 +69,7 @@ No se cargan beneficios inventados ni se atribuyen retroactivamente las ventas a
 Validación local del 10/12/2026: núcleo + ambos módulos, **157 pruebas, 0 fallos y 0 errores**, en `migal_usabilidad_20261207`, con el proveedor de IA desactivado durante las pruebas.
 
 Corrección del 11/12/2026: el módulo atiende directamente su prefijo de botones porque el despachador del núcleo evalúa un agente abstracto como un conjunto vacío. Conserva los contratos, roles, lectura del registro y bitácora. Las pruebas llaman al punto público `widget_ejecutar`, incluidos permisos y contexto desactualizado. Núcleo y ambos agentes: **159 pruebas, 0 fallos y 0 errores**, con IA desactivada en base aislada. Este puente local puede retirarse cuando el núcleo corrija su comprobación.
+
+Presentación compartida con Ventas: una respuesta por resultado, tablas compactas con cinco filas y resto desplegable, fechas legibles y propuestas con mensaje editable mediante su enlace de revisión. Las cifras y advertencias originales se conservan; no se repite la enumeración de la IA sobre los mismos datos.
+
+Validación de presentación comercial y vigencia del 11/12/2026: **176 pruebas, 0 fallos y 0 errores** (núcleo + Ventas + Marketing), sin llamadas externas de IA. Se verifican enrutamiento con IA habilitada, permisos, límites temporales, ausencia de duplicados, detalles desplegables sanitizados y revisión humana de propuestas.

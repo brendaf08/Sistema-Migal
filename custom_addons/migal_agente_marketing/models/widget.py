@@ -30,7 +30,7 @@ class WidgetMarketing(models.AbstractModel):
         if res.get('ok') and res.get('res_model') == 'migal.marketing.propuesta':
             widget['documento'] = {'accion': 'marketing.abrir_propuesta', 'label': 'Revisar propuesta',
                 'icon': 'fa-external-link', 'params': {'id': res['res_id']}}
-        return widget
+        return self.env['migal.agente']._migal_widget_comercial(widget, res)
 
 
 class AbrirMarketing(models.AbstractModel):

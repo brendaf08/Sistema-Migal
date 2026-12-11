@@ -87,10 +87,16 @@ class TestMarketingComercial(TransactionCase):
         self.assertEqual(p.activity_id.res_id, self.maestro.id)
 
     def test_beneficio_sin_politica_no_inventa(self):
+        # Aislar la condición sin borrar propuestas o políticas de la base usada.
+        politicas = self.env['migal.marketing.beneficio'].with_user(self.ger).search([
+            ('company_id', '=', self.env.company.id), ('state', '=', 'active')])
+        politicas.action_retirar()
+        propuestas_antes = self.env['migal.marketing.propuesta'].search_count([('tipo', '=', 'beneficio')])
         res = self.tool('proponer_beneficio_maestro', {'maestro': str(self.maestro.id)})
         self.assertFalse(res['ok'])
         self.assertEqual(res['estado'], 'bloqueado')
-        self.assertFalse(self.env['migal.marketing.propuesta'].search_count([('tipo', '=', 'beneficio')]))
+        self.assertEqual(self.env['migal.marketing.propuesta'].search_count([('tipo', '=', 'beneficio')]), propuestas_antes)
+        self.assertFalse(self.env['migal.marketing.propuesta'].search_count([('tipo', '=', 'beneficio'), ('destinatario_id', '=', self.maestro.id)]))
 
     def test_beneficio_solo_humano_y_una_entrega(self):
         self.venta()
