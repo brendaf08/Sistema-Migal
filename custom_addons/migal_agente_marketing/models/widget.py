@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import api, models
 from odoo.exceptions import AccessError, UserError
 from .propuesta import autorizar
 
@@ -35,6 +35,24 @@ class WidgetMarketing(models.AbstractModel):
 
 class AbrirMarketing(models.AbstractModel):
     _inherit = 'migal.agente'
+
+    @api.model
+    def widget_ejecutar(self, accion, res_model=False, res_id=False, params=None):
+        # El núcleo evalúa el modelo abstracto como un recordset vacío y omite
+        # el despacho. Atendemos solo nuestro prefijo, conservando la validación
+        # de contratos, roles y bitácora de ejecutar_desde_boton.
+        codigo, separador, propia = (accion or '').partition('.')
+        if codigo == 'marketing' and separador:
+            if res_model in ('res.partner',) and isinstance(res_id, int) and not isinstance(res_id, bool) and res_id > 0:
+                record = self.env[res_model].browse(res_id).exists()
+                if record:
+                    record.check_access('read')
+                    resultado = self.env['migal.agente.marketing']._widget_ejecutar(propia, record, params or {})
+                    if resultado is not None:
+                        return resultado
+            mensaje = 'Esta opción ya no corresponde al documento actual. Vuelve a abrir el agente desde la ficha guardada.'
+            return {'ok': False, 'pasos': [{'titulo': 'Actualizar contexto', 'detalle': mensaje, 'tipo': 'aviso'}], 'final': mensaje}
+        return super().widget_ejecutar(accion, res_model, res_id, params)
 
     def _widget_abrir(self, accion, record, params=None):
         if accion == 'marketing.politicas':

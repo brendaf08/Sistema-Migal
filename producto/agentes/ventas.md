@@ -65,3 +65,5 @@ Pruebas en `tests/test_ventas.py` y `tests/test_comercial.py`: contrato real, cl
 No se necesita modificar el núcleo, el catálogo ni otros agentes. La revisión y aprobación del PR del equipo siguen pendientes hasta que se solicite publicar los cambios.
 
 Validación local del 10/12/2026: núcleo + ambos módulos, **157 pruebas, 0 fallos y 0 errores**, en `migal_usabilidad_20261207`, con el proveedor de IA desactivado durante las pruebas.
+
+Corrección del 11/12/2026: el módulo atiende directamente su prefijo de botones porque el despachador del núcleo evalúa un agente abstracto como un conjunto vacío. Conserva los contratos, roles, lectura del registro y bitácora. Las pruebas llaman al punto público `widget_ejecutar`, incluidos permisos y contexto desactualizado. Núcleo y ambos agentes: **159 pruebas, 0 fallos y 0 errores**, con IA desactivada en base aislada. Este puente local puede retirarse cuando el núcleo corrija su comprobación.

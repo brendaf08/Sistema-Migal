@@ -195,3 +195,22 @@ class TestMarketingComercial(TransactionCase):
         metricas = res['datos']['maestros'][0]
         self.assertEqual(metricas['operaciones'], 1)
         self.assertAlmostEqual(metricas['importe'], order.currency_id._convert(order.amount_total, self.env.company.currency_id, self.env.company, self.hoy))
+
+    def test_botones_publicos_llegan_a_herramientas_marketing(self):
+        self.venta()
+        self.politica()
+        core = self.env['migal.agente'].with_user(self.ger)
+        for accion in ('marketing.aporte_maestros', 'marketing.preparar_seguimiento_maestro',
+                       'marketing.proponer_beneficio_maestro'):
+            result = core.widget_ejecutar(accion, 'res.partner', self.maestro.id)
+            self.assertTrue(result['ok'], (accion, result))
+            self.assertNotIn('Acción no reconocida', str(result))
+        self.assertEqual(core.widget_abrir('marketing.politicas', 'res.partner', self.maestro.id)['res_model'],
+                         'migal.marketing.beneficio')
+        denied = core.with_user(self.base).widget_ejecutar('marketing.aporte_maestros', 'res.partner', self.maestro.id)
+        self.assertFalse(denied['ok'])
+        self.assertNotIn('Acción no reconocida', str(denied))
+        # Si cambia la clasificación mientras el chat sigue abierto, se explica el contexto inválido.
+        outdated = core.widget_ejecutar('marketing.aporte_maestros', 'res.partner', self.cliente.id)
+        self.assertFalse(outdated['ok'])
+        self.assertNotIn('Acción no reconocida', str(outdated))

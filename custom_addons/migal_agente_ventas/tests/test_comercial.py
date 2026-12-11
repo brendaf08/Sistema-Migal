@@ -160,3 +160,21 @@ class TestComercial(TransactionCase):
         res = core.ejecutar_herramienta('consultar_cotizaciones_perdidas', {})
         self.assertNotIn(other.name, [r['referencia'] for r in res['datos']['perdidas']])
         self.assertFalse(core.ejecutar_herramienta('preparar_recuperacion_cotizacion', {'cotizacion': other.name})['ok'])
+
+    def test_botones_publicos_llegan_a_herramientas_ventas(self):
+        order = self.orden()
+        core = self.env['migal.agente'].with_user(self.ven)
+        for accion, model, rid in [
+                ('ventas.consultar_contexto_comercial', 'res.partner', self.cliente.id),
+                ('ventas.revisar_cotizacion_comercial', 'sale.order', order.id),
+                ('ventas.preparar_recuperacion_cotizacion', 'sale.order', order.id)]:
+            result = core.widget_ejecutar(accion, model, rid)
+            self.assertTrue(result['ok'], (accion, result))
+            self.assertNotIn('Acción no reconocida', str(result))
+        denied = core.with_user(self.base).widget_ejecutar(
+            'ventas.consultar_contexto_comercial', 'res.partner', self.cliente.id)
+        self.assertFalse(denied['ok'])
+        self.assertNotIn('Acción no reconocida', str(denied))
+        unavailable = core.widget_ejecutar('ventas.consultar_contexto_comercial', 'res.partner', 2147483647)
+        self.assertFalse(unavailable['ok'])
+        self.assertNotIn('Acción no reconocida', str(unavailable))
