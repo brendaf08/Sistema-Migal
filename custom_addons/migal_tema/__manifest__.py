@@ -15,6 +15,7 @@
             'migal_tema/static/src/estructura.scss',
             'migal_tema/static/src/vistas.scss',
             'migal_tema/static/src/inicio.scss',
+            'migal_tema/static/src/asistente.scss',
             'migal_tema/static/src/menu.js',
             'migal_tema/static/src/menu.xml',
             'migal_tema/static/src/inicio.js',
@@ -22,6 +23,7 @@
         ],
         'web.assets_frontend': [
             'migal_tema/static/src/fuentes.scss',
+            'migal_tema/static/src/acceso.scss',
         ],
     },
     'installable': True,
