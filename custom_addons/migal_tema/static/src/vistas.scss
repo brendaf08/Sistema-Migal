@@ -1,0 +1,136 @@
+// Listas, formularios y tarjetas.
+.o_web_client {
+    :is(.o_list_table, table.table, .o_migal_panel table) {
+        > thead > tr > :is(th, td) {
+            background: var(--mt-suave);
+            color: var(--mt-tinta-2);
+            font-weight: 600;
+            border-bottom: 1px solid var(--mt-linea-fuerte);
+        }
+
+        > :is(thead, tbody, tfoot) > tr > :is(th, td) { border-bottom-color: #e2e8f3; }
+
+        > tbody > tr:nth-child(even) > td { background-color: transparent; }
+        > tbody > tr:hover > td { background-color: #eef3fe; }
+        > tfoot > tr > :is(th, td) { background: var(--mt-suave); }
+    }
+
+    .o_list_table > thead > tr > th :is(a, button, .o_column_sortable, .text-muted) {
+        color: var(--mt-tinta-2) !important;
+    }
+
+    .o_list_renderer { background: #fff; }
+
+    .o_list_table .o_data_row > td { padding-top: .6rem; padding-bottom: .6rem; }
+
+    .o_list_table .o_data_row.o_selected_row > td,
+    .o_list_table .o_data_row:has(.o_list_record_selector input:checked) > td {
+        background-color: #dde8fd;
+    }
+
+    .o_horizontal_separator,
+    .o_migal_venta_resumen_seccion > h3 {
+        background: transparent;
+        color: var(--mt-tinta);
+        border-inline-start: 0;
+        border-bottom: 1px solid var(--mt-linea-fuerte);
+        padding: 6px 0;
+        font-family: var(--mt-titulo);
+        font-size: 1.15rem;
+        text-transform: none;
+    }
+
+    .o_form_sheet {
+        border: 1px solid var(--mt-linea);
+        border-radius: 10px;
+        box-shadow: 0 6px 18px #101a2e0d;
+    }
+
+    .o_form_sheet > :is(.o_migal_encabezado, .o_migal_venta_encabezado) h1,
+    .o_form_view .oe_title h1 {
+        font-size: 2rem;
+        line-height: 1.15;
+    }
+
+    .o_form_statusbar { background: transparent; border-bottom: 1px solid var(--mt-linea); }
+
+    .o_notebook_headers .nav-tabs {
+        background: transparent;
+        border-bottom: 1px solid var(--mt-linea);
+
+        .nav-link { font-weight: 600; color: var(--mt-tinta-2); }
+        .nav-link.active { color: var(--mt-azul-oscuro); border-bottom: 3px solid var(--mt-azul); }
+    }
+
+    .o_kanban_record:not(.o_kanban_ghost) {
+        border-color: var(--mt-linea);
+        border-radius: 8px;
+    }
+
+    .o_searchview { border-radius: 6px; border-color: var(--mt-linea-fuerte); }
+
+    .o_status_green { background-color: #1e7a46; }
+
+    .o_migal_venta_resumen_tarjeta { border-radius: 10px; }
+
+    .o_view_nocontent .o_nocontent_help { color: var(--mt-tinta-2); }
+
+    // Las líneas de productos usan el mismo estilo que el resto de tablas.
+    .o_form_sheet:has(.o_migal_productos) > :is(.o_migal_encabezado, .o_migal_venta_encabezado) {
+        background: #fff;
+        border-bottom-color: var(--mt-linea);
+    }
+
+    .o_notebook:has(.o_migal_productos) {
+        > .o_notebook_headers,
+        > .o_notebook_headers > .nav-tabs {
+            background: transparent;
+            border-color: var(--mt-linea);
+        }
+
+        > .o_notebook_headers { border-top: 0; }
+
+        > .o_notebook_headers .nav-link {
+            color: var(--mt-tinta-2);
+
+            &:hover, &:focus-visible { background: var(--mt-azul-claro); color: var(--mt-azul-oscuro); }
+
+            &.active {
+                background: #fff;
+                color: var(--mt-azul-oscuro);
+                border-bottom: 3px solid var(--mt-azul);
+            }
+        }
+    }
+
+    .o_migal_productos .o_list_table {
+        > thead > tr > :is(th, td) {
+            background: var(--mt-suave);
+            color: var(--mt-tinta-2);
+            border-bottom: 1px solid var(--mt-linea-fuerte);
+        }
+
+        > :is(thead, tbody, tfoot) > tr > :is(th, td) { border-bottom-color: #e2e8f3; }
+        > tbody > tr:nth-child(even) > td { background-color: transparent; }
+        > tbody > tr:hover > td { background-color: #eef3fe; }
+
+        > tbody > tr.o_selected_row > td,
+        > tbody > tr:has(.o_list_record_selector input:checked) > td { background-color: #dde8fd; }
+
+        > tfoot > tr > :is(th, td) { background: var(--mt-suave); }
+
+        .o_is_line_section > td { background: var(--mt-azul-claro); color: var(--mt-marino); }
+    }
+
+    .o_migal_productos_titulo {
+        background: transparent;
+        color: var(--mt-tinta);
+        border-inline-start-color: transparent;
+        border-bottom-color: var(--mt-linea-fuerte);
+    }
+
+    .o_form_sheet:has(.o_migal_productos) .oe_subtotal_footer {
+        background: var(--mt-suave);
+        border-color: var(--mt-linea);
+    }
+}

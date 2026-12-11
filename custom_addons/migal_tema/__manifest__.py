@@ -13,6 +13,7 @@
             'migal_tema/static/src/fuentes.scss',
             'migal_tema/static/src/base.scss',
             'migal_tema/static/src/estructura.scss',
+            'migal_tema/static/src/vistas.scss',
             'migal_tema/static/src/menu.js',
             'migal_tema/static/src/menu.xml',
         ],
