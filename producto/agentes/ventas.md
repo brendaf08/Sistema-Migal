@@ -77,3 +77,7 @@ Corrección del 11/12/2026: el módulo atiende directamente su prefijo de botone
 - Los argumentos opcionales nuevos son `cliente` y `referencia`; `dias` conserva su valor predeterminado de 7. El esquema se registra para IA y las frases anteriores funcionan sin IA.
 
 Validación de vencimientos del 11/12/2026: núcleo + Ventas, **151 pruebas, 0 fallos y 0 errores**, con IA desactivada durante las pruebas. Incluye filtro por cliente, límites de fecha, código vencido/cancelado/confirmado, revisión reemplazada, HTML seguro, permisos, compañía y navegación desde el botón público.
+
+Presentación de vencimientos: una sola tabla enlazada, sin repetir la enumeración de la IA ni el bloque «Detalle». Fechas breves según el idioma del usuario, vencimiento en una línea e importes en soles. El botón del bot muestra hasta tres referencias y permite abrir la lista completa.
+
+Validación de presentación del 11/12/2026: **153 pruebas, 0 fallos y 0 errores** (núcleo + Ventas), incluida la composición de respuestas de IA sin duplicación y conservación de respuestas de otras funciones.

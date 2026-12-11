@@ -3,7 +3,8 @@ import re
 from datetime import timedelta
 
 from markupsafe import Markup
-from odoo import models
+from odoo import fields, models
+from odoo.tools import format_date
 from odoo.exceptions import AccessError, UserError
 from .comercial import autorizar
 
@@ -124,24 +125,50 @@ class VencimientosVentas(models.AbstractModel):
 class AccesosVencimientos(models.AbstractModel):
     _inherit = 'migal.agente'
 
+    def _responder(self, texto, canal, modo, session_id, traza, resultados, *, texto_llm="", aviso_llm=None, previo=None):
+        # Esta consulta ya tiene una presentación completa y enlazada. No repetir
+        # la enumeración de la IA encima de los mismos documentos.
+        if resultados and all((r.get('datos') or {}).get('tipo') == 'vencimientos_ventas' for r in resultados):
+            texto_llm = ''
+        return super()._responder(texto, canal, modo, session_id, traza, resultados,
+            texto_llm=texto_llm, aviso_llm=aviso_llm, previo=previo)
+
     def render_resultado(self, res, **kwargs):
         datos = res.get('datos') or {}
         if datos.get('tipo') != 'vencimientos_ventas':
             return super().render_resultado(res, **kwargs)
-        # El enlace sustituye al código de la tabla: no añadir otro panel ni una segunda lista.
-        compacto = dict(res, datos={k: v for k, v in datos.items() if k != 'tabla'})
-        html = super().render_resultado(compacto, **kwargs)
         if not res.get('ok'):
-            return html
+            return super().render_resultado(res, **kwargs)
+        total = datos.get('total', 0)
+        if res.get('titulo') == 'Vigencia de la cotización':
+            resumen = 'Vigencia de la cotización'
+        elif total:
+            resumen = '%s %s · próximos %s días' % (total, 'cotización' if total == 1 else 'cotizaciones', datos['dias'])
+        else:
+            resumen = res.get('mensaje') or 'No hay cotizaciones por vencer.'
+        html = Markup('<p><strong>%s</strong></p>') % resumen
         filas = []
         for r in datos.get('cotizaciones_detalle', []):
             oid = r.get('id')
             if isinstance(oid, bool) or not isinstance(oid, int) or oid <= 0:
                 continue
-            filas.append(Markup('<tr><td><a href="/odoo/sale.order/%s">%s</a></td><td>%s</td><td>%s<br/><small>%s</small></td><td>%.2f %s</td></tr>') % (
-                oid, r['referencia'], r['cliente'], r['vence'] or 'Sin fecha', r['situacion'], r['importe'], r['moneda']))
+            importe = 'S/ {:,.2f}'.format(r['importe']) if r['moneda'] == 'PEN' else '{:,.2f} {}'.format(r['importe'], r['moneda'])
+            fecha = fields.Date.to_date(r['vence']) if r['vence'] else None
+            restantes = r['dias_restantes']
+            if r['situacion'] in ('Cancelada', 'Orden de venta confirmada', 'Archivada o reemplazada'):
+                vigencia = r['situacion']
+            elif not fecha:
+                vigencia = 'Sin fecha'
+            else:
+                fecha_txt = format_date(self.env, fecha, date_format='d MMM' if fecha.year == fields.Date.context_today(self.env.user).year else 'd MMM y')
+                plazo = 'hoy' if restantes == 0 else 'mañana' if restantes == 1 else '%s días' % restantes if restantes > 1 else 'vencida'
+                vigencia = '%s · %s' % (fecha_txt, plazo)
+            filas.append(Markup('<tr><td style="padding:4px 8px;vertical-align:top"><a href="/odoo/sale.order/%s">%s</a></td><td style="padding:4px 8px;vertical-align:top">%s</td><td style="padding:4px 8px;vertical-align:top;white-space:nowrap">%s</td><td style="padding:4px 8px;vertical-align:top;text-align:right;white-space:nowrap">%s</td></tr>') % (
+                oid, r['referencia'], r['cliente'], vigencia, importe))
         if filas:
-            html += Markup('<table class="table table-sm"><thead><tr><th>Abrir cotización</th><th>Cliente</th><th>Vencimiento</th><th>Total</th></tr></thead><tbody>%s</tbody></table>') % Markup('').join(filas)
+            html += Markup('<table class="table table-sm mb-0"><thead><tr><th>Cotización</th><th>Cliente</th><th>Vence</th><th style="text-align:right">Total</th></tr></thead><tbody>%s</tbody></table>') % Markup('').join(filas)
+        for aviso in res.get('avisos') or []:
+            html += Markup('<p><small>%s</small></p>') % aviso
         return html
 
     def _widget_abrir(self, accion, record, params=None):

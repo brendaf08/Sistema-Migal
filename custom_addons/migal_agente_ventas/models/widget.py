@@ -44,12 +44,17 @@ class AccionesVentas(models.AbstractModel):
     def _widget_desde_resultado(self, res):
         widget = super()._widget_desde_resultado(res)
         table = (res.get('datos') or {}).get('tabla') or {}
-        for fila in table.get('filas', [])[:5]:
+        es_vencimiento = (res.get('datos') or {}).get('tipo') == 'vencimientos_ventas'
+        for fila in ([] if es_vencimiento else table.get('filas', [])[:5]):
             widget['pasos'].insert(-1, {'titulo': str(fila[0]), 'detalle': ' · '.join(map(str, fila[1:])), 'tipo': 'info'})
         if res.get('ok') and res.get('res_model') in ('migal.venta.seguimiento', 'migal.venta.cambios'):
             widget['documento'] = {'accion': 'ventas.abrir_propuesta', 'label': 'Revisar propuesta', 'icon': 'fa-external-link',
                                     'params': {'modelo': res['res_model'], 'id': res['res_id']}}
-        if res.get('ok') and (res.get('datos') or {}).get('tipo') == 'vencimientos_ventas' and (res.get('datos') or {}).get('total'):
+        if res.get('ok') and es_vencimiento and (res.get('datos') or {}).get('total'):
+            widget['pasos'] = [{'titulo': r['referencia'], 'detalle': '%s · %s' % (r['cliente'], r['situacion']), 'tipo': 'info'}
+                for r in res['datos']['cotizaciones_detalle'][:3]]
+            if res['datos']['total'] > 3:
+                widget['final'] += ' Abre la lista para ver todas.'
             widget['documento'] = {'accion': 'ventas.abrir_vencimientos', 'label': 'Abrir cotización' if res['datos']['total'] == 1 else 'Ver cotizaciones',
                 'icon': 'fa-external-link', 'params': {'dias': res['datos']['dias']}}
         return widget

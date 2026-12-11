@@ -142,3 +142,31 @@ class TestVencimientos(TransactionCase):
         self.assertEqual(res['datos']['total'], 22)
         self.assertEqual(len(res['datos']['cotizaciones_detalle']), 20)
         self.assertTrue(res['avisos'])
+        widget = self.env['migal.agente.ventas'].with_user(self.ven)._widget_desde_resultado(res)
+        self.assertEqual(len(widget['pasos']), 3)
+        self.assertIn('Abre la lista', widget['final'])
+
+    def test_respuesta_ia_una_sola_tabla_sin_lista_repetida(self):
+        o = self.orden()
+        core = self.env['migal.agente'].with_user(self.ven)
+        res = self.tool({'referencia': o.name})
+        html, log = core._responder('cuándo vence ' + o.name, 'prueba', 'llm', 'vencimientos-formato', [], [res],
+            texto_llm='LISTA REPETIDA DE LA IA: ' + o.name)
+        html = str(html)
+        self.assertNotIn('LISTA REPETIDA', html)
+        self.assertNotIn('Detalle:', html)
+        self.assertNotIn('✅', html)
+        self.assertEqual(html.count('<table'), 1)
+        self.assertEqual(html.count('href="/odoo/sale.order/%s"' % o.id), 1)
+        self.assertNotIn(str(o.validity_date), html)
+        self.assertIn('S/ ', html)
+        self.assertNotIn(' PEN', html)
+        self.assertNotIn('<br', html)
+        self.assertEqual(log.modo, 'llm')
+
+    def test_formato_no_suprime_respuestas_de_otras_funciones(self):
+        core = self.env['migal.agente'].with_user(self.ven)
+        otro = self.env['migal.agente.ventas']._resultado(True, 'ok', 'Otra consulta', 'Otro resultado')
+        html, _ = core._responder('consulta', 'prueba', 'llm', 'otra-respuesta-formato', [], [otro],
+            texto_llm='Explicación de otra función')
+        self.assertIn('Explicación de otra función', str(html))
