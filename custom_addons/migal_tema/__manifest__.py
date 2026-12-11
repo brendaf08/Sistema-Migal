@@ -12,6 +12,9 @@
         'web.assets_backend': [
             'migal_tema/static/src/fuentes.scss',
             'migal_tema/static/src/base.scss',
+            'migal_tema/static/src/estructura.scss',
+            'migal_tema/static/src/menu.js',
+            'migal_tema/static/src/menu.xml',
         ],
         'web.assets_frontend': [
             'migal_tema/static/src/fuentes.scss',
