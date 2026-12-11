@@ -66,3 +66,50 @@
 @media (prefers-reduced-motion: reduce) {
     .o_web_client .o_migal_agente * { animation: none !important; }
 }
+
+// Accesos del agente en vertical: texto completo y desplazamiento solo interior.
+.o_web_client .o_migal_agente {
+    .o_migal_panel {
+        width: 460px;
+        max-width: calc(100vw - 40px);
+        height: 700px;
+        max-height: calc(100dvh - 120px);
+    }
+    .o_migal_cuerpo { min-height: 0; min-width: 0; overflow-x: hidden; }
+    .o_migal_pestanas {
+        flex-direction: column;
+        gap: 4px;
+        padding: 0;
+        background: transparent;
+    }
+    .o_migal_pestana {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        width: 100%;
+        min-width: 0;
+        padding: 9px 12px;
+        text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        color: #163b70;
+        background: #fff;
+        border: 1px solid #d6deed;
+        &.activa { color: #fff; background: #00339F; border-color: #00339F; box-shadow: none; }
+        &:hover:not(.activa) { background: #edf3fc; border-color: #779bce; }
+        &:focus-visible { outline: 2px solid #00339F; outline-offset: 2px; }
+        > .fa { flex: 0 0 20px; text-align: center; margin: 0 !important; }
+    }
+    .o_migal_burbuja, .o_migal_accion {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+    .o_migal_accion > span { min-width: 0; }
+    .o_migal_accion > .fa { flex-shrink: 0; }
+    .o_migal_html { overflow-x: auto; }
+    .o_migal_pie > input { min-width: 0; }
+    .o_migal_burbuja.o_migal_yo { background: #00339F; }
+}

@@ -24,6 +24,9 @@
                         </t>
                     </section>
                 </nav>
+                <button class="o_migal_sidebar_edit" t-on-click="migalAlternarModo" t-att-aria-expanded="migalNavigation.full ? 'true' : 'false'">
+                    <i class="fa fa-ellipsis-h" aria-hidden="true"/> <t t-esc="migalNavigation.full ? 'Volver al menú diario' : 'Ver menú completo'"/>
+                </button>
                 <button class="o_migal_sidebar_edit" t-on-click="migalEditarAplicaciones"><i class="fa fa-sliders" aria-hidden="true"/> Personalizar menú</button>
             </aside>
         </xpath>

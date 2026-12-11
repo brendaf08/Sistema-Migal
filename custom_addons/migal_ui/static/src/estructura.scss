@@ -79,3 +79,11 @@
     .o_migal_sidebar { display: none !important; }
     .o_web_client:has(.o_migal_sidebar) > .o_action_manager { margin-inline-start: 0; }
 }
+
+.o_migal_task { background: #fff; border: 1px solid #cbd8ed; border-radius: 12px; }
+.o_migal_task > summary { cursor: pointer; font-weight: 600; color: #163b70; }
+.o_migal_dashboard .btn { min-height: 42px; }
+
+.o_migal_paso { background: #edf3fc; border: 1px solid #cad8ee; border-inline-start: 4px solid #00339f; border-radius: 8px; }
+.o_migal_paso > strong { display: block; color: #163b70; margin-bottom: 6px; }
+.o_migal_paso .o_field_widget { display: block; }

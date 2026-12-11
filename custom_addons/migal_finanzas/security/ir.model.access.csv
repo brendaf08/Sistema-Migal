@@ -7,3 +7,4 @@ compra_fco,Compras lectura Finanzas,purchase.model_purchase_order,account.group_
 venta_linea_fco,Lineas venta lectura Finanzas,sale.model_sale_order_line,account.group_account_invoice,1,0,0,0
 compra_linea_fco,Lineas compra lectura Finanzas,purchase.model_purchase_order_line,account.group_account_invoice,1,0,0,0
 anticipo_fco,Aplicar anticipo Finanzas,model_migal_anticipo_aplicar,account.group_account_invoice,1,1,1,1
+ayuda_operacion,Ayuda de operaciones,model_migal_operacion_ayuda,base.group_user,1,1,1,1

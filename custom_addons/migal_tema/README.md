@@ -31,6 +31,14 @@ docker compose run --rm --no-deps odoo odoo -d ferre_inversiones_migal -u migal_
 
 En Git Bash de Windows, anteponer `MSYS_NO_PATHCONV=1`.
 
+El inicio admite tanto los contadores `pending` de la pantalla actual como `cards` de la versión anterior de `migal_ui`. Las solicitudes en revisión y por confirmar se agrupan en Ventas.
+
+Comprobación de compatibilidad del inicio (requiere Node.js, sin base de datos):
+
+```bash
+node custom_addons/migal_tema/tests/inicio.test.mjs
+```
+
 ## Licencia de las fuentes
 
 Barlow, Copyright 2017 The Barlow Project Authors, distribuida con la SIL Open Font License 1.1 (<https://openfontlicense.org>).

@@ -117,3 +117,43 @@ class TestInterfazMigal(TransactionCase):
             filter_lang='es_PE', overwrite=True)
         menu.invalidate_recordset(['name'])
         self.assertEqual(menu.name, 'Finanzas')
+
+    def test_buscar_contacto_por_telefono_sin_cambiar_identidad(self):
+        partner = self.env['res.partner'].create({'name': '[PRUEBA] Contacto por teléfono', 'phone': '+51 987 654 321'})
+        result = self.env['res.partner'].with_user(self.sales).name_search('987654321')
+        self.assertIn(partner.id, [id for id, label in result])
+        self.assertEqual(partner.phone, '+51 987 654 321')
+        self.assertEqual(partner.name, '[PRUEBA] Contacto por teléfono')
+        partner.phone = '+51 955 111 222'
+        self.assertNotIn(partner.id, [id for id, label in self.env['res.partner'].with_user(self.sales).name_search('987654321')])
+
+    def test_catalogo_habitual_no_agrega_lineas_automaticas(self):
+        from odoo import Command
+        from odoo.fields import Domain
+        partner = self.env['res.partner'].create({'name': '[PRUEBA] Cliente de catálogo'})
+        product = self.env['product.product'].create({'name': '[PRUEBA] Material habitual', 'type': 'service'})
+        previous = self.env['sale.order'].with_user(self.sales).create({'partner_id': partner.id,
+            'order_line': [Command.create({'product_id': product.id, 'product_uom_qty': 2})]})
+        previous.action_confirm()
+        draft = self.env['sale.order'].with_user(self.sales).create({'partner_id': partner.id})
+        action = draft.action_migal_productos_habituales()
+        self.assertFalse(draft.order_line)
+        self.assertEqual(draft.state, 'draft')
+        self.assertIn(product, self.env['product.product'].search(action['domain']))
+
+    def test_guardar_borrador_conserva_estado_y_productos(self):
+        partner = self.env['res.partner'].create({'name': '[PRUEBA] Cliente borrador'})
+        order = self.env['sale.order'].with_user(self.sales).create({'partner_id': partner.id})
+        action = order.action_migal_guardar_borrador()
+        self.assertEqual(action['tag'], 'display_notification')
+        self.assertEqual(order.state, 'draft')
+        self.assertFalse(order.order_line)
+
+    def test_condiciones_desplegables_contienen_los_campos_reales(self):
+        from lxml import etree
+        arch = etree.fromstring(self.env['sale.order'].with_user(self.sales).get_view(view_type='form')['arch'])
+        details = arch.xpath("//details[@name='migal_condiciones_venta']")
+        self.assertEqual(len(details), 1)
+        self.assertTrue(details[0].xpath(".//field[@name='payment_term_id']"))
+        self.assertFalse(details[0].xpath('.//xpath'))
+        self.assertFalse(details[0].xpath(".//field[@name='validity_date']"))

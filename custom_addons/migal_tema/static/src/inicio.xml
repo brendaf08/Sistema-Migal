@@ -49,7 +49,7 @@
                     </ul>
                 </section>
 
-                <p t-if="!state.cards.length" class="mt-4 text-muted">
+                <p t-if="!tarjetas.length" class="mt-4 text-muted">
                     Los accesos de configuración están disponibles en el menú de aplicaciones.
                 </p>
             </div>

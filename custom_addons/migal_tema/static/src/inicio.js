@@ -13,14 +13,14 @@ const InicioBase = acciones.get('migal_ui.inicio');
 
 const FLUJOS = [
     { id: 'ventas', nombre: 'Ventas', detalle: 'De la cotización a la entrega',
-      etapas: ['Cotizaciones abiertas', 'Por aprobar', 'Por confirmar', 'Órdenes confirmadas', 'Entregas pendientes'] },
+      etapas: ['Cotizaciones abiertas', 'Solicitudes en revisión', 'Solicitudes por confirmar', 'Por aprobar', 'Por confirmar', 'Órdenes confirmadas', 'Entregas pendientes'] },
     { id: 'compras', nombre: 'Compras', detalle: 'Del pedido al almacén',
       etapas: ['Compras por confirmar', 'Recepciones pendientes'] },
     { id: 'finanzas', nombre: 'Finanzas', detalle: 'Cobros y pagos registrados',
       etapas: ['Cobros registrados', 'Pagos a proveedores'] },
 ];
 const ESPERAN_ACCION = new Set([
-    'Cotizaciones abiertas', 'Por aprobar', 'Por confirmar', 'Entregas pendientes',
+    'Cotizaciones abiertas', 'Solicitudes en revisión', 'Solicitudes por confirmar', 'Por aprobar', 'Por confirmar', 'Entregas pendientes',
     'Compras por confirmar', 'Recepciones pendientes',
 ]);
 
@@ -89,8 +89,14 @@ export class InicioPlano extends InicioBase {
         }
     }
 
+    get tarjetas() {
+        // La pantalla actual separa accesos (tasks) y contadores (pending).
+        // cards conserva compatibilidad con la versión anterior de migal_ui.
+        return this.state.pending ?? this.state.cards ?? [];
+    }
+
     get flujos() {
-        const restantes = new Map(this.state.cards.map((card) => [card.title, card]));
+        const restantes = new Map(this.tarjetas.map((card) => [card.title, card]));
         const flujos = FLUJOS.map((flujo) => ({
             ...flujo,
             cards: flujo.etapas.map((titulo) => {
@@ -106,7 +112,7 @@ export class InicioPlano extends InicioBase {
 
     get resumen() {
         const fecha = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-        const total = this.state.cards
+        const total = this.tarjetas
             .filter((card) => ESPERAN_ACCION.has(card.title))
             .reduce((suma, card) => suma + (card.total || 0), 0);
         const pendiente = total === 1 ? 'Hay 1 documento esperando una acción.'

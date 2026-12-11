@@ -1,0 +1,49 @@
+<odoo>
+    <record id="ayuda_operacion_form" model="ir.ui.view">
+        <field name="name">migal.operacion.ayuda.form</field><field name="model">migal.operacion.ayuda</field>
+        <field name="arch" type="xml"><form string="Ayuda de la operación" create="0" edit="0"><h2><field name="titulo" nolabel="1" /></h2><field name="texto" nolabel="1" />
+            <footer><button special="cancel" string="Volver a la operación" class="btn-primary" /></footer></form></field>
+    </record>
+    <record id="venta_recorrido" model="ir.ui.view">
+        <field name="name">migal.venta.recorrido</field><field name="model">sale.order</field>
+        <field name="inherit_id" ref="venta_resumen_claro" /><field name="priority">260</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='migal_estado_cobro'][@widget='badge']" position="after"><field name="migal_dinero_indicacion" readonly="1" nolabel="1" /></xpath>
+            <xpath expr="//field[@name='migal_entrega_resumen']" position="after">
+                <field name="migal_entrega_pendiente" readonly="1" nolabel="1" />
+                <field name="migal_tiene_entregas" invisible="1" />
+                <button name="action_migal_entregas_operacion" type="object" string="Continuar entrega" class="btn btn-outline-primary mt-2" invisible="state != 'sale' or not migal_tiene_entregas or not migal_entrega_abierta" groups="stock.group_stock_user" />
+            </xpath>
+            <xpath expr="//section[field[@name='migal_comprobante_externo']]/field[@name='migal_comprobante_externo']" position="after"><field name="migal_documento_indicacion" readonly="1" nolabel="1" /></xpath>
+            <xpath expr="//button[@name='action_migal_registrar_comprobante']" position="attributes"><attribute name="string">Registrar código de Key Fácil</attribute></xpath>
+            <xpath expr="//button[@name='action_migal_ver_cobros']" position="attributes"><attribute name="string">Consultar cobros y anticipos</attribute></xpath>
+            <xpath expr="//header/button[@name='action_cancel']" position="attributes"><attribute name="confirm">¿Cancelar esta venta? Se conservará su historial. Los cobros recibidos requieren revisión y la cancelación no devuelve dinero automáticamente.</attribute></xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_invoiced']" position="attributes"><attribute name="column_invisible">True</attribute></xpath>
+        <xpath expr="//header" position="inside"><field name="migal_cotizacion_lista" invisible="1" /></xpath><xpath expr="//button[@name='action_migal_crear_solicitud']" position="attributes"><attribute name="invisible">not id or not migal_cotizacion_lista or migal_solicitud_activa or state not in ('draft','sent')</attribute></xpath><xpath expr="//button[@name='action_migal_whatsapp']" position="attributes"><attribute name="invisible">True</attribute></xpath><xpath expr="//button[@name='action_migal_imprimir']" position="attributes"><attribute name="invisible">not id or not migal_cotizacion_lista</attribute></xpath><xpath expr="//button[@name='action_migal_escanear_lista']" position="attributes"><attribute name="invisible">True</attribute></xpath><xpath expr="//button[@name='action_migal_abrir_solicitud']" position="attributes"><attribute name="invisible">not id or not migal_solicitud_id</attribute></xpath><xpath expr="//button[@name='action_migal_ir_orden']" position="attributes"><attribute name="invisible">not id or state != 'sale' or not context.get('migal_ver_como_cotizacion')</attribute></xpath><xpath expr="//field[@name='migal_tiene_entregas']" position="after"><field name="migal_entrega_abierta" invisible="1" /></xpath></field>
+    </record>
+    <record id="compra_recorrido" model="ir.ui.view">
+        <field name="name">migal.compra.recorrido</field><field name="model">purchase.order</field>
+        <field name="inherit_id" ref="compra_pago" /><field name="priority">260</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='button_cancel']" position="attributes"><attribute name="confirm">¿Cancelar esta compra? Revisa las recepciones y pagos existentes. Esta acción no devuelve mercadería ni dinero automáticamente.</attribute></xpath>
+        </field>
+    </record>
+    <record id="movimiento_recorrido" model="ir.ui.view">
+        <field name="name">migal.movimiento.recorrido</field><field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form" /><field name="priority">260</field>
+        <field name="arch" type="xml"><xpath expr="//sheet/div[@name='button_box']" position="after">
+            <div class="d-flex gap-2 my-2"><field name="sale_id" invisible="1" /><field name="purchase_id" invisible="1" />
+                <button name="action_migal_volver_operacion" type="object" string="Volver al pedido" class="btn btn-outline-primary ms-2" invisible="not sale_id and not purchase_id" groups="sales_team.group_sale_salesman,purchase.group_purchase_user" />
+            </div>
+        </xpath></field>
+    </record>
+    <record id="contacto_cuenta_sin_duplicados" model="ir.ui.view">
+        <field name="name">migal.finanzas.contacto.cuenta.sin.duplicados</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="partner_saldo"/>
+        <field name="priority">310</field>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='migal_cuenta_comercial']/button[@name='action_migal_estado_cuenta']" position="attributes"><attribute name="invisible">True</attribute></xpath>
+        </field>
+    </record>
+</odoo>

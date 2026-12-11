@@ -1,0 +1,8 @@
+<odoo>
+    <record id="politica_compania" model="ir.rule"><field name="name">Beneficios de compañías permitidas</field><field name="model_id" ref="model_migal_marketing_beneficio"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+    <record id="politica_lectura_ven" model="ir.rule"><field name="name">Ventas consulta políticas activas</field><field name="model_id" ref="model_migal_marketing_beneficio"/><field name="groups" eval="[(4,ref('sales_team.group_sale_salesman'))]"/><field name="domain_force">[('state','=','active')]</field></record>
+    <record id="politica_ger_todas" model="ir.rule"><field name="name">Gerencia revisa sus políticas</field><field name="model_id" ref="model_migal_marketing_beneficio"/><field name="groups" eval="[(4,ref('sales_team.group_sale_manager'))]"/><field name="domain_force">[(1,'=',1)]</field></record>
+    <record id="propuesta_compania" model="ir.rule"><field name="name">Propuestas de compañías permitidas</field><field name="model_id" ref="model_migal_marketing_propuesta"/><field name="domain_force">[('company_id','in',company_ids)]</field></record>
+    <record id="propuesta_propias" model="ir.rule"><field name="name">Ventas revisa sus borradores</field><field name="model_id" ref="model_migal_marketing_propuesta"/><field name="groups" eval="[(4,ref('sales_team.group_sale_salesman'))]"/><field name="domain_force">[('user_id','=',user.id)]</field></record>
+    <record id="propuesta_ger_todas" model="ir.rule"><field name="name">Gerencia revisa todas las propuestas</field><field name="model_id" ref="model_migal_marketing_propuesta"/><field name="groups" eval="[(4,ref('sales_team.group_sale_manager'))]"/><field name="domain_force">[(1,'=',1)]</field></record>
+</odoo>

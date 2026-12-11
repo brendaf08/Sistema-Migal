@@ -62,6 +62,8 @@ class TestAgenteVentas(TransactionCase):
         self.assertEqual(evento, "EV-018")
         self.assertTrue({"suministro", "cobranzas"} <= set(recibieron), recibieron)
 
-    def test_simulador_para_consulta_pendiente(self):
+    def test_contrato_real_de_cotizaciones_sin_cierre(self):
         res = self.env["migal.agente"].consultar("marketing", "consultar_cotizaciones_perdidas", {"dias": 90})
-        self.assertTrue(res.get("simulado"), "Mientras ventas no la implemente, responde el simulador")
+        self.assertFalse(res.get("simulado"))
+        self.assertTrue(res["ok"], res.get("mensaje"))
+        self.assertIn("perdidas", res["datos"])

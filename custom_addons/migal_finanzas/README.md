@@ -20,3 +20,22 @@ Configuración: Medios de cobro y pago en Finanzas → Configuración, solo para
 Las órdenes que ya tienen facturas internas publicadas conservan el tratamiento contable anterior y se excluyen del cargo comercial por orden. Los pagos ya conciliados no se reutilizan como anticipos; los créditos parcialmente aplicados aportan solo el residual. Los movimientos y reversiones de pagos vinculados a órdenes se excluyen de la segunda fuente para evitar duplicaciones. El mismo criterio se aplica a proveedores.
 
 Ver la [guía de despliegue](../../infra/odoo/EXPERIENCIA_MIGAL.md) para requisitos, roles, pruebas y reversión. Las lecturas de compatibilidad no generan nuevas facturas ni reconocen ingresos desde las órdenes.
+
+## Cobranza desde órdenes
+
+La lista priorizada y el borrador individual de recordatorio incluyen órdenes con saldo y residuales históricos sin duplicarlos. Las órdenes sin fecha acordada se muestran como pendientes, nunca como vencidas. Los anticipos sin aplicar se informan para revisión; no se reparten entre documentos automáticamente. No se envían mensajes.
+
+## Continuar desde la operación
+
+Ventas y compras muestran el siguiente paso. Las entregas y recepciones se abren desde el pedido; los movimientos permiten volver a su origen. ¿Qué falta?, Explicar saldo, Preparar mensaje y Resumen para Key Fácil preparan información para revisar y copiar, sin confirmar, enviar, cobrar ni emitir. Las cancelaciones explican que los movimientos existentes requieren revisión.
+
+## Cobros y pagos sencillos
+
+El formulario identifica la operación, muestra saldo actual, importe recibido/pagado y saldo que quedaría. El medio habitual del usuario se propone visible y se conserva solo tras guardar un movimiento válido; se descarta como propuesta si pertenece a otra compañía. La referencia requerida y las validaciones originales se mantienen. Guardar regresa al pedido, y el reintento no duplica el pago.
+
+### Acciones por estado
+Se retiraron los paneles de ayuda permanente de ventas, compras y movimientos. La cotización muestra su total nativo sin resumen duplicado. Las acciones de solicitud, WhatsApp e impresión requieren cliente y productos; las solicitudes existentes conservan su acceso y las validaciones del servidor. Cobro, recepción y entrega siguen disponibles en su etapa, con permisos originales.
+
+Los botones Escanear lista y Abrir en WhatsApp se ocultan en el formulario de ventas: sus funciones siguen disponibles desde el agente, con los permisos y controles existentes.
+
+La ficha de Contactos conserva sus saldos comerciales, pero concentra la consulta y el envío del estado de cuenta en el agente. Registrar cobros, pagar compras y aplicar anticipos siguen siendo acciones de la persona autorizada, con las restricciones originales.

@@ -27,3 +27,31 @@ En Ventas hay un solo menú de Órdenes y se muestran Cotizaciones, Solicitudes,
 La aplicación Reportes, ubicada inicialmente en Extras, reúne el menú Ventas con Resumen de ventas, análisis por vendedor/producto/cliente e Historial de solicitudes. Conserva los grupos de acceso de los informes originales. Es distinta de MIGAL, que contiene plantillas e impresión de documentos. Finanzas muestra Cobros y Pagos a proveedores; Saldos de clientes se encuentra en Finanzas → Cobros. No se muestran catálogos de productos ni facturas recurrentes internas.
 
 Las etiquetas se distribuyen mediante XML y traducciones estándar. La instalación no requiere activar es_PE previamente; las traducciones incluidas actualizan las etiquetas de una base peruana existente. Ver la [guía de despliegue](../../infra/odoo/EXPERIENCIA_MIGAL.md).
+
+## Inicio por tareas y menú diario
+
+Mi trabajo ofrece vender/cotizar, comprar, recibir/entregar, cobrar/pagar y revisar pendientes según los permisos existentes. Los contadores se pueden actualizar. El menú diario prioriza las áreas operativas; Ver menú completo recupera los demás accesos autorizados y conserva las preferencias personales. Este filtro visual no sustituye permisos.
+
+## Búsquedas y formularios diarios
+
+Los contactos se encuentran también por los dígitos del teléfono, respetando sus permisos. Productos habituales abre el catálogo nativo filtrado a los veinte productos más repetidos en las últimas cuarenta operaciones confirmadas del operador; no añade líneas por sí solo ni sustituye precios o impuestos. Sin historial se indica usar el catálogo completo. Las condiciones y fechas de venta quedan desplegables, la vigencia sigue visible y Guardar y continuar después conserva la etapa de borrador.
+
+Validación del 7 de diciembre: integración de 480 pruebas sin fallos; después del ajuste observado en pantalla, 41 pruebas de interfaz/finanzas sin fallos. Comprobados visualmente el inicio por tareas, menú diario, explicación de saldo y simulación de adelanto sin registrar dinero. Las pruebas de cobros y reintentos se ejecutaron en una base aislada.
+
+### Simplificación del 10 de diciembre
+Se retiraron de Ventas y Compras los bloques de productos habituales y el botón adicional de guardar. Se mantiene el guardado nativo. Las condiciones se despliegan sin tarjeta ni instrucciones permanentes. La búsqueda por teléfono y el catálogo nativo se conservan.
+
+El agente muestra sus áreas en una lista vertical, con el chat de 460 px adaptable al ancho disponible. Los nombres y descripciones se ajustan sin desplazamiento horizontal del panel. Los accesos de escaneo y WhatsApp se conservan en el agente.
+
+### Acciones por etapa en las demás aplicaciones
+
+| Área | Criterio aplicado |
+| --- | --- |
+| Contactos | Estado de cuenta, su PDF y su envío se consultan desde el agente; se ocultan los accesos repetidos del cliente. Se conservan PDF y WhatsApp general del proveedor, sin equivalente en el agente. |
+| Compras | Confirmar, aprobar, enviar e imprimir requieren proveedor y algún producto con cantidad positiva. Recibir aparece con recepciones abiertas; al cerrarlas queda el acceso al historial, sin duplicar ambos botones. |
+| Inventario | Una impresión MIGAL al estar listo o finalizado. Devolver solo después de validar. Comprobar disponibilidad se conserva: reserva stock y es diferente de una consulta del agente. |
+| Finanzas | El recibo se imprime para pagos en proceso o pagados. Registrar y aplicar pagos se conserva con sus permisos y etapas. |
+| CRM | Crear cotización solo en una oportunidad activa; consultar cotizaciones cuando existen. Se conservan convertir, ganar, perder y restaurar según las condiciones nativas. |
+| Punto de venta, Solicitudes y Reportes | Sin duplicados equivalentes en el agente: se conservan las acciones de operación, autorización, historial e impresión. |
+
+Los ajustes heredan las vistas en módulos propios. No modifican el núcleo de Odoo, las herramientas de los agentes ni los permisos. Ocultar un acceso no reemplaza las validaciones del servidor.

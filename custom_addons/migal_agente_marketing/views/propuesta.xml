@@ -1,0 +1,21 @@
+<odoo>
+    <record id="beneficio_list" model="ir.ui.view"><field name="name">migal.marketing.beneficio.list</field><field name="model">migal.marketing.beneficio</field><field name="arch" type="xml"><list delete="0"><field name="name"/><field name="desde"/><field name="hasta"/><field name="min_clientes"/><field name="min_ventas"/><field name="currency_id" column_invisible="True"/><field name="state" widget="badge"/></list></field></record>
+    <record id="beneficio_form" model="ir.ui.view"><field name="name">migal.marketing.beneficio.form</field><field name="model">migal.marketing.beneficio</field><field name="arch" type="xml">
+        <form string="Beneficio definido por Gerencia" delete="0"><header><button name="action_activar" type="object" string="Activar política revisada" class="btn-primary" invisible="state != 'draft'" groups="sales_team.group_sale_manager"/><button name="action_retirar" type="object" string="Retirar política" invisible="state != 'active'" groups="sales_team.group_sale_manager"/><field name="state" widget="statusbar"/></header><sheet>
+        <group><field name="name" readonly="state != 'draft'"/><field name="company_id" readonly="state != 'draft'" groups="base.group_multi_company"/><field name="currency_id" invisible="1"/><field name="desde" readonly="state != 'draft'"/><field name="hasta" readonly="state != 'draft'"/></group>
+        <field name="condiciones" placeholder="Qué beneficio se ofrece, sus límites y cómo se entrega" readonly="state != 'draft'"/>
+        <group string="Criterios verificables: se deben cumplir ambos mínimos definidos"><field name="dias" readonly="state != 'draft'"/><field name="min_clientes" readonly="state != 'draft'"/><field name="min_ventas" readonly="state != 'draft'"/><field name="intervalo_dias" readonly="state != 'draft'"/></group></sheet><chatter/></form>
+    </field></record>
+    <record id="propuesta_form" model="ir.ui.view"><field name="name">migal.marketing.propuesta.form</field><field name="model">migal.marketing.propuesta</field><field name="arch" type="xml">
+        <form string="Revisar propuesta comercial" create="0" delete="0"><header>
+        <button name="action_solicitar_revision" type="object" string="Solicitar revisión de Gerencia" class="btn-primary" invisible="state != 'draft' or tipo == 'relacion'"/>
+        <button name="action_aprobar" type="object" string="Aprobar propuesta revisada" class="btn-primary" invisible="state != 'submitted'" groups="sales_team.group_sale_manager"/>
+        <button name="action_agendar" type="object" string="Programar contacto" class="btn-primary" invisible="not ((tipo == 'relacion' and state == 'draft') or state == 'approved')"/>
+        <button name="action_contactado" type="object" string="Registrar contacto realizado" invisible="not (state in ('agendado','approved') or (tipo == 'relacion' and state == 'draft'))"/>
+        <button name="action_otorgado" type="object" string="Registrar beneficio entregado" invisible="tipo != 'beneficio' or state not in ('approved','agendado','contactado')" groups="sales_team.group_sale_manager"/>
+        <button name="action_descartar" type="object" string="Descartar" invisible="state in ('contactado','otorgado','descartado')"/><field name="state" widget="statusbar"/></header>
+        <sheet><group><field name="name" readonly="1"/><field name="tipo" readonly="1"/><field name="destinatario_id" readonly="1"/><field name="hasta" readonly="1"/><field name="politica_id" readonly="1" invisible="tipo != 'beneficio'"/><field name="producto_ids" widget="many2many_tags" readonly="1" invisible="tipo != 'promocion'"/></group>
+        <field name="fundamento" readonly="1"/><field name="condiciones" readonly="1" invisible="tipo != 'beneficio'"/><field name="mensaje" readonly="state != 'draft'"/>
+        <group><field name="fecha_actividad" invisible="state not in ('draft','approved')"/><field name="resultado_contacto" placeholder="Resultado de la conversación o constancia del beneficio entregado" readonly="state in ('otorgado','descartado') or (state == 'contactado' and tipo != 'beneficio')"/><field name="approved_by" readonly="1" invisible="not approved_by"/><field name="otorgado_at" readonly="1" invisible="not otorgado_at"/></group></sheet><chatter/></form>
+    </field></record>
+</odoo>

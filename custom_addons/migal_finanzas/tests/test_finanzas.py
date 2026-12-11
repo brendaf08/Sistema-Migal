@@ -204,3 +204,166 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         self.env['migal.pago.proveedor.wizard'].with_user(self.fco).create({
             'order_id': compra.id, 'amount': 25, 'medio_id': self.medio.id}).action_pagar()
         self.assertAlmostEqual(agente.resumen_obligaciones()['datos']['por_pagar'], 675)
+
+    def test_recordatorio_incluye_orden_sin_factura_y_abono(self):
+        self.cobrar(30)
+        agente = self.env['migal.agente.cobranzas'].with_user(self.fco)
+        datos = agente.borrador_recordatorio_pago(str(self.cliente.id))['datos']
+        self.assertTrue(datos['tiene_deuda'])
+        self.assertAlmostEqual(datos['monto_total'], 70)
+        self.assertEqual(datos['comprobantes'][0]['documento'], self.orden.name)
+        self.assertFalse(datos['envio_automatico'])
+        self.assertIn('sin fecha acordada', datos['borrador'])
+        self.assertAlmostEqual(datos['saldo_neto_cliente'], self.saldo())
+
+    def test_prioridad_comercial_fecha_vencida_y_sin_fecha(self):
+        agente = self.env['migal.agente.cobranzas'].with_user(self.fco)
+        self.assertNotIn(self.orden.name, [c['documento'] for c in agente.lista_priorizada_cobranza()['datos']['cuentas']])
+        self.orden.migal_fecha_vencimiento = fields.Date.today() - timedelta(days=5)
+        cuenta = next(c for c in agente.lista_priorizada_cobranza()['datos']['cuentas'] if c['documento'] == self.orden.name)
+        self.assertAlmostEqual(cuenta['monto_vencido'], 100)
+        self.assertEqual(cuenta['dias_vencidos'], 5)
+        self.cobrar(100)
+        self.assertNotIn(self.orden.name, [c['documento'] for c in agente.lista_priorizada_cobranza()['datos']['cuentas']])
+
+    def test_recordatorio_conserva_residual_anterior_y_no_duplica_orden(self):
+        factura = self.factura_anterior(100)
+        factura.button_draft()
+        factura.invoice_line_ids.sale_line_ids = [Command.set(self.orden.order_line.ids)]
+        factura.action_post()
+        self.pago_anterior(factura, 40)
+        datos = self.env['migal.agente.cobranzas'].with_user(self.fco).borrador_recordatorio_pago(str(self.cliente.id))['datos']
+        self.assertAlmostEqual(datos['monto_total'], 60)
+        self.assertEqual(len(datos['comprobantes']), 1)
+
+    def test_recordatorio_sin_rol_y_cancelacion(self):
+        with self.assertRaises(AccessError):
+            self.env['migal.agente.cobranzas'].with_user(self.sin_rol)._documentos_comerciales(self.cliente)
+        self.cobrar(30)
+        self.orden.action_cancel()
+        datos = self.env['migal.agente.cobranzas'].with_user(self.fco).borrador_recordatorio_pago(str(self.cliente.id))['datos']
+        self.assertFalse(datos['tiene_deuda'])
+        self.assertEqual(datos['monto_total'], 0)
+
+    def test_recordatorio_masivo_sigue_bloqueado(self):
+        res = self.env['migal.agente.cobranzas'].with_user(self.fco).borrador_recordatorio_pago('todos')
+        self.assertEqual(res['estado'], 'bloqueado')
+
+    def test_ayuda_no_confirma_ni_registra_dinero(self):
+        before = self.env['account.payment'].search_count([])
+        action = self.orden.action_migal_que_falta()
+        self.assertEqual(action['target'], 'new')
+        ayuda = self.env[action['res_model']].browse(action['res_id'])
+        self.assertIn('100', ayuda.texto)
+        self.assertEqual(self.orden.state, 'sale')
+        self.assertEqual(self.env['account.payment'].search_count([]), before)
+        self.assertFalse(self.orden.invoice_ids)
+
+    def test_siguiente_paso_distingue_cobro_y_documento(self):
+        self.assertIn('Falta cobrar', self.orden.migal_paso_actual)
+        self.cobrar(100)
+        self.assertIn('completos', self.orden.migal_paso_actual)
+        self.orden.migal_comprobante_externo = 'receipt_pending'
+        self.assertIn('Key Fácil', self.orden.migal_paso_actual)
+        self.assertEqual(self.orden.migal_entrega_pendiente, 'Sin cantidades pendientes de entrega.')
+
+    def test_explicacion_saldo_restringida_y_sin_pagos_nuevos(self):
+        with self.assertRaises(AccessError):
+            self.orden.with_user(self.sin_rol).action_migal_explicar_saldo()
+        action = self.orden.with_user(self.fco).action_migal_explicar_saldo()
+        self.assertIn('100', self.env[action['res_model']].browse(action['res_id']).texto)
+
+    def test_recepcion_desde_compra_abre_documento_existente(self):
+        producto = self.env['product.product'].create({'name': '[PRUEBA] Producto recibido', 'type': 'consu', 'is_storable': True})
+        compra = self.env['purchase.order'].create({'partner_id': self.cliente.id,
+            'order_line': [Command.create({'product_id': producto.id, 'product_qty': 4,
+                'price_unit': 10, 'tax_ids': [Command.clear()], 'date_planned': fields.Datetime.now()})]})
+        compra.button_confirm()
+        action = compra.action_migal_recepciones_operacion()
+        self.assertEqual(action['res_id'], compra.picking_ids.id)
+        self.assertEqual(action['target'], 'new')
+        self.assertIn('Falta recibir', compra.migal_compra_paso)
+        self.assertNotEqual(compra.picking_ids.state, 'done')
+        self.assertTrue(compra.migal_recepcion_abierta)
+        compra.picking_ids.action_cancel()
+        self.assertFalse(compra.migal_recepcion_abierta)
+        self.assertTrue(compra.picking_ids)  # El historial no se elimina.
+
+    def test_cobro_muestra_adelanto_y_vuelve_sin_duplicar(self):
+        w = self.env['migal.venta.cobro.wizard'].with_user(self.fco).create({
+            'order_id': self.orden.id, 'amount': 30, 'medio_id': self.medio.id})
+        self.assertAlmostEqual(w.saldo_anterior, 100)
+        self.assertAlmostEqual(w.saldo_despues, 70)
+        action = w.action_registrar()
+        self.assertEqual(action['res_id'], self.orden.id)
+        self.assertEqual(self.fco.migal_medio_habitual_id, self.medio)
+        payment = w.payment_id
+        w.action_registrar()
+        self.assertEqual(w.payment_id, payment)
+        self.assertAlmostEqual(self.saldo(), 70)
+
+    def test_resumen_keyfacil_es_solo_texto(self):
+        count = self.env['account.move'].search_count([])
+        action = self.orden.action_migal_resumen_keyfacil()
+        texto = self.env[action['res_model']].browse(action['res_id']).texto
+        self.assertIn(self.orden.name, texto)
+        self.assertIn('Total de la operación', texto)
+        self.assertEqual(self.env['account.move'].search_count([]), count)
+        self.assertFalse(self.orden.invoice_ids)
+
+    def test_formularios_sin_bloques_de_ayuda_ni_productos_habituales(self):
+        from lxml import etree
+        for model in ('sale.order', 'purchase.order', 'stock.picking'):
+            arch = etree.fromstring(self.env[model].get_view(view_type='form')['arch'])
+            for method in ('action_migal_que_falta', 'action_migal_preparar_contacto',
+                           'action_migal_explicar_saldo', 'action_migal_productos_habituales',
+                           'action_migal_ayuda_compra', 'action_migal_ayuda_movimiento',
+                           'action_migal_guardar_borrador'):
+                self.assertFalse(arch.xpath("//button[@name='%s']" % method), (model, method))
+            self.assertFalse(arch.xpath("//strong[normalize-space()='Siguiente paso']"))
+
+    def test_acciones_visibles_solo_en_la_etapa_correspondiente(self):
+        from lxml import etree
+        from odoo.tools.safe_eval import safe_eval
+        arch = self.env.ref('sale.view_order_form')._get_combined_arch()
+        data = {'id': False, 'state': 'draft', 'migal_cotizacion_lista': False,
+                'migal_solicitud_activa': False, 'context': {}, 'migal_solicitud_id': False}
+        def hidden(name):
+            node = arch.xpath("//button[@name='%s']" % name)[0]
+            return safe_eval(node.get('invisible'), data)
+        for name in ('action_migal_crear_solicitud','action_migal_whatsapp','action_migal_escanear_lista','action_migal_imprimir',
+                     'action_migal_abrir_solicitud','action_migal_ir_orden'):
+            self.assertTrue(hidden(name),name)
+        data.update(id=1,migal_cotizacion_lista=True)
+        self.assertFalse(hidden('action_migal_crear_solicitud'))
+        self.assertTrue(hidden('action_migal_whatsapp'))
+        self.assertTrue(hidden('action_migal_escanear_lista'))
+        data['migal_solicitud_activa']=True
+        self.assertTrue(hidden('action_migal_crear_solicitud'))
+        self.assertTrue(hidden('action_migal_whatsapp'))
+        data.update(state='sale',migal_solicitud_id=1)
+        self.assertTrue(hidden('action_migal_crear_solicitud'))
+        self.assertFalse(hidden('action_migal_abrir_solicitud'))
+        summary=arch.xpath("//section[@name='migal_venta_seguimiento']")[0]
+        self.assertFalse(safe_eval(summary.get('invisible'),data))
+        data['state']='draft'
+        self.assertTrue(safe_eval(summary.get('invisible'),data))
+
+    def test_cotizacion_lista_no_considera_notas_o_cantidades_cero(self):
+        self.assertTrue(self.orden.migal_cotizacion_lista)
+        self.orden.action_cancel()
+        self.orden.action_draft()
+        self.orden.order_line.product_uom_qty=0
+        self.assertFalse(self.orden.migal_cotizacion_lista)
+
+    def test_acciones_operativas_se_conservan_con_su_etapa(self):
+        from odoo.tools.safe_eval import safe_eval
+        partner = self.env.ref('base.view_partner_form')._get_combined_arch()
+        for button in partner.xpath("//button[@name='action_migal_estado_cuenta']"):
+            self.assertTrue(safe_eval(button.get('invisible', 'False'), {}))
+        compra = self.env.ref('purchase.purchase_order_form')._get_combined_arch()
+        pago = compra.xpath("//header/button[@name='action_migal_pagar']")[0]
+        for state, saldo, hidden in [('draft', 100, True), ('purchase', 100, False),
+                                      ('purchase', 0, True), ('cancel', 100, True)]:
+            self.assertEqual(safe_eval(pago.get('invisible'), {'state': state, 'migal_saldo': saldo}), hidden)
+        self.assertEqual(pago.get('groups'), 'account.group_account_invoice')
