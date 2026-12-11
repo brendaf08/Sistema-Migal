@@ -14,8 +14,11 @@
             'migal_tema/static/src/base.scss',
             'migal_tema/static/src/estructura.scss',
             'migal_tema/static/src/vistas.scss',
+            'migal_tema/static/src/inicio.scss',
             'migal_tema/static/src/menu.js',
             'migal_tema/static/src/menu.xml',
+            'migal_tema/static/src/inicio.js',
+            'migal_tema/static/src/inicio.xml',
         ],
         'web.assets_frontend': [
             'migal_tema/static/src/fuentes.scss',

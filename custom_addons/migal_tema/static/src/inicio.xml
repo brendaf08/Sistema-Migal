@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="migal_tema.Inicio">
+        <main class="o_mt_inicio">
+            <div class="o_mt_inicio_cuerpo">
+                <header class="o_mt_inicio_cab">
+                    <div>
+                        <h1>Mi trabajo</h1>
+                        <p t-esc="resumen"/>
+                    </div>
+                    <button t-if="tema.puedeCotizar" class="btn btn-primary btn-lg" t-on-click="nuevaCotizacion">
+                        <i class="fa fa-plus me-2" aria-hidden="true"/>Nueva cotización
+                    </button>
+                </header>
+
+                <div t-if="state.error" class="alert alert-warning" role="alert">
+                    Parte de la información no pudo cargarse. Los documentos siguen disponibles desde cada aplicación.
+                </div>
+
+                <section t-foreach="flujos" t-as="flujo" t-key="flujo.id" class="o_mt_flujo" t-att-data-area="flujo.id">
+                    <div class="o_mt_flujo_area">
+                        <h2 t-esc="flujo.nombre"/>
+                        <span t-esc="flujo.detalle"/>
+                    </div>
+                    <ul class="o_mt_etapas">
+                        <li t-foreach="flujo.cards" t-as="card" t-key="card.title">
+                            <button class="o_mt_etapa" t-att-class="{o_mt_vacia: !card.total}"
+                                    t-att-title="card.description" t-on-click="() => this.open(card)">
+                                <span class="o_mt_cifra" t-esc="card.total === null ? '—' : card.total"/>
+                                <span class="o_mt_cota" aria-hidden="true"/>
+                                <strong t-esc="card.title"/>
+                                <small t-esc="card.description"/>
+                            </button>
+                        </li>
+                    </ul>
+                </section>
+
+                <section t-if="tema.filas.length" class="o_mt_revisar">
+                    <h2>Para revisar</h2>
+                    <ul>
+                        <li t-foreach="tema.filas" t-as="fila" t-key="fila.clave">
+                            <button t-on-click="() => this.abrirFila(fila)">
+                                <strong class="o_mt_numero" t-esc="fila.numero"/>
+                                <span class="o_mt_tercero" t-esc="fila.tercero"/>
+                                <span class="o_mt_etiqueta" t-att-class="{o_mt_atrasada: fila.atrasada}" t-esc="fila.etiqueta"/>
+                                <span class="o_mt_valor" t-esc="fila.valor"/>
+                            </button>
+                        </li>
+                    </ul>
+                </section>
+
+                <p t-if="!state.cards.length" class="mt-4 text-muted">
+                    Los accesos de configuración están disponibles en el menú de aplicaciones.
+                </p>
+            </div>
+        </main>
+    </t>
+</templates>
