@@ -1,0 +1,93 @@
+// Valores compartidos, tipografía y controles.
+.o_web_client {
+    --mt-tinta: #101a2e;
+    --mt-tinta-2: #46536f;
+    --mt-marino: #0b2a6b;
+    --mt-azul: #1b57d0;
+    --mt-azul-oscuro: #1546ab;
+    --mt-azul-claro: #e8effd;
+    --mt-fondo: #eef2f8;
+    --mt-suave: #f6f8fc;
+    --mt-linea: #d3dcec;
+    --mt-linea-fuerte: #b3c1de;
+    --mt-ventas: #1b57d0;
+    --mt-compras: #6d3fc0;
+    --mt-almacen: #0b6e67;
+    --mt-finanzas: #8f5300;
+    --mt-titulo: "Barlow Semi Condensed", "Barlow", sans-serif;
+
+    // Valores que migal_ui consume.
+    --migal-azul: #1b57d0;
+    --migal-tinta: #101a2e;
+    --migal-plano: #eef2f8;
+    --migal-borde: #d3dcec;
+    --migal-sidebar-width: 244px;
+    --o-webclient-background-color: #eef2f8;
+
+    -webkit-font-smoothing: antialiased;
+    scrollbar-color: #b3c1de transparent;
+    accent-color: #1b57d0;
+
+    ::selection { background: #cbdafc; color: #101a2e; }
+
+    :is(input, textarea, [contenteditable]) { caret-color: var(--mt-azul); }
+
+    :is(h1, h2, h3, .modal-title) {
+        font-family: var(--mt-titulo);
+        font-weight: 700;
+        text-wrap: balance;
+    }
+
+    :is(.o_list_table, .o_field_monetary, .o_field_float, .o_field_integer, .o_pager, .oe_subtotal_footer) {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .btn {
+        font-weight: 600;
+        transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out;
+    }
+
+    .btn-secondary {
+        background-color: #fff;
+        border-color: var(--mt-linea-fuerte);
+        color: var(--mt-tinta);
+
+        &:hover, &:focus-visible {
+            background-color: var(--mt-azul-claro);
+            border-color: var(--mt-azul);
+            color: var(--mt-azul-oscuro);
+        }
+
+        &.active, &:active {
+            background-color: var(--mt-azul-claro);
+            border-color: var(--mt-azul);
+            color: var(--mt-azul-oscuro);
+        }
+    }
+
+    :is(.btn, .nav-link, .dropdown-item, a):focus-visible {
+        outline: 2px solid var(--mt-azul);
+        outline-offset: 2px;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--mt-azul);
+        box-shadow: 0 0 0 3px #1b57d02e;
+    }
+
+    .dropdown-menu, .o-dropdown--menu, .o_popover {
+        border-color: var(--mt-linea);
+        border-radius: 8px;
+        box-shadow: 0 10px 28px #101a2e24;
+    }
+
+    .modal-content {
+        border-radius: 10px;
+        border: 0;
+        box-shadow: 0 24px 60px #101a2e47;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_web_client .btn { transition: none; }
+}
