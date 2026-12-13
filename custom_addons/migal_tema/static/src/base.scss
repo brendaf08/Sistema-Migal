@@ -14,7 +14,7 @@
     --mt-compras: #6d3fc0;
     --mt-almacen: #0b6e67;
     --mt-finanzas: #8f5300;
-    --mt-titulo: "Barlow Semi Condensed", "Barlow", sans-serif;
+    --mt-titulo: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
     // Valores que migal_ui consume.
     --migal-azul: #1b57d0;
@@ -34,11 +34,14 @@
 
     :is(h1, h2, h3, .modal-title) {
         font-family: var(--mt-titulo);
-        font-weight: 700;
+        font-weight: 600;
+        letter-spacing: -.015em;
         text-wrap: balance;
     }
 
-    :is(.o_list_table, .o_field_monetary, .o_field_float, .o_field_integer, .o_pager, .oe_subtotal_footer) {
+    // Cifras tabulares en listas, importes e identificadores (el cero de Plex es más angosto que la letra O).
+    :is(.o_list_table, .o_field_monetary, .o_field_float, .o_field_integer, .o_pager, .oe_subtotal_footer,
+        .o_form_view .oe_title, .o_field_widget[name="name"], .o_mt_cifra, .o_mt_valor) {
         font-variant-numeric: tabular-nums;
     }
 
