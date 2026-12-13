@@ -9,8 +9,10 @@ class Credito(models.AbstractModel):
     def consultar_situacion_credito(self, cliente):
         partners=self.env['migal.agente.tool.estado.cuenta']._buscar_cliente(cliente)
         if len(partners)!=1:
-            return self._resultado(False,'ambiguo' if partners else 'error','Identificar cliente',
-                'Indique un cliente único.',datos={'candidatos_ids':partners.ids})
+            return self._resultado(False,'ambiguo' if partners else 'no_encontrado','Identificar cliente',
+                ('Hay %s clientes con ese nombre; indique el nombre completo o el RUC.' % len(partners)) if partners
+                else 'No encontré ningún cliente con «%s». Revise el nombre o use el RUC.' % cliente,
+                datos={'candidatos_ids':partners.ids})
         d=self.env['migal.finanzas']._situacion(partners)
         limite=partners.credit_limit if 'credit_limit' in partners._fields else 0
         d.update(cliente=partners.display_name,limite_credito=limite,excede_limite=bool(limite and d['deuda_total']>limite),
@@ -67,8 +69,10 @@ class EstadoCuenta(models.AbstractModel):
             raise AccessError('El estado de cuenta requiere Finanzas o Gerencia.')
         partners = self._buscar_cliente(cliente)
         if len(partners) != 1:
-            return self._resultado(False, 'ambiguo' if partners else 'error', 'Identificar cliente',
-                'Indique un cliente único.', datos={'candidatos_ids': partners.ids})
+            return self._resultado(False, 'ambiguo' if partners else 'no_encontrado', 'Identificar cliente',
+                ('Hay %s clientes con ese nombre; indique el nombre completo o el RUC.' % len(partners)) if partners
+                else 'No encontré ningún cliente con «%s». Revise el nombre o use el RUC.' % cliente,
+                datos={'candidatos_ids': partners.ids})
         partner = partners
         f = self.env['migal.finanzas']
         company = self.env.company
