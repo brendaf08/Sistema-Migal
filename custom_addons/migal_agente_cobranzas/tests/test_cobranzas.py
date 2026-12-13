@@ -4,6 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import Command, fields
+from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
 
@@ -291,6 +292,25 @@ class TestAgenteCobranzas(TransactionCase):
         )
         self.assertEqual(log_masivo.resultado, "bloqueado")
         self.assertIn("RN-022", log_masivo.rule_triggered)
+
+    def test_ev018_vendedor_sin_acceso_contable_escala_a_finanzas(self):
+        """Si quien confirma no lee datos contables, el control RN-004 no se omite en silencio."""
+        cliente = self.env["res.partner"].create({"name": "[PRUEBA] Cliente Revision Pendiente", "credit_limit": 1000.0})
+        payload = {"orden": "[PRUEBA] S99002", "cliente": cliente.name, "monto": 500.0, "lineas": []}
+        agente = self.env["migal.agente.cobranzas"].with_user(self.ven)
+        with patch.object(type(agente), "consultar_situacion_credito", side_effect=AccessError("sin acceso")):
+            res = agente._al_confirmarse_venta(payload)
+        self.assertEqual(res["estado"], "alerta")
+        self.assertEqual(res["escalar_a"], ["FCO", "GER"])
+        self.assertEqual(res["reglas"], ["RN-004"])
+        self.assertTrue(res["datos"]["evaluacion_pendiente"])
+        self.assertFalse(res["datos"]["excede_limite"])
+        self.assertNotIn("1,000", res["mensaje"], "No se revela el límite de crédito al vendedor")
+        log = self.env["migal.agente.log"].sudo().search([
+            ("agente", "=", "cobranzas"), ("canal", "=", "evento"), ("escalation_flag", "=", True),
+            ("input_prompt", "ilike", "S99002")], limit=1)
+        self.assertTrue(log, "La revisión pendiente queda en la bitácora escalada a Finanzas y Gerencia")
+        self.assertEqual(set(log.escalated_to.split(",")), {"FCO", "GER"})
 
     def test_ev018_alerta_si_supera_limite_credito(self):
         producto = self.env["product.product"].create({"name": "[PRUEBA] Producto EV-018", "list_price": 100})
