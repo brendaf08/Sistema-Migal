@@ -11,6 +11,7 @@ Correspondencia rol MIGAL -> grupo Odoo (Odoo 19 Community):
 - FCO: ``account.group_account_invoice``
 - GER: ``sales_team.group_sale_manager``
 """
+from . import errores
 
 ROLE_GROUPS = {
     # Roles oficiales: arquitectura/seguridad/modelo-autorizacion.md
@@ -178,19 +179,24 @@ def validate_args(tool_name, args, spec=None):
     unknown = set(args) - set(props)
     if unknown and not schema.get("additionalProperties", True):
         raise ToolInputError("Parámetros no permitidos: %s" % ", ".join(sorted(unknown)))
+    def _vacio(valor):
+        return valor in (None, "") or (isinstance(valor, str) and not errores.limpiar_texto(valor).strip())
+
     for req in schema.get("required", []):
-        if args.get(req) in (None, ""):
+        if _vacio(args.get(req)):
             raise ToolInputError("Falta el parámetro obligatorio «%s»." % req)
     clean = {}
     for key, value in args.items():
-        if value in (None, ""):
+        if _vacio(value):
             continue
         spec = props[key]
         if spec["type"] in ("integer", "number"):
             try:
                 value = int(value) if spec["type"] == "integer" else float(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 raise ToolInputError("«%s» debe ser un número." % key)
+            if not errores.es_finito(float(value)):
+                raise ToolInputError("«%s» debe ser un número finito." % key)
             if "minimum" in spec and value < spec["minimum"] or "maximum" in spec and value > spec["maximum"]:
                 raise ToolInputError("Valor fuera de rango para «%s»." % key)
         elif spec["type"] == "boolean":
@@ -198,7 +204,7 @@ def validate_args(tool_name, args, spec=None):
         elif spec["type"] == "string":
             if not isinstance(value, str):
                 raise ToolInputError("«%s» debe ser texto." % key)
-            value = value.strip()
+            value = errores.limpiar_texto(value, maximo=10 ** 6).strip()
             if len(value) > spec.get("maxLength", 500) or len(value) < spec.get("minLength", 0):
                 raise ToolInputError("Longitud no válida para «%s»." % key)
             if spec.get("pattern") and not re.match(spec["pattern"], value):
