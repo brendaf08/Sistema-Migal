@@ -31,8 +31,15 @@ TOOL_IMPL = {
     "compartir_estado_cuenta": ("migal.agente.tool.estado.cuenta", "compartir"),
 }
 
+def _icono_fa(nombre, clase=""):
+    """Icono Font Awesome como marcado seguro; sustituye a los emojis en las respuestas del asistente."""
+    return Markup("<i class='fa fa-%s%s' aria-hidden='true'></i>") % (nombre, (" " + clase) if clase else "")
+
+
 ESTADO_ICONO = {
-    "stock": "🟢", "reposicion": "🟡", "regla": "🔵", "faltante": "🔴", "no_inventariable": "⚪",
+    "stock": _icono_fa("circle", "text-success"), "reposicion": _icono_fa("circle", "text-warning"),
+    "regla": _icono_fa("circle", "text-primary"), "faltante": _icono_fa("circle", "text-danger"),
+    "no_inventariable": _icono_fa("circle-o", "text-muted"),
 }
 
 
@@ -348,7 +355,7 @@ class MigalAgente(models.AbstractModel):
             Markup("<li><b>%s.</b> %s%s</li>") % (o["n"], o["ref"], (" · %s" % o["doc"]) if o["doc"] else "")
             for o in opciones)
         html = Markup(
-            "<p>👥 Hay <b>%s clientes</b> que coinciden con «%s». ¿De cuál se trata?</p>"
+            "<p><i class='fa fa-users' aria-hidden='true'></i> Hay <b>%s clientes</b> que coinciden con «%s». ¿De cuál se trata?</p>"
             "<ul style='list-style:none;padding-left:4px'>%s</ul>"
             "<p><small>Responda con el número o con el nombre.</small></p>") % (
             len(opciones), resultado["datos"].get("cliente", ""), items)
@@ -424,7 +431,7 @@ class MigalAgente(models.AbstractModel):
         if etapa == "cliente":
             partner = self.env["res.partner"].search([("id", "=", opcion["partner_id"])])
             if not partner:
-                html = Markup("<p>⚠️ Ya no tengo acceso a ese cliente. Vuelva a consultarlo.</p>")
+                html = Markup("<p><i class='fa fa-exclamation-triangle text-warning' aria-hidden='true'></i> Ya no tengo acceso a ese cliente. Vuelva a consultarlo.</p>")
                 log = self._registrar(texto, canal, "reglas", [], html, resultado="error", session_id=session_id)
                 return html, log
             args = dict(args, cliente=partner.vat or partner.name)
@@ -433,7 +440,7 @@ class MigalAgente(models.AbstractModel):
                                    [self.ejecutar_herramienta(nombre, args, traza=traza)])
         order = self.env["sale.order"].with_context(active_test=False).search([("id", "=", opcion["order_id"])])
         if not order:
-            html = Markup("<p>⚠️ Ya no tengo acceso a la cotización %s. Vuelva a consultarla.</p>") % opcion["ref"]
+            html = Markup("<p><i class='fa fa-exclamation-triangle text-warning' aria-hidden='true'></i> Ya no tengo acceso a la cotización %s. Vuelva a consultarla.</p>") % opcion["ref"]
             log = self._registrar(texto, canal, "reglas", [], html, resultado="error", session_id=session_id)
             return html, log
         if etapa == "cotizacion":
@@ -552,16 +559,16 @@ class MigalAgente(models.AbstractModel):
             partes.append(Markup("<p><i>%s</i></p>") % aviso)
         partes.append(Markup(
             "<p>Hola, soy el <b>Agente MIGAL</b>. Escríbame como le resulte cómodo, por ejemplo:</p><ul>"
-            "<li>📄 <b>Ver una cotización</b>: «cotización de Luis» o «S00573». Si hay varias, le muestro la "
+            "<li><i class='fa fa-file-text-o' aria-hidden='true'></i> <b>Ver una cotización</b>: «cotización de Luis» o «S00573». Si hay varias, le muestro la "
             "lista y usted elige («1», «la segunda» o «la más reciente»).</li>"
-            "<li>📲 <b>Enviar por WhatsApp</b>: «mándale la cotización a Luis por WhatsApp». Cuando la envíe, "
+            "<li><i class='fa fa-whatsapp text-success' aria-hidden='true'></i> <b>Enviar por WhatsApp</b>: «mándale la cotización a Luis por WhatsApp». Cuando la envíe, "
             "dígame «ya la envié».</li>"
-            "<li>🔳 <b>QR para el cliente</b>: «qr de la cotización de Luis» para que la vea en su celular.</li>"
-            "<li>📦 <b>Stock de una cotización</b>: «¿hay stock para la cotización de Luis?» o "
+            "<li><i class='fa fa-qrcode' aria-hidden='true'></i> <b>QR para el cliente</b>: «qr de la cotización de Luis» para que la vea en su celular.</li>"
+            "<li><i class='fa fa-cubes' aria-hidden='true'></i> <b>Stock de una cotización</b>: «¿hay stock para la cotización de Luis?» o "
             "«cobertura S00573 para el 20/11».</li>"
-            "<li>💰 <b>Estado de cuenta y pagos</b>: «cuánto debe Luis», «historial de pagos de Luis» o "
+            "<li><i class='fa fa-money' aria-hidden='true'></i> <b>Estado de cuenta y pagos</b>: «cuánto debe Luis», «historial de pagos de Luis» o "
             "«estado de cuenta de Luis de octubre».</li>"
-            "<li>📷 <b>Lista de productos del cliente</b>: en la cotización pulse «Escanear lista», suba la foto o "
+            "<li><i class='fa fa-camera' aria-hidden='true'></i> <b>Lista de productos del cliente</b>: en la cotización pulse «Escanear lista», suba la foto o "
             "pegue el texto y le propongo cada producto con su % de coincidencia.</li>"
             "</ul>"))
         return Markup("").join(partes)
@@ -580,13 +587,15 @@ class MigalAgente(models.AbstractModel):
             Markup("<li><b>%s</b>: %s → escalado a <b>%s</b>.</li>") % (v["regla"], v["motivo"], v["escalar_a"])
             for v in vetos)
         return Markup(
-            "<p>⛔ <b>Solicitud bloqueada por los controles del agente.</b></p><ul>%s</ul>"
+            "<p><i class='fa fa-ban text-danger' aria-hidden='true'></i> <b>Solicitud bloqueada por los controles del agente.</b></p><ul>%s</ul>"
             "<p>No se realizó ningún cambio en Odoo. Puede informar al cliente que la condición está en "
             "revisión.</p>") % filas
 
     def render_resultado(self, res, *, incluir_encabezado=True):
-        icono = "✅" if res.get("ok") else (
-            "🔒" if res.get("estado") == "sin_permiso" else "🔎" if res.get("estado") == "sin_resultados" else "⚠️")
+        icono = _icono_fa("check-circle", "text-success") if res.get("ok") else (
+            _icono_fa("lock", "text-muted") if res.get("estado") == "sin_permiso"
+            else _icono_fa("search", "text-muted") if res.get("estado") == "sin_resultados"
+            else _icono_fa("exclamation-triangle", "text-warning"))
         partes = []
         estado = res.get("estado")
         controles = res.get("controles") or []
@@ -611,7 +620,7 @@ class MigalAgente(models.AbstractModel):
             partes.append(Markup("<p>%s <b>%s</b><br/>%s</p>") % (icono, res.get("titulo", ""), res.get("mensaje", "")))
         if controles:
             partes.append(Markup("<ul>%s</ul>") % Markup("").join(
-                Markup("<li>%s %s: %s</li>") % ("✔" if c["ok"] else "✖", c["control"], c["detalle"])
+                Markup("<li>%s %s: %s</li>") % (_icono_fa("check", "text-success") if c["ok"] else _icono_fa("times", "text-danger"), c["control"], c["detalle"])
                 for c in controles))
         if res.get("ok"):
             renderer = {
@@ -643,14 +652,14 @@ class MigalAgente(models.AbstractModel):
             elif datos.get("opciones"):
                 partes.append(self._render_opciones(datos, ""))
         for aviso in res.get("avisos") or []:
-            partes.append(Markup("<p><small>ℹ️ %s</small></p>") % aviso)
+            partes.append(Markup("<p><small><i class='fa fa-info-circle text-info' aria-hidden='true'></i> %s</small></p>") % aviso)
         if res.get("escalar_a"):
             partes.append(Markup("<p><small>Escalado a: %s</small></p>") % ", ".join(res["escalar_a"]))
         return Markup("").join(partes)
 
     def _render_whatsapp(self, d):
         return Markup(
-            "<p><a href='%s' target='_blank' rel='noopener'>📲 Abrir chat de WhatsApp con %s</a></p>"
+            "<p><a href='%s' target='_blank' rel='noopener'><i class='fa fa-whatsapp text-success' aria-hidden='true'></i> Abrir chat de WhatsApp con %s</a></p>"
             "<blockquote>%s</blockquote>"
             "<p><small>Adjunte el PDF de la cotización antes de enviar. Luego escriba «registrar envío %s».</small></p>"
         ) % (d["enlace_whatsapp"], d["telefono"], d["mensaje"], d["cotizacion"])
@@ -672,11 +681,12 @@ class MigalAgente(models.AbstractModel):
             "<table class='table table-sm table-bordered'><thead><tr><th>Producto</th><th>Pide</th>"
             "<th>Libre</th><th>Llega a tiempo</th><th>Falta</th><th>Resultado</th><th>Se cubre</th></tr></thead>"
             "<tbody>%s</tbody></table>"
-            "<p><small>🟢 stock · 🟡 reposición prevista · 🔵 regla habitual · 🔴 faltante · «Libre» descuenta lo "
+            "<p><small>%s stock · %s reposición prevista · %s regla habitual · %s faltante · «Libre» descuenta lo "
             "comprometido en otras ventas</small></p>") % (
-            d["almacen"], d["fecha_requerida"], d["origen_fecha"], filas)
+            d["almacen"], d["fecha_requerida"], d["origen_fecha"], filas,
+            ESTADO_ICONO["stock"], ESTADO_ICONO["reposicion"], ESTADO_ICONO["regla"], ESTADO_ICONO["faltante"])
         if d.get("fecha_atencion"):
-            html += Markup("<p>📅 <b>Fecha estimada para atender todo: %s</b> (no garantizada)</p>") % (
+            html += Markup("<p><i class='fa fa-calendar' aria-hidden='true'></i> <b>Fecha estimada para atender todo: %s</b> (no garantizada)</p>") % (
                 "%s/%s/%s" % (d["fecha_atencion"][8:10], d["fecha_atencion"][5:7], d["fecha_atencion"][:4]))
         if d.get("mensaje_cliente"):
             html += Markup("<p><small><b>Mensaje sugerido para el cliente:</b></small></p><blockquote>%s</blockquote>") % (
@@ -713,7 +723,7 @@ class MigalAgente(models.AbstractModel):
             d.get("fecha_hasta_txt") or d["fecha_hasta"], _money(d["saldo_periodo"], s))
         if antig:
             html += Markup("<p><b>Antigüedad de la deuda</b></p><ul>%s</ul>") % antig
-        html += Markup("<p>💰 <b>Total pendiente: %s</b>%s</p>") % (
+        html += Markup("<p><i class='fa fa-money' aria-hidden='true'></i> <b>Total pendiente: %s</b>%s</p>") % (
             _money(d["total_pendiente"], s),
             Markup(" · <span style='color:#c0392b'>plazo excedido %s</span>") % _money(d["total_vencido"], s)
             if d["total_vencido"] else "")
@@ -756,16 +766,16 @@ class MigalAgente(models.AbstractModel):
         grupos = {}
         for o in d["opciones"]:
             grupos.setdefault(o["cliente"], []).append(o)
-        partes = [Markup("<p>🔎 Encontré <b>%s cotizaciones abiertas</b> que coinciden con «%s». %s</p>") % (
+        partes = [Markup("<p><i class='fa fa-search text-muted' aria-hidden='true'></i> Encontré <b>%s cotizaciones abiertas</b> que coinciden con «%s». %s</p>") % (
             len(d["opciones"]), d["cliente_buscado"], pregunta)]
         for cliente, opciones in grupos.items():
             items = []
             for o in opciones:
                 v = dict(o["versiones"][0])
                 if len(o["versiones"]) > 1:
-                    v["extra"] = Markup("<br/><small>📑 %s versiones disponibles</small>") % len(o["versiones"])
+                    v["extra"] = Markup("<br/><small><i class='fa fa-files-o' aria-hidden='true'></i> %s versiones disponibles</small>") % len(o["versiones"])
                 items.append(self._li_version(o["n"], v))
-            partes.append(Markup("<p><b>👤 %s</b></p><ul style='list-style:none;padding-left:4px'>%s</ul>") % (
+            partes.append(Markup("<p><b><i class='fa fa-user' aria-hidden='true'></i> %s</b></p><ul style='list-style:none;padding-left:4px'>%s</ul>") % (
                 cliente, Markup("").join(items)))
         partes.append(Markup("<p><small>Responda con el número (por ejemplo «1») o la referencia.</small></p>"))
         return Markup("").join(partes)
@@ -773,7 +783,7 @@ class MigalAgente(models.AbstractModel):
     def _render_versiones(self, fam, opciones, pregunta):
         items = Markup("").join(self._li_version(o["n"], o, mostrar_version=True) for o in opciones)
         return Markup(
-            "<p>📑 La cotización <b>%s</b> de %s tiene <b>%s versiones disponibles</b>. %s</p>"
+            "<p><i class='fa fa-files-o' aria-hidden='true'></i> La cotización <b>%s</b> de %s tiene <b>%s versiones disponibles</b>. %s</p>"
             "<ul style='list-style:none;padding-left:4px'>%s</ul>"
             "<p><small>Responda con el número de la lista, «la más reciente», «versión 1» o la referencia. "
             "Una versión anterior sigue disponible hasta que vence.</small></p>") % (
@@ -792,7 +802,7 @@ class MigalAgente(models.AbstractModel):
         else:
             vig = ("vigente hasta %s" % d["vigencia"]) if d["vigencia"] else "sin fecha de vencimiento"
         html = Markup(
-            "<p>👤 %s%s · Vendedor: %s<br/>📅 Fecha: %s · %s</p>"
+            "<p><i class='fa fa-user' aria-hidden='true'></i> %s%s · Vendedor: %s<br/><i class='fa fa-calendar' aria-hidden='true'></i> Fecha: %s · %s</p>"
             "<table class='table table-sm table-bordered'><thead><tr><th>Producto</th><th>Cantidad</th>"
             "<th>Precio</th><th>Desc.</th><th>Subtotal</th></tr></thead><tbody>%s</tbody></table>"
             "<p>Base imponible %s · Impuestos %s · <b>Total %s</b></p>") % (
@@ -800,7 +810,7 @@ class MigalAgente(models.AbstractModel):
             vig, filas, _money(d["base_imponible"], s), _money(d["impuestos"], s), _money(d["total"], s))
         otras = [v for v in d["versiones"] if v["ref"] != d["cotizacion"]]
         if otras:
-            html += Markup("<p><small>📑 Otras versiones disponibles: %s</small></p>") % Markup(", ").join(
+            html += Markup("<p><small><i class='fa fa-files-o' aria-hidden='true'></i> Otras versiones disponibles: %s</small></p>") % Markup(", ").join(
                 Markup("<b>%s</b> (%s%s)") % (v["ref"], _money(v["total"], v["simbolo"]),
                                                ", más reciente" if v["es_ultima"] else "")
                 for v in otras)

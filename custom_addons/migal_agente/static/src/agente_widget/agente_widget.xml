@@ -40,7 +40,7 @@
                 <div class="o_migal_cuerpo" t-ref="cuerpo">
                     <t t-if="state.ctx">
                         <div class="o_migal_burbuja">
-                            Hola <b t-esc="state.ctx.usuario"/> 👋 <br/>
+                            Hola <b t-esc="state.ctx.usuario"/><br/>
                             <b t-esc="state.ctx.titulo"/>
                             <div class="small text-muted" t-esc="state.ctx.subtitulo"/>
                         </div>
@@ -134,7 +134,7 @@
                             <i t-attf-class="fa {{res.documento.icon}} me-1"/><t t-esc="res.documento.label"/>
                         </button>
                         <div t-if="res.sugerencia" class="o_migal_sugerencia">
-                            <label class="small fw-bold">💬 Mensaje sugerido para el cliente (editable, no es un compromiso)</label>
+                            <label class="small fw-bold"><i class="fa fa-comment-o" aria-hidden="true"/> Mensaje sugerido para el cliente (editable, no es un compromiso)</label>
                             <textarea class="form-control form-control-sm o_migal_mensaje" rows="9" t-model="state.sugerencia"/>
                             <div class="o_migal_botones">
                                 <button class="btn btn-outline-secondary btn-sm" t-on-click="copiarSugerencia">
@@ -203,7 +203,7 @@
                     <h3 class="mb-0"><t t-if="state.resultado.qr.titulo" t-esc="state.resultado.qr.titulo"/><t t-else="">Cotización <t t-esc="state.resultado.qr.cotizacion"/></t></h3>
                     <div class="text-muted"><t t-esc="state.resultado.qr.cliente"/> · <t t-esc="state.resultado.qr.total"/></div>
                     <img t-att-src="state.resultado.qr.imagen" alt="Código QR de la cotización"/>
-                    <div class="fs-5">📱 Escanea con la cámara de tu celular</div>
+                    <div class="fs-5"><i class="fa fa-mobile" aria-hidden="true"/> Escanea con la cámara de tu celular</div>
                     <div t-if="!state.resultado.qr.accesible" class="text-danger small mt-1">
                         No hay publicación activa: el celular no podrá abrirlo (inicie el publicador de cotizaciones).
                     </div>

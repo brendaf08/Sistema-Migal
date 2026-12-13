@@ -11,7 +11,7 @@
                     <field name="order_id"/>
                     <field name="telefono"/>
                     <field name="mensaje" widget="text" placeholder="Mensaje que verá el cliente"/>
-                    <field name="enlace" widget="url" text="📲 Abrir chat de WhatsApp" readonly="1"/>
+                    <field name="enlace" widget="url" text="Abrir chat de WhatsApp" readonly="1"/>
                 </group>
                 <div class="alert alert-info" role="status" invisible="not habilitado">
                     1) Abra el chat con el enlace (puede editar antes el mensaje). 2) Descargue y adjunte el PDF.
