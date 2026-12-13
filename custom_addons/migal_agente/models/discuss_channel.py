@@ -28,7 +28,7 @@ class DiscussChannel(models.Model):
         texto = self.env["migal.agente"]._html_a_texto(body)
         if not texto:
             return
-        html, _log = self.env["migal.agente"].procesar_mensaje(texto, canal="chat", session_id="chat-%s" % self.id)
+        html, _log = self.env["migal.agente"].procesar_mensaje_seguro(texto, canal="chat", session_id="chat-%s" % self.id)
         self.sudo().message_post(
             author_id=agente.id, body=html, message_type="comment",
             subtype_xmlid="mail.mt_comment", silent=True,

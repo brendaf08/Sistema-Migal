@@ -39,7 +39,7 @@ VETOS = [
 
 
 def normalize(text):
-    text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode("ascii")
+    text = unicodedata.normalize("NFKD", text if isinstance(text, str) else str(text or "")).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"\s+", " ", text.lower()).strip()
 
 
