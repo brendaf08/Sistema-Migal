@@ -734,14 +734,34 @@ class AgenteCobranzas(models.AbstractModel):
                 orden or "-",
                 self.env.user.login,
             )
-            return self._resultado(
+            # Quien confirma la venta no lee datos contables: no se eleva el acceso (sin sudo), pero el control de
+            # crédito (RN-004) no debe quedar en silencio; se escala a Finanzas y Gerencia para su revisión manual.
+            pendiente = self._resultado(
                 False,
-                "sin_permiso",
-                "Evaluación de crédito (EV-018)",
-                "El usuario actual no tiene acceso de lectura contable para evaluar el crédito.",
+                "alerta",
+                "Crédito pendiente de revisión (EV-018) · %s" % cliente,
+                "La orden %s de %s por %s se confirmó sin evaluar el límite de crédito, porque quien la confirmó "
+                "no tiene acceso a los datos contables. Finanzas o Gerencia debe revisar el crédito del cliente (RN-004); "
+                "la orden no fue modificada ni cancelada." % (orden or "-", cliente, _soles(monto_venta)),
                 reglas=["RN-004"],
-                datos={"evento": "EV-018", "orden": orden, "cliente": cliente, "excede_limite": False},
+                escalar_a=["FCO", "GER"],
+                datos={"evento": "EV-018", "orden": orden, "cliente": cliente, "monto_venta": monto_venta,
+                       "excede_limite": False, "evaluacion_pendiente": True, "roles_notificados": ["FCO", "GER"]},
             )
+            agente_core = self.env["migal.agente"]
+            agente_core._registrar(
+                "[alerta] EV-018 %s · %s (RN-004, revisión pendiente)" % (orden or "-", cliente),
+                "evento",
+                "reglas",
+                [{"tool": "ev018_credito_pendiente", "agente": self._agente_codigo, "evento": "EV-018",
+                  "orden": orden, "cliente": cliente}],
+                agente_core.render_resultado(pendiente),
+                resultado="ok",
+                reglas=["RN-004"],
+                escalar=["FCO", "GER"],
+                agente=self._agente_codigo,
+            )
+            return pendiente
 
         if not situacion.get("ok"):
             _logger.warning(
