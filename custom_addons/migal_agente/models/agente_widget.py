@@ -9,7 +9,7 @@ import json
 from odoo import api, fields, models
 from odoo.tools import format_amount
 
-from ..agent import contracts, guardrails
+from ..agent import contracts, errores, guardrails
 
 ICONO_COBERTURA = {"stock": "ok", "reposicion": "aviso", "regla": "info", "faltante": "error",
                    "no_inventariable": "info"}
@@ -366,7 +366,8 @@ class MigalAgenteWidget(models.AbstractModel):
     # ------------------------------------------------------------------
     @api.model
     def widget_mensaje(self, texto, res_model=False, res_id=False):
-        texto = (texto or "").strip()
+        texto = errores.limpiar_texto(texto if isinstance(texto, str) else "").strip()
+        res_id = self._id_seguro(res_id) if res_id else False
         if res_model == "sale.order" and res_id:
             order = self.env["sale.order"].browse(res_id).exists()
             from ..agent import intent
@@ -374,5 +375,5 @@ class MigalAgenteWidget(models.AbstractModel):
             if order and "cotizacion" in (self._spec(nombre) or {}).get("input_schema", {}).get("properties", {}) \
                     and not args.get("cotizacion"):
                 texto = "%s %s" % (texto, order.name)
-        html, log = self.procesar_mensaje(texto, canal="widget", session_id="widget-%s" % self.env.uid)
+        html, log = self.procesar_mensaje_seguro(texto, canal="widget", session_id="widget-%s" % self.env.uid)
         return {"html": str(html), "resultado": log.resultado}

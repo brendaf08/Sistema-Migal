@@ -15,9 +15,8 @@ import uuid
 from markupsafe import Markup, escape
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError, ValidationError
 
-from ..agent import contracts, guardrails, intent, llm
+from ..agent import contracts, errores, guardrails, intent, llm
 
 _logger = logging.getLogger(__name__)
 
@@ -108,22 +107,21 @@ class MigalAgente(models.AbstractModel):
                         ", ".join(roles) or "ninguno", nombre.replace("_", " "), ", ".join(spec["roles"])),
                     reglas=["AUT-ROL"], datos={"roles_usuario": roles, "roles_requeridos": spec["roles"]})
             else:
-                if spec.get("nucleo"):
-                    model_name, method = TOOL_IMPL[nombre]
-                    resultado = getattr(self.env[model_name], method)(**limpio)
-                else:
-                    resultado = self._ejecutar_registrada(nombre, spec, limpio)
+                # Punto de guardado: si la herramienta falla (incluso con un error de base de datos), se
+                # deshacen solo sus cambios y la transacción del usuario sigue utilizable.
+                with self.env.cr.savepoint():
+                    if spec.get("nucleo"):
+                        model_name, method = TOOL_IMPL[nombre]
+                        resultado = getattr(self.env[model_name], method)(**limpio)
+                    else:
+                        resultado = self._ejecutar_registrada(nombre, spec, limpio)
         except contracts.ToolInputError as exc:
             resultado = self.env["migal.agente.tool.base"]._resultado(
                 False, "entrada_invalida", "Datos incompletos o inválidos", str(exc))
-        except (UserError, AccessError, ValidationError) as exc:
+        except Exception as exc:  # noqa: BLE001 - el agente nunca interrumpe el proceso del usuario
+            estado, titulo, mensaje, escalar = errores.traducir(exc, nombre)
             resultado = self.env["migal.agente.tool.base"]._resultado(
-                False, "error", "No se pudo completar la consulta", exc.args[0] if exc.args else str(exc))
-        except Exception:  # noqa: BLE001 - el agente falla de forma controlada
-            _logger.exception("Error inesperado en la herramienta %s", nombre)
-            resultado = self.env["migal.agente.tool.base"]._resultado(
-                False, "error", "Error interno", "Ocurrió un error inesperado; se registró para revisión (SIS).",
-                escalar_a=["SIS"])
+                False, estado, titulo, mensaje, escalar_a=escalar)
         entrada["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         entrada["ok"] = resultado.get("ok")
         entrada["estado"] = resultado.get("estado")
@@ -314,7 +312,7 @@ class MigalAgente(models.AbstractModel):
             if len(fam["versiones"]) > 1:
                 return self._pedir_version(texto, canal, session_id, nombre, args, fam, traza=traza)
             args = dict(args, cotizacion=fam["ref"])
-            previo = [Markup("<p><small>🔎 %s tiene una sola cotización abierta: <b>%s</b>.</small></p>") % (
+            previo = [Markup("<p><small><i class='fa fa-search text-muted' aria-hidden='true'></i> %s tiene una sola cotización abierta: <b>%s</b>.</small></p>") % (
                 fam["cliente"], fam["ref"])]
             return self._responder(texto, canal, "reglas", session_id, traza,
                                    [self.ejecutar_herramienta(nombre, args, traza=traza)], previo=previo)
