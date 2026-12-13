@@ -47,13 +47,15 @@ class Credito(models.AbstractModel):
         favor = sum(d['saldo_a_favor'] for d in situaciones)
         bruto = sum(tramos.values())
         vencido = bruto - tramos['por_vencer']
-        return self._resultado(True, 'ok', 'Cartera del cliente',
-            'Por cobrar %.2f; vencido %.2f.' % (total, vencido),
+        etiquetas = {'por_vencer': 'Por vencer', '0-30': 'Vencido de 0 a 30 días', '31-60': 'Vencido de 31 a 60 días',
+                     '61-90': 'Vencido de 61 a 90 días', '+90': 'Vencido hace más de 90 días'}
+        return self._resultado(True, 'ok', 'Cartera por cobrar',
+            'Por cobrar S/ {:,.2f}; vencido S/ {:,.2f}.'.format(total, vencido),
             datos={'por_cobrar': round(total, 2), 'vencido': round(vencido, 2),
                    'tramos': {k: round(v, 2) for k, v in tramos.items()},
                    'saldo_a_favor': round(favor, 2), 'saldo_ordenes_antes_anticipos': round(bruto, 2),
                    'tabla': {'columnas': ['Tramo', 'Saldo'],
-                             'filas': [[k, round(v, 2)] for k, v in tramos.items()]}},
+                             'filas': [[etiquetas[k], 'S/ {:,.2f}'.format(v)] for k, v in tramos.items()]}},
             avisos=['Incluye órdenes comerciales y saldos contables anteriores sin duplicar pagos. '
                     'Los tramos se muestran antes de compensar anticipos; los créditos no se compensan entre clientes.'])
 
