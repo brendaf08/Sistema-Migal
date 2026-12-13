@@ -217,10 +217,10 @@ class MigalAgenteToolCobertura(models.AbstractModel):
 
         partes = ["Hola %s, le comparto la disponibilidad de su cotización %s:" % (nombre, order.name)]
         if inmediato:
-            partes += ["", "✅ Disponible para entrega inmediata:"]
+            partes += ["", "Disponible para entrega inmediata:"]
             partes += ["• %s – %s" % (l["nombre"], cant(l)) for l in inmediato]
         for fp in sorted(por_fecha):
-            partes += ["", "🕒 Disponible desde el %s:" % fmt(fp)]
+            partes += ["", "Disponible desde el %s:" % fmt(fp)]
             for l in por_fecha[fp]:
                 parcial = (" (hoy tenemos %s)" % "{:g}".format(l["disponible"])) if l.get("disponible") else ""
                 partes.append("• %s – %s%s" % (l["nombre"], cant(l), parcial))
