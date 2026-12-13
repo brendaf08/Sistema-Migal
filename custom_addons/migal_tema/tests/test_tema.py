@@ -13,8 +13,8 @@ class TestTema(TransactionCase):
     def test_estilos_del_sistema_compilan(self):
         css = self._compilar('web.assets_backend')
         self.assertIn('o_mt_inicio', css)
-        self.assertIn('barlow-400-latin.woff2', css)
+        self.assertIn('ibm-plex-sans-400-latin.woff2', css)
 
     def test_estilos_de_acceso_compilan(self):
         css = self._compilar('web.assets_frontend')
-        self.assertIn('barlow-400-latin.woff2', css)
+        self.assertIn('ibm-plex-sans-400-latin.woff2', css)

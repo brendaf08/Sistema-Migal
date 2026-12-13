@@ -4,7 +4,7 @@ Este módulo cambia la apariencia del ERP sin modificar los módulos existentes.
 
 ## Contenido
 
-- Tipografía Barlow y Barlow Semi Condensed, alojadas en el módulo.
+- Tipografía IBM Plex Sans, alojada en el módulo (cifras tabulares en listas, importes e identificadores).
 - Paleta con un color por área y colores de estado distinguibles.
 - Menú lateral con un icono por aplicación. En pantallas pequeñas se superpone al contenido y se cierra al elegir una opción.
 - Pantalla «Mi trabajo» organizada por etapas, con una lista de facturas en borrador y movimientos de almacén pendientes.
@@ -41,4 +41,4 @@ node custom_addons/migal_tema/tests/inicio.test.mjs
 
 ## Licencia de las fuentes
 
-Barlow, Copyright 2017 The Barlow Project Authors, distribuida con la SIL Open Font License 1.1 (<https://openfontlicense.org>).
+IBM Plex Sans, Copyright 2017 IBM Corp., distribuida con la SIL Open Font License 1.1 (<https://openfontlicense.org>).
