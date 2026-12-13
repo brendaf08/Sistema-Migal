@@ -231,6 +231,10 @@ class AplicarAnticipo(models.TransientModel):
 
 class Partner(models.Model):
     _inherit='res.partner'
+    # El vendedor necesita el límite de crédito para que la revisión comercial y las propuestas de campaña
+    # verifiquen la exclusión por morosidad (RN-004). Solo se amplía la lectura de este campo; la deuda y los
+    # saldos siguen restringidos a Finanzas y Gerencia.
+    credit_limit=fields.Float(groups='account.group_account_invoice,account.group_account_readonly,sales_team.group_sale_salesman')
     migal_moneda=fields.Many2one('res.currency',compute='_compute_migal_saldo_cliente')
     migal_deuda=fields.Monetary('Saldo comercial neto',currency_field='migal_moneda',compute='_compute_migal_saldo_cliente',groups='account.group_account_invoice,sales_team.group_sale_manager')
     migal_vencido=fields.Monetary('Con plazo vencido',currency_field='migal_moneda',compute='_compute_migal_saldo_cliente',groups='account.group_account_invoice,sales_team.group_sale_manager')

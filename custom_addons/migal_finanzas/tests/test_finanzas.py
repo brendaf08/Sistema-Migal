@@ -40,6 +40,14 @@ class TestFinanzasComerciales(AccountTestInvoicingCommon):
         w.action_registrar()
         return w
 
+    def test_vendedor_lee_limite_de_credito_pero_no_la_deuda(self):
+        ven=new_test_user(self.env,login='test_finanzas_vendedor',groups='sales_team.group_sale_salesman')
+        self.cliente.credit_limit=1500.0
+        cliente=self.cliente.with_user(ven)
+        self.assertEqual(cliente.credit_limit,1500.0)
+        with self.assertRaises(AccessError):
+            cliente.credit
+
     def test_deuda_sin_factura_y_abonos(self):
         self.assertFalse(self.orden.invoice_ids)
         self.assertAlmostEqual(self.saldo(),100)
