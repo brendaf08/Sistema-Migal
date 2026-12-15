@@ -101,3 +101,15 @@ class TestRobustezPagos(ComunPagos):
         proveedor = self.env["res.partner"].create({"name": "[PRUEBA] " + "Ferreteria " * 20, "supplier_rank": 1})
         res = self.pulsar("facturas_por_vencer", "res.partner", proveedor.id)
         self.assertTrue(res["ok"], res["final"])
+
+    # Frases del chat
+    def test_chat_reconoce_la_ventana_de_dias(self):
+        agente = self.env["migal.agente.pagos"]
+        self.assertEqual(agente._reconocer("facturas por vencer en 30 dias"), ("facturas_por_vencer", {"dias": 30}))
+        self.assertEqual(agente._reconocer("facturas por vencer"), ("facturas_por_vencer", {}))
+        self.assertEqual(agente._reconocer("facturas por vencer en 5000 dias"), ("facturas_por_vencer", {"dias": 730}))
+
+    def test_importe_con_punto_de_miles_y_coma_decimal(self):
+        self.assertEqual(_importe_escrito("1.481,44"), 1481.44)
+        self.assertEqual(_importe_escrito("1,481.44"), 1481.44)
+        self.assertEqual(_importe_escrito("1.481"), "1.481")
