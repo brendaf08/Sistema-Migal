@@ -1,0 +1,57 @@
+"""Pruebas de robustez del agente de cuentas por pagar ante entradas hostiles o atípicas.
+
+Cada caso reproduce una entrada que antes interrumpía la operación o producía un resultado engañoso.
+"""
+from datetime import timedelta
+
+from odoo.tests import tagged
+
+from ..models.agente import _importe_escrito
+from ..models.factura_electronica import leer_factura_electronica
+from .comun import ComunPagos
+
+RUC = "20900000147"
+XML = (
+    '<?xml version="1.0" encoding="UTF-8"?>'
+    '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"'
+    ' xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"'
+    ' xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">'
+    "<cbc:ID>F001-00000777</cbc:ID><cbc:DocumentCurrencyCode>%s</cbc:DocumentCurrencyCode>"
+    "<cac:LegalMonetaryTotal><cbc:PayableAmount>%s</cbc:PayableAmount></cac:LegalMonetaryTotal>"
+    "<cac:InvoiceLine><cbc:InvoicedQuantity>%s</cbc:InvoicedQuantity>"
+    "<cbc:LineExtensionAmount>1000.00</cbc:LineExtensionAmount></cac:InvoiceLine></Invoice>")
+
+
+@tagged("post_install", "-at_install", "migal_agente", "migal_agente_pagos")
+class TestRobustezPagos(ComunPagos):
+
+    def xml(self, total="1000.00", cantidad="10"):
+        return (XML % (self.env.company.currency_id.name, total, cantidad)).encode()
+
+    def recibir(self, orden, cantidad):
+        picking = orden.picking_ids.filtered(lambda p: p.state not in ("done", "cancel"))
+        picking.move_ids.quantity = cantidad
+        picking.with_context(skip_backorder=True).button_validate()
+
+    def pulsar(self, accion, res_model, res_id, user=None):
+        return self.env["migal.agente"].with_user(user or self.fco).widget_ejecutar(
+            "pagos.%s" % accion, res_model, res_id)
+
+    # Factura electrónica con importes no numéricos
+    def test_xml_con_importes_no_finitos_no_se_considera_valido(self):
+        self.assertTrue(leer_factura_electronica(self.xml()))
+        for total, cantidad in (("NaN", "10"), ("Infinity", "10"), ("-inf", "10"), ("1e400", "10"),
+                                ("1000.00", "nan")):
+            self.assertIsNone(leer_factura_electronica(self.xml(total, cantidad)), (total, cantidad))
+
+    def test_xml_no_finito_adjunto_no_interrumpe_la_revision(self):
+        factura = self.factura(self.orden())
+        self.env["ir.attachment"].create({"name": "comprobante.xml", "raw": self.xml("NaN"),
+                                          "res_model": "account.move", "res_id": factura.id})
+        with self.recepcion(10):
+            cruce = self.ejecutar("cruzar_factura", {"factura": factura.ref})
+            programa = self.ejecutar("proponer_programa_pagos", {})
+        self.assertTrue(cruce["ok"], cruce["mensaje"])
+        self.assertNotIn("Factura electrónica", [c["control"] for c in cruce["controles"]])
+        self.assertTrue(programa["ok"], programa["mensaje"])
+        self.assertIn(factura.name, programa["datos"]["programa"])

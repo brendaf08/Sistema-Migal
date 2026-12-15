@@ -3,6 +3,7 @@
 La importación estándar de Odoo no reconoce el RUC declarado solo como identificación de la parte ni
 completa el número del comprobante. Este módulo cubre ambos casos; la factura permanece en borrador.
 """
+import math
 import re
 
 from lxml import etree
@@ -26,23 +27,33 @@ def leer_factura_electronica(contenido):
         return None
 
     def numero(nodo, ruta):
-        return float(nodo.findtext(ruta, "0", ESPACIOS) or 0)
+        return finito(nodo.findtext(ruta, "0", ESPACIOS) or 0)
+
+    def finito(texto):
+        # NaN o infinito no son importes: un XML con esos valores no se usa para comparar.
+        valor = float(texto)
+        if not math.isfinite(valor):
+            raise ValueError("Importe no finito en la factura electrónica: %r" % texto)
+        return valor
 
     try:
         arbol = etree.fromstring(contenido, etree.XMLParser(resolve_entities=False, no_network=True))
         if arbol.tag != RAIZ_FACTURA:
             return None
         total = arbol.findtext("cac:LegalMonetaryTotal/cbc:PayableAmount", None, ESPACIOS)
-        return {
+        datos = {
             "numero": (arbol.findtext("cbc:ID", "", ESPACIOS) or "").strip(),
             "moneda": (arbol.findtext("cbc:DocumentCurrencyCode", "", ESPACIOS) or "").strip(),
             # El total del comprobante incluye los anticipos ya descontados del importe por pagar.
-            "total": None if total is None else float(total) + numero(
+            "total": None if total is None else finito(total) + numero(
                 arbol, "cac:LegalMonetaryTotal/cbc:PrepaidAmount"),
             "lineas": [(numero(l, "cbc:InvoicedQuantity"), numero(l, "cbc:LineExtensionAmount"))
                        for l in arbol.findall("cac:InvoiceLine", ESPACIOS)],
             "cargos_generales": arbol.find("cac:AllowanceCharge", ESPACIOS) is not None,
         }
+        if datos["total"] is not None:
+            finito(datos["total"])
+        return datos
     except (etree.XMLSyntaxError, ValueError):
         return None
 
