@@ -75,3 +75,12 @@ class TestRobustezPagos(ComunPagos):
         self.assertFalse(res["ok"])
         self.assertIn("posterior", res["mensaje"])
         self.assertFalse(orden.invoice_ids)
+
+    # Proveedor indicado por RUC
+    def test_el_proveedor_se_puede_indicar_por_ruc(self):
+        self.proveedor.vat = RUC
+        factura = self.factura()
+        programa = self.ejecutar("proponer_programa_pagos", {"proveedor": RUC})
+        self.assertIn(factura.name, programa["datos"]["sin_orden"])
+        revision = self.ejecutar("facturas_por_revisar", {"proveedor": RUC})
+        self.assertIn(factura.name, revision["datos"]["facturas"])

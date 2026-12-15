@@ -149,6 +149,14 @@ class AgentePagos(models.AbstractModel):
             return {"proveedor": record.commercial_partner_id.name, "dias": 60}
         return None
 
+    def _coincide_proveedor(self, socio, proveedor):
+        """True si el texto indicado es parte del nombre del proveedor o su RUC/DNI completo."""
+        texto = (proveedor or "").strip().casefold()
+        if texto in (socio.display_name or "").casefold():
+            return True
+        documento = (socio.commercial_partner_id.vat or socio.vat or "").strip().casefold()
+        return bool(documento) and texto.replace(" ", "") == documento.replace(" ", "")
+
     def _por_pagar(self):
         return self.env["account.move"].search([
             ("move_type", "=", "in_invoice"), ("state", "=", "posted"),
@@ -159,7 +167,7 @@ class AgentePagos(models.AbstractModel):
         hoy = self._hoy()
         facturas = self._por_pagar().filtered(lambda f: f.invoice_date_due and f.invoice_date_due <= hoy + timedelta(days=dias))
         if proveedor:
-            facturas = facturas.filtered(lambda f: proveedor.lower() in (f.partner_id.display_name or "").lower())
+            facturas = facturas.filtered(lambda f: self._coincide_proveedor(f.partner_id, proveedor))
         vencidas = facturas.filtered(lambda f: f.invoice_date_due < hoy)
         filas = [[f.name, f.partner_id.display_name, format_date(self.env, f.invoice_date_due), _soles(f.amount_residual),
                   "Vencida" if f in vencidas else "Por vencer"] for f in facturas]
