@@ -55,3 +55,23 @@ class TestRobustezPagos(ComunPagos):
         self.assertNotIn("Factura electrónica", [c["control"] for c in cruce["controles"]])
         self.assertTrue(programa["ok"], programa["mensaje"])
         self.assertIn(factura.name, programa["datos"]["programa"])
+
+    # Fecha del comprobante
+    def test_fecha_inexistente_se_rechaza_sin_crear_factura(self):
+        orden = self.orden()
+        self.recibir(orden, 10)
+        res = self.ejecutar("preparar_factura_compra", {
+            "orden_compra": orden.name, "numero": "F001-00000901", "fecha": "2026-02-30"})
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["estado"], "entrada_invalida")
+        self.assertIn("fecha", res["mensaje"].lower())
+        self.assertFalse(orden.invoice_ids)
+
+    def test_fecha_futura_se_rechaza_sin_crear_factura(self):
+        orden = self.orden()
+        self.recibir(orden, 10)
+        res = self.ejecutar("preparar_factura_compra", {
+            "orden_compra": orden.name, "numero": "F001-00000902", "fecha": str(self.hoy + timedelta(days=3))})
+        self.assertFalse(res["ok"])
+        self.assertIn("posterior", res["mensaje"])
+        self.assertFalse(orden.invoice_ids)
