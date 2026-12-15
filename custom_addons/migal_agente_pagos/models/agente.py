@@ -146,7 +146,7 @@ class AgentePagos(models.AbstractModel):
 
     def _argumentos_widget(self, accion, record, params):
         if accion == "facturas_por_vencer":
-            return {"proveedor": record.commercial_partner_id.name, "dias": 60}
+            return {"proveedor": record.commercial_partner_id.name[:120], "dias": 60}
         return None
 
     def _coincide_proveedor(self, socio, proveedor):

@@ -84,3 +84,20 @@ class TestRobustezPagos(ComunPagos):
         self.assertIn(factura.name, programa["datos"]["sin_orden"])
         revision = self.ejecutar("facturas_por_revisar", {"proveedor": RUC})
         self.assertIn(factura.name, revision["datos"]["facturas"])
+
+    # Botones del asistente con datos manipulados desde el navegador
+    def test_boton_con_identificador_manipulado_responde_sin_error(self):
+        for res_id in ("abc", "1 OR 1=1", -5, 2 ** 40, 3.7):
+            res = self.pulsar("facturas_por_vencer", "res.partner", res_id)
+            self.assertIn("pasos", res, res_id)
+
+    def test_boton_sobre_documento_sin_acceso_responde_sin_error(self):
+        factura = self.factura(self.orden())
+        res = self.pulsar("cruzar_factura", "account.move", factura.id, user=self.sin_rol)
+        self.assertFalse(res["ok"])
+        self.assertTrue(res["pasos"])
+
+    def test_boton_de_proveedor_con_nombre_largo(self):
+        proveedor = self.env["res.partner"].create({"name": "[PRUEBA] " + "Ferreteria " * 20, "supplier_rank": 1})
+        res = self.pulsar("facturas_por_vencer", "res.partner", proveedor.id)
+        self.assertTrue(res["ok"], res["final"])
