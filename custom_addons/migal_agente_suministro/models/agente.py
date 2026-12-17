@@ -20,6 +20,8 @@ from odoo.tools.float_utils import float_compare, float_round
 from odoo.addons.migal_agente.agent.contracts import DATE, ORDER_REF
 from odoo.addons.migal_agente.agent.guardrails import normalize
 
+from .consulta import reconocer_consulta
+
 _logger = logging.getLogger(__name__)
 
 OC_REF = {"type": "string", "description": "Referencia de la orden de compra, p. ej. P00020.",
@@ -37,9 +39,17 @@ class AgenteSuministro(models.AbstractModel):
     # Contratos
     # ------------------------------------------------------------------
     def _herramientas(self):
+        fecha_consulta = dict(
+            DATE,
+            description=f"Fecha requerida en formato AAAA-MM-DD. Hoy en Odoo es {self._hoy().isoformat()}.",
+        )
         return {
             "consultar_disponibilidad_producto": {
-                "description": "Muestra existencia, reservas y cantidad libre por ubicación.",
+                "description": (
+                    "Consulta existencias, reservas y stock libre de un producto por ubicación. "
+                    "Ejemplo: «¿Cuánto stock libre queda del producto 64?». Usa el código o nombre "
+                    "indicado, incluso desde una cotización. Pide el producto si falta."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {"producto": {"type": "string", "minLength": 1}},
@@ -65,10 +75,14 @@ class AgenteSuministro(models.AbstractModel):
                 "metodo": "evaluar_cobertura_preliminar",
             },
             "diagnosticar_faltantes": {
-                "description": "Evalúa faltantes de una cotización abierta para una fecha y propone traslados.",
+                "description": (
+                    "Identifica qué falta para una cotización abierta en la fecha de entrega requerida "
+                    "y propone traslados. Ejemplo: «¿Qué nos falta para atender la cotización S00573 mañana?». "
+                    "Solicita la referencia de la cotización y la fecha si no se pueden determinar."
+                ),
                 "input_schema": {
                     "type": "object",
-                    "properties": {"cotizacion": ORDER_REF, "fecha_requerida": DATE},
+                    "properties": {"cotizacion": ORDER_REF, "fecha_requerida": fecha_consulta},
                     "required": ["cotizacion", "fecha_requerida"],
                     "additionalProperties": False,
                 },
@@ -78,7 +92,11 @@ class AgenteSuministro(models.AbstractModel):
                 "metodo": "diagnosticar_faltantes",
             },
             "priorizar_entregas_en_riesgo": {
-                "description": "Lista pedidos con saldo de despacho en riesgo por fecha comprometida.",
+                "description": (
+                    "Prioriza pedidos de venta atrasados o con riesgo de no despacharse a tiempo. "
+                    "Ejemplo: «¿Qué pedidos podrían atrasarse en los próximos 10 días?». Interpreta el "
+                    "horizonte indicado en días o usa el valor predeterminado de 7 días."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {"dias": {"type": "integer", "minimum": 1, "maximum": 90}},
@@ -99,7 +117,11 @@ class AgenteSuministro(models.AbstractModel):
                 "metodo": "listar_compras_pendientes",
             },
             "sugerir_reposicion_minimos": {
-                "description": "Muestra las sugerencias de Odoo para reglas manuales bajo el mínimo previsto.",
+                "description": (
+                    "Sugiere cuánto reponer según las reglas manuales de stock mínimo de Odoo. "
+                    "Ejemplos: «¿Qué deberíamos reponer según el mínimo?» o "
+                    "«¿Cuánto debo reponer del producto 64 según el mínimo?»."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {"producto": {"type": "string", "minLength": 1, "maxLength": 120}},
@@ -113,16 +135,17 @@ class AgenteSuministro(models.AbstractModel):
             },
             "comparar_proveedores": {
                 "description": (
-                    "Compara tarifas vigentes de proveedores para una cantidad en la unidad de inventario "
-                    "del producto y, si se indica, una fecha requerida. Usa por_referencia si solo se "
-                    "proporciona un código y unidad si el usuario especifica la unidad."
+                    "Compara tarifas vigentes de proveedores por precio y plazo para un producto y una "
+                    "cantidad. Ejemplo: «¿Qué proveedores me ofrecen 50 kg del producto 17 para mañana?». "
+                    "Si se indica una fecha, úsala para evaluar la llegada. Usa por_referencia si se "
+                    "indica un código y unidad si la indican. Pide producto o cantidad cuando falten."
                 ),
                 "input_schema": {
                     "type": "object",
                     "properties": {
                         "producto": {"type": "string", "minLength": 1, "maxLength": 120},
                         "cantidad": {"type": "number", "minimum": 0, "maximum": 1000000000},
-                        "fecha_requerida": DATE,
+                        "fecha_requerida": fecha_consulta,
                         "unidad": {"type": "string", "minLength": 1, "maxLength": 40},
                         "por_referencia": {"type": "boolean"},
                     },
@@ -136,13 +159,14 @@ class AgenteSuministro(models.AbstractModel):
             },
             "proponer_borrador_compra": {
                 "description": (
-                    "Calcula qué comprar para una cotización abierta y una fecha requerida. "
-                    "Muestra compras pendientes y un proveedor sugerido. Para revisar y guardar, "
-                    "abre la cotización y usa el botón Preparar borrador de compra."
+                    "Calcula una propuesta de compra para revisión a partir de una cotización abierta "
+                    "y la fecha requerida. Ejemplo: «¿Puedes armar un borrador de compra para S00573 "
+                    "para mañana?». Pide la referencia y la fecha si faltan. Muestra compras pendientes "
+                    "y un proveedor sugerido. La propuesta se guarda desde Preparar borrador de compra."
                 ),
                 "input_schema": {
                     "type": "object",
-                    "properties": {"referencia": ORDER_REF, "fecha_requerida": DATE},
+                    "properties": {"referencia": ORDER_REF, "fecha_requerida": fecha_consulta},
                     "required": ["referencia", "fecha_requerida"],
                     "additionalProperties": False,
                 },
@@ -161,7 +185,11 @@ class AgenteSuministro(models.AbstractModel):
                 "metodo": "consultar_recepcion",
             },
             "consultar_baja_rotacion": {
-                "description": "Productos con existencias y sin salidas de venta validadas en los últimos días.",
+                "description": (
+                    "Muestra productos con stock y sin salidas de venta validadas durante un período. "
+                    "Ejemplo: «¿Qué productos llevan 60 días sin venderse?». Interpreta el período en "
+                    "días o usa el valor predeterminado de 90 días."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {"dias": {"type": "integer", "minimum": 1, "maximum": 730}},
@@ -233,8 +261,6 @@ class AgenteSuministro(models.AbstractModel):
         )
         if m:
             return "diagnosticar_faltantes", {"cotizacion": m.group(1).upper(), "fecha_requerida": m.group(2)}
-        if re.search(r"\b(compras? pendientes?|ordenes? de compra|que falta recibir|por recibir|oc pendientes?)\b", texto):
-            return "listar_compras_pendientes", {}
         m = re.fullmatch(r"(?:priorizar )?entregas en riesgo(?: en (\d+) dias)?", texto.rstrip(" ?"))
         if m:
             args = {"dias": int(m.group(1))} if m.group(1) else {}
@@ -243,7 +269,9 @@ class AgenteSuministro(models.AbstractModel):
         if m:
             dias = {"dias": int(m.group(1))} if m.group(1) else {}
             return "consultar_baja_rotacion", dias
-        return None
+        if re.search(r"\b(compras? pendientes?|ordenes? de compra|que falta recibir|por recibir|oc pendientes?)\b", texto):
+            return "listar_compras_pendientes", {}
+        return reconocer_consulta(texto, self._hoy())
 
     def _acciones_widget(self, record):
         if record._name == "purchase.order" and record.state == "purchase":
