@@ -1,9 +1,12 @@
 """Pruebas del agente de cadena de suministro (caso normal, borde, permiso y evento)."""
 from datetime import timedelta
+from unittest.mock import patch
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
+
+from odoo.addons.migal_agente.agent import llm
 
 
 @tagged("post_install", "-at_install", "migal_agente", "migal_agente_suministro")
@@ -74,10 +77,12 @@ class TestAgenteSuministro(TransactionCase):
         self.assertNotIn(sin_stock.display_name, filas)
 
     def test_baja_rotacion_chat_con_ventana(self):
-        html, log = self._agente(self.ven).procesar_mensaje("inventario sin ventas en 30 días", canal="prueba")
-        self.assertIn("en 30 días", html)
-        self.assertIn("consultar_baja_rotacion", log.tools_invoked)
-        self.assertEqual(log.agente, "suministro")
+        agente = self._agente(self.ven)
+        for texto in ("inventario sin ventas en 30 días", "¿Qué productos llevan 30 días sin venderse?"):
+            html, log = agente.procesar_mensaje(texto, canal="prueba")
+            self.assertIn("en 30 días", html)
+            self.assertIn("consultar_baja_rotacion", log.tools_invoked)
+            self.assertEqual(log.agente, "suministro")
 
     def test_baja_rotacion_restringe_rol(self):
         usuario = new_test_user(self.env, login="sin_rol_rotacion", groups="base.group_user")
@@ -199,6 +204,13 @@ class TestAgenteSuministro(TransactionCase):
         self.assertIn("diagnosticar_faltantes", log.tools_invoked)
         self.assertEqual(log.agente, "suministro")
 
+        html, log = vendedor.procesar_mensaje(
+            f"¿Qué nos falta para atender la cotización {orden.name} el {fecha:%d/%m/%Y}?",
+            canal="prueba",
+        )
+        self.assertIn("diagnosticar_faltantes", log.tools_invoked)
+        self.assertIn("<strong>Saldo si se traslada</strong> 30", html)
+
     def test_diagnostico_faltantes_restringe_rol(self):
         usuario = new_test_user(self.env, login="sin_rol_diagnostico", groups="base.group_user")
         resultado = self._agente(usuario).ejecutar_herramienta(
@@ -276,6 +288,13 @@ class TestAgenteSuministro(TransactionCase):
         html, log = agente.procesar_mensaje("entregas en riesgo en 7 días", canal="prueba")
         self.assertIn("Entregas en riesgo", html)
         self.assertIn("priorizar_entregas_en_riesgo", log.tools_invoked)
+
+        html, log = agente.procesar_mensaje(
+            "¿Qué pedidos podrían atrasarse en los próximos 7 días?", canal="prueba",
+        )
+        self.assertIn("priorizar_entregas_en_riesgo", log.tools_invoked)
+        self.assertIn(orden_riesgo.name, html)
+        self.assertNotIn(orden_futura.name, html)
         self.assertEqual(log.agente, "suministro")
 
     def test_entregas_en_riesgo_restringe_rol(self):
@@ -321,6 +340,13 @@ class TestAgenteSuministro(TransactionCase):
             })],
         })
         html, log = agente.procesar_mensaje(f"borrador de compra de {cotizacion.name} para {fecha}", canal="prueba")
+        self.assertEqual(log.resultado, "ok", html)
+        self.assertIn("proponer_borrador_compra", log.tools_invoked)
+        self.assertIn(pendiente.name, html)
+        html, log = agente.procesar_mensaje(
+            f"¿Puedes armar un borrador de compra para {cotizacion.name} dentro de 5 días?",
+            canal="prueba",
+        )
         self.assertEqual(log.resultado, "ok", html)
         self.assertIn("proponer_borrador_compra", log.tools_invoked)
         self.assertIn(pendiente.name, html)
@@ -444,6 +470,8 @@ class TestAgenteSuministro(TransactionCase):
             "comparar proveedores por 20 unidades de [prueba] cemento sol tipo I de 42,5kg",
             f"comparar proveedores por 20 de {producto.default_code}",
             f"comparar proveedores por 20 unid. del producto {producto.default_code} para {manana}",
+            f"¿Qué proveedores me ofrecen 20 unidades del producto {producto.default_code} para mañana?",
+            f"¿Puedes comparar provedores por 20 de {producto.default_code}?",
         ):
             html, log = agente.procesar_mensaje(texto, canal="prueba")
             self.assertEqual(log.resultado, "ok")
@@ -514,6 +542,11 @@ class TestAgenteSuministro(TransactionCase):
         html, log = agente.procesar_mensaje("reposición por mínimos de PRUEBA-MIN-SUM", canal="prueba")
         self.assertIn("Sugerencia de reposición", html)
         self.assertIn("sugerir_reposicion_minimos", log.tools_invoked)
+        html, log = agente.procesar_mensaje(
+            "¿Cuánto debo reponer del producto PRUEBA-MIN-SUM según el mínimo?", canal="prueba",
+        )
+        self.assertIn("sugerir_reposicion_minimos", log.tools_invoked)
+        self.assertIn(producto.default_code, html)
         self.assertEqual(log.agente, "suministro")
         self.assertFalse(self.env["purchase.order.line"].search_count([("product_id", "=", producto.id)]))
 
@@ -608,9 +641,55 @@ class TestAgenteSuministro(TransactionCase):
         agente = self._agente(self.ven)
         for frase in (
             "disponibilidad de PRUEBA-SUM-WIDGET",
+            "disponiibldad de PRUEBA-SUM-WIDGET",
+            "¿Cuánto stock libre queda del producto PRUEBA-SUM-WIDGET?",
             f"¿Cuánto stock hay de {self.producto.name}?",
         ):
             with self.subTest(frase=frase):
                 res = agente.widget_mensaje(frase, "sale.order", cotizacion.id)
                 self.assertEqual(res["resultado"], "ok", res["html"])
                 self.assertIn(self.producto.default_code, res["html"])
+
+    def test_chat_pide_datos_sin_ejecutar_comparacion(self):
+        html, log = self._agente(self.cmp).procesar_mensaje(
+            "¿Puedes comparar proveedores del producto 64?", canal="prueba",
+        )
+        self.assertIn("cantidad", html)
+        self.assertEqual(log.resultado, "ayuda")
+        self.assertNotIn("comparar_proveedores", log.tools_invoked or "")
+
+    def test_chat_llm_publica_herramientas_de_suministro_y_puede_volver_a_reglas(self):
+        gerente = new_test_user(
+            self.env, login="ger_sum_llm", groups="sales_team.group_sale_manager,stock.group_stock_user",
+        )
+        agente = self._agente(gerente)
+        self.producto.default_code = "PRUEBA-SUM-IA"
+        ubicacion = self.po.picking_type_id.warehouse_id.lot_stock_id
+        self.env["stock.quant"]._update_available_quantity(self.producto, ubicacion, 9)
+        herramientas = {
+            "consultar_disponibilidad_producto", "consultar_baja_rotacion",
+            "diagnosticar_faltantes", "sugerir_reposicion_minimos",
+            "priorizar_entregas_en_riesgo", "comparar_proveedores", "proponer_borrador_compra",
+        }
+        config = {
+            "activo": True, "api_key": "clave-ficticia", "model": "gemini-prueba", "proveedor": "gemini",
+        }
+        llamada = {"name": "consultar_disponibilidad_producto", "args": {"producto": self.producto.default_code}}
+        respuestas = [
+            {"candidates": [{"content": {"parts": [{"functionCall": llamada}]}}]},
+            {"candidates": [{"content": {"parts": [{"text": "Consulté el inventario."}]}}]},
+        ]
+        with patch.object(type(agente), "_llm_config", return_value=config):
+            with patch.object(llm, "_gemini_post", side_effect=respuestas) as simulado:
+                html, log = agente.procesar_mensaje("¿En qué ubicaciones tienen libre ese producto?", canal="prueba")
+                peticion = simulado.call_args_list[0].args[2]
+                declaradas = {spec["name"] for spec in peticion["tools"][0]["functionDeclarations"]}
+                self.assertTrue(herramientas <= declaradas)
+                self.assertEqual(log.resultado, "ok", html)
+                self.assertIn("Consulté el inventario.", html)
+                self.assertIn(ubicacion.complete_name, html)
+                self.assertIn(llamada["name"], log.tools_invoked)
+            with patch.object(llm, "_gemini_post", side_effect=llm.LLMUnavailable("Sin conexión de prueba")):
+                html, log = agente.procesar_mensaje("disponiibldad de PRUEBA-SUM-IA", canal="prueba")
+                self.assertIn("Disponibilidad por ubicación", html)
+                self.assertIn(llamada["name"], log.tools_invoked)
