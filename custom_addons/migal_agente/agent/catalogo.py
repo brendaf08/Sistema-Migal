@@ -13,6 +13,8 @@ Cambios: agregar un campo opcional se puede en cualquier momento; cambiar o quit
 acuerdo del agente que lo consume y subir la versión del contrato.
 """
 
+from .contracts import DATE, ORDER_REF
+
 VERSION = "1"
 
 ROLES = ("VEN", "ALM", "CMP", "FCO", "GER", "SIS")
@@ -120,6 +122,25 @@ CONSULTAS = {
         },
     },
 }
+
+# Permisos y esquema para validar incluso cuando el proveedor no está instalado.
+_DIAS = {"type": "integer", "minimum": 1, "maximum": 730}
+
+CONSULTAS_SIMULADAS = {
+    "evaluar_cobertura_preliminar": (("VEN", "ALM", "CMP", "GER"),
+                                     {"cotizacion": ORDER_REF, "fecha_requerida": DATE}, ("cotizacion",)),
+    "consultar_recepcion": (("CMP", "ALM", "FCO", "GER"),
+                            {"orden_compra": {"type": "string", "pattern": r"^[A-Za-z]{1,4}\d{3,}$",
+                                              "maxLength": 20}}, ("orden_compra",)),
+    "consultar_baja_rotacion": (("VEN", "GER", "ALM"), {"dias": _DIAS}, ()),
+    "consultar_situacion_credito": (("VEN", "FCO", "GER"),
+                                    {"cliente": {"type": "string", "minLength": 2, "maxLength": 120}},
+                                    ("cliente",)),
+    "consultar_cotizaciones_perdidas": (("VEN", "GER"), {"dias": _DIAS}, ()),
+    "resumen_cartera": (("FCO", "GER"), {}, ()),
+    "resumen_obligaciones": (("FCO", "GER"), {}, ()),
+}
+
 
 EVENTOS = {
     "EV-018": {"nombre": "Orden de venta confirmada", "emisor": "ventas", "escuchan": ("suministro", "cobranzas"),

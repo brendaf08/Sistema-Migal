@@ -1,4 +1,4 @@
-from odoo import api, models
+from odoo import models
 from odoo.exceptions import AccessError, UserError
 from .propuesta import autorizar
 
@@ -36,24 +36,6 @@ class WidgetMarketing(models.AbstractModel):
 class AbrirMarketing(models.AbstractModel):
     _inherit = 'migal.agente'
 
-    @api.model
-    def widget_ejecutar(self, accion, res_model=False, res_id=False, params=None):
-        # El núcleo evalúa el modelo abstracto como un recordset vacío y omite
-        # el despacho. Atendemos solo nuestro prefijo, conservando la validación
-        # de contratos, roles y bitácora de ejecutar_desde_boton.
-        codigo, separador, propia = (accion or '').partition('.')
-        if codigo == 'marketing' and separador:
-            if res_model in ('res.partner',) and isinstance(res_id, int) and not isinstance(res_id, bool) and res_id > 0:
-                record = self.env[res_model].browse(res_id).exists()
-                if record:
-                    record.check_access('read')
-                    resultado = self.env['migal.agente.marketing']._widget_ejecutar(propia, record, params or {})
-                    if resultado is not None:
-                        return resultado
-            mensaje = 'Esta opción ya no corresponde al documento actual. Vuelve a abrir el agente desde la ficha guardada.'
-            return {'ok': False, 'pasos': [{'titulo': 'Actualizar contexto', 'detalle': mensaje, 'tipo': 'aviso'}], 'final': mensaje}
-        return super().widget_ejecutar(accion, res_model, res_id, params)
-
     def _widget_abrir(self, accion, record, params=None):
         if accion == 'marketing.politicas':
             autorizar(self.env, gerente=True)
@@ -72,3 +54,72 @@ class AbrirMarketing(models.AbstractModel):
             return {'type': 'ir.actions.act_window', 'name': 'Revisar propuesta comercial',
                 'res_model': p._name, 'res_id': p.id, 'views': [(False, 'form')], 'target': 'new'}
         return super()._widget_abrir(accion, record, params=params)
+
+
+class PromocionesVentas(models.AbstractModel):
+    _inherit = 'migal.agente.ventas'
+
+    def _herramientas(self):
+        return {
+            **super()._herramientas(),
+            'consultar_promociones_vigentes': {
+                'description': 'Consulta las promociones dirigidas, vigentes y aprobadas para una cotización.',
+                'input_schema': {
+                    'type': 'object',
+                    'properties': {'pedido_id': {'type': 'integer', 'minimum': 1}},
+                    'required': ['pedido_id'],
+                    'additionalProperties': False,
+                },
+                'roles': ['VEN', 'GER'],
+                'escritura': 'Ninguna (solo bitácora).',
+                'reglas': ['RN-022'],
+                'metodo': 'consultar_promociones_vigentes',
+            },
+        }
+
+    def _acciones_widget(self, record):
+        acciones = super()._acciones_widget(record)
+        if (record._name == 'sale.order' and record.state in ('draft', 'sent')
+                and not record.current_revision_id and record.company_id == self.env.company
+                and self.env.user.has_group('sales_team.group_sale_salesman')):
+            return [*acciones, {
+                'id': 'consultar_promociones_vigentes',
+                'label': 'Promociones aprobadas',
+                'icon': 'fa-tags',
+                'descripcion': 'Promociones vigentes para el cliente o maestro de esta cotización',
+            }]
+        return acciones
+
+    def _argumentos_widget(self, accion, record, params):
+        if accion == 'consultar_promociones_vigentes' and record._name == 'sale.order':
+            return {'pedido_id': record.id}
+        return super()._argumentos_widget(accion, record, params)
+
+    def consultar_promociones_vigentes(self, pedido_id):
+        autorizar(self.env)
+        pedido = self.env['sale.order'].browse(pedido_id).exists()
+        if not pedido:
+            raise UserError('No se encontró la cotización.')
+        pedido.check_access('read')
+        if pedido.company_id != self.env.company or pedido.state not in ('draft', 'sent') or pedido.current_revision_id:
+            raise UserError('Abre la cotización vigente en la compañía correspondiente.')
+
+        contactos = pedido.partner_id | pedido.partner_id.commercial_partner_id | pedido.migal_maestro_id
+        promociones = self.env['migal.marketing.propuesta'].search([
+            ('company_id', '=', pedido.company_id.id),
+            ('destinatario_id', 'in', contactos.ids),
+            ('tipo', '=', 'promocion'),
+            ('state', 'in', ['approved', 'agendado', 'contactado']),
+            ('approved_at', '!=', False),
+            ('hasta', '>=', self._hoy()),
+        ], order='hasta, id', limit=25)
+        return self._resultado(
+            True, 'ok' if promociones else 'sin_resultados', 'Promociones aprobadas',
+            'Promociones vigentes para esta cotización.' if promociones
+            else 'No hay promociones vigentes accesibles para esta cotización.',
+            datos={'tabla': {
+                'columnas': ['Promoción', 'Destinatario', 'Productos', 'Vigente hasta'],
+                'filas': [[p.name, p.destinatario_id.display_name,
+                           ', '.join(p.producto_ids.mapped('display_name')), str(p.hasta)] for p in promociones],
+            }},
+        )

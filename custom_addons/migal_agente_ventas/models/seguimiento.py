@@ -221,8 +221,10 @@ class Ventas(models.AbstractModel):
         mensaje = 'Hola %s. Le contactamos de %s por la cotización %s, para %s. ¿Desea que revisemos una propuesta actualizada?' % (
             target.name, self.env.company.name, order.name, asunto)
         fundamento = (order.migal_detalle_no_cierre or 'Seguimiento de cotización abierta.')
-        if cobertura:
+        if cobertura and cobertura.get('ok') and not cobertura.get('simulado'):
             fundamento += '\nCobertura consultada: ' + cobertura.get('mensaje', 'No disponible')
+        elif cobertura:
+            fundamento += '\nCobertura pendiente de verificar con Suministro.'
         existente = self.env['migal.venta.seguimiento'].search([
             ('order_id', '=', order.id), ('user_id', '=', self.env.uid), ('destinatario_id', '=', target.id),
             ('state', 'in', ['draft', 'agendado'])], limit=1)
@@ -250,11 +252,14 @@ class Ventas(models.AbstractModel):
         avisos = ['Hay productos repetidos; comprueba si son líneas intencionales.'] if repetidos else []
         cobertura = self._consultar('evaluar_cobertura_preliminar', {'cotizacion': order.name}) if all(c['ok'] for c in controles[:2]) else {}
         credito = self._consultar('consultar_situacion_credito', {'cliente': order.partner_id.commercial_partner_id.vat or order.partner_id.commercial_partner_id.name})
-        if not credito.get('ok'):
-            avisos.append('No se pudo completar la consulta de crédito con tus permisos. Solicita la revisión de Finanzas o Gerencia.')
-        if not cobertura.get('ok'):
-            avisos.append('La cobertura no pudo verificarse; revisa disponibilidad con Suministro.')
-        return self._resultado(True, 'alerta' if any(not c['ok'] for c in controles) or not cobertura.get('ok') or not credito.get('ok') else 'ok',
+        credito_real = credito.get('ok') and not credito.get('simulado')
+        cobertura_real = cobertura.get('ok') and not cobertura.get('simulado')
+        if not credito_real:
+            avisos.append('El crédito no pudo verificarse. Solicita una revisión de Finanzas o Gerencia.')
+        if not cobertura_real:
+            avisos.append('La cobertura no pudo verificarse. Revisa disponibilidad con Suministro.')
+        verificado = all(c['ok'] for c in controles) and cobertura_real and credito_real
+        return self._resultado(True, 'ok' if verificado else 'alerta',
             'Revisión comercial', 'Revisa los controles. La consulta no autoriza crédito, descuentos, reservas ni confirmaciones.',
             controles=controles, avisos=avisos, datos={'cobertura': cobertura, 'credito': credito,
             'lineas_cotizacion': [{'linea_id': l.id, 'producto': l.product_id.display_name, 'cantidad': l.product_uom_qty} for l in lines],
@@ -269,7 +274,3 @@ class Ventas(models.AbstractModel):
                                ('state', '=', 'done'), ('picking_type_code', '=', 'incoming')], limit=1)
         if picking and not self.env['migal.venta.recepcion.aviso'].search_count([('picking_id', '=', picking.id)]):
             self.env['migal.venta.recepcion.aviso'].create({'picking_id': picking.id})
-
-    def _al_aprobarse_campana(self, datos):
-        # La propuesta y su aprobación humana son la fuente; no se duplica el registro ni se aplica el beneficio.
-        return super()._al_aprobarse_campana(datos)

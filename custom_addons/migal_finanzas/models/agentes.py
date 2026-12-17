@@ -245,32 +245,6 @@ class Obligaciones(models.AbstractModel):
             avisos=['El contrato conserva su nombre técnico. Incluye compras nuevas y documentos anteriores; no genera facturas.'])
 
 
-class Privacidad(models.AbstractModel):
-    _inherit='migal.agente'
-
-    def _sanear_credito_marketing(self,res):
-        res=dict(res)
-        res.pop('para_llm',None)
-        res['datos']={k:v for k,v in (res.get('datos') or {}).items() if k in ('cliente','excluir')}
-        res['titulo']='Elegibilidad comercial'
-        res['mensaje']='Revisar elegibilidad antes de proponer una campaña.'
-        res['controles']=[]
-        res['avisos']=['Una consulta fallida no acredita elegibilidad.'] if not res.get('ok') else []
-        return res
-
-    def _registrar_interno(self,canal,texto,traza,res,agente=None):
-        if agente=='marketing' and 'consultar_situacion_credito' in texto:
-            res=self._sanear_credito_marketing(res)
-        return super()._registrar_interno(canal,texto,traza,res,agente=agente)
-
-    @api.model
-    def consultar(self,desde,herramienta,args,*,traza=None):
-        res=super().consultar(desde,herramienta,args,traza=traza)
-        if desde=='marketing' and herramienta=='consultar_situacion_credito':
-            res=self._sanear_credito_marketing(res)
-        return res
-
-
 class Marketing(models.AbstractModel):
     _inherit='migal.agente.marketing'
 

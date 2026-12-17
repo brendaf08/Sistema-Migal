@@ -145,17 +145,13 @@ powershell -ExecutionPolicy Bypass -File .\cambiar_clave.ps1
 
 ## 8. Datos de prueba para la demo y los agentes
 
-El respaldo ya trae los datos del equipo. Para los casos de la demostración y los datos «[PRUEBA]» que usan los agentes (compras, facturas de proveedor, cartera y CRM), ejecuta:
+El respaldo ya trae datos del equipo. Para crear casos nuevos, abre una base de demostración en Odoo
+y registra los documentos desde la interfaz. Usa nombres ficticios identificados con «[PRUEBA]».
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\cargar_datos_demo.ps1
-```
-
-Este comando agrega:
-- **Estado de cuenta:** el cliente «PRUEBA - Inversiones del Norte» con facturas, nota de crédito, pagos, un abono sin aplicar y una venta «a cuenta» en el **Punto de Venta** (crea la caja «Caja MIGAL [SIM]»).
-- **Cobertura:** stock, reposiciones previstas y la cotización «[SIM-COB] Obra Pinedo», con todos los casos (stock, reposición, regla habitual y faltante).
-
-Se puede ejecutar varias veces: no duplica nada.
+- **Contactos y Ventas:** crea clientes ficticios y cotizaciones con productos, cantidades y fechas de validez coherentes.
+- **Compras e Inventario:** crea proveedores ficticios, solicitudes de cotización y órdenes. Registra las recepciones parciales desde Inventario.
+- **Facturación:** prepara documentos con fechas de vencimiento variadas. Si necesitas saldos y conciliaciones para la demo, registra los movimientos en el diario de demostración.
+- **CRM y Marketing:** registra oportunidades con motivos de pérdida y prepara propuestas individuales para revisión de Gerencia.
 
 ### 8.1 Inteligencia artificial con Google Gemini
 

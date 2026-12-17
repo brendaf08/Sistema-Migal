@@ -261,9 +261,10 @@ class Marketing(models.AbstractModel):
         filas, elegibles, por_revisar = [], [], []
         for p, fecha in inactivos[:40]:
             credito = self._consultar('consultar_situacion_credito', {'cliente': p.vat or p.name})
-            if not credito.get('ok') or credito.get('simulado') or not completo:
+            excluir = (credito.get('datos') or {}).get('excluir')
+            if not credito.get('ok') or credito.get('simulado') or not isinstance(excluir, bool) or not completo:
                 estado = 'Por revisar'; por_revisar.append(p.display_name)
-            elif (credito.get('datos') or {}).get('excluir'):
+            elif excluir:
                 estado = 'Excluir (bandera de Cobranzas)'
             else:
                 estado = 'Candidato para revisión'; elegibles.append(p.display_name)
@@ -294,7 +295,7 @@ class Marketing(models.AbstractModel):
         if not vinculadas:
             return self._resultado(False, 'bloqueado', 'Sin afinidad registrada', 'No hay compras atribuidas en esta categoría. No se preparó un contacto genérico sin fundamento.')
         credito = self._consultar('consultar_situacion_credito', {'cliente': people.vat or people.name})
-        if not credito.get('ok') or credito.get('simulado') or (credito.get('datos') or {}).get('excluir'):
+        if not credito.get('ok') or credito.get('simulado') or (credito.get('datos') or {}).get('excluir') is not False:
             return self._resultado(False, 'bloqueado', 'Revisar destinatario', 'Cobranzas no permitió verificar al destinatario como candidato para esta propuesta.')
         return self._borrador({'name': 'Propuesta dirigida · ' + productos.name, 'tipo': 'promocion', 'destinatario_id': people.id,
             'producto_ids': [Command.set(productos.ids)], 'dias': dias, 'hasta': self._hoy() + timedelta(days=7),

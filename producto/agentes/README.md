@@ -22,9 +22,8 @@ Cada agente ya tiene un módulo instalado con al menos una herramienta real, sus
    ```powershell
    git checkout main; git pull
    powershell -ExecutionPolicy Bypass -File .\infra\odoo\actualizar.ps1
-   powershell -ExecutionPolicy Bypass -File .\infra\odoo\cargar_datos_demo.ps1
    ```
-2. Crea tu rama: `git checkout -b feat/agente-<codigo>`.
+2. Crea los registros ficticios desde la interfaz de Odoo en una base de demostración. Identifícalos con el prefijo «[PRUEBA]». Crea tu rama: `git checkout -b feat/agente-<codigo>`.
 3. Abre Odoo, entra al chat del agente y prueba las frases de tu ficha. Revisa en **Agente MIGAL → Bitácora** que la llamada quedó registrada con tu agente.
 4. Lee tu ficha y el proceso de tu área en `procesos/`.
 5. Para usar el chat con Gemini, cada uno crea su propia clave gratuita en Google AI Studio y la pega en **Ajustes → Agente MIGAL**. Google AI Pro no incluye clave de API. La clave nunca va al código ni al repositorio.

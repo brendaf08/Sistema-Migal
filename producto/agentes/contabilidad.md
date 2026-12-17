@@ -118,7 +118,7 @@ Nota: `resumen_cartera` y `resumen_obligaciones` se consumen solo por `self._con
 
 ## 6. Datos de prueba
 
-Todas las facturas y pagos «[PRUEBA]» de clientes y proveedores; los saldos de cobranzas y pagos llegan por consulta. Se cargan con `infra/odoo/cargar_datos_demo.ps1` (script `herramientas/datos_prueba_agentes.py`). Todo lo que se cree para probar lleva el prefijo «[PRUEBA]».
+Todas las facturas y pagos «[PRUEBA]» de clientes y proveedores; los saldos de cobranzas y pagos llegan por consulta. Crea los registros manualmente desde las aplicaciones correspondientes en una base de demostración. Todo lo que se cree para probar lleva el prefijo «[PRUEBA]».
 
 ## 7. Pruebas
 

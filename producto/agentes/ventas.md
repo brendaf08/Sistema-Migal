@@ -12,6 +12,7 @@
 | `consultar_contexto_comercial` | Operaciones, cliente responsable, maestro referido, dirección de entrega y próxima actividad. |
 | `consultar_cotizaciones_perdidas` | Contrato real para Marketing: motivos registrados, vencidas, canceladas sin motivo y oportunidades CRM perdidas. |
 | `agenda_comercial` | Cola para revisar: recepción posterior a un faltante, actividad pendiente, vigencia y ausencia de próxima actividad. |
+| `consultar_promociones_vigentes` | Desde una cotización, muestra las promociones dirigidas aprobadas y vigentes que el usuario puede consultar para su cliente o maestro. Disponible con Marketing instalado. |
 | `preparar_recuperacion_cotizacion` | Borrador individual para cliente o maestro registrado; no envía mensajes. |
 | `revisar_cotizacion_comercial` | Controles de versión, productos, cantidades, precios, vigencia y consultas permitidas a Suministro/Cobranzas. |
 | `preparar_cambios_cotizacion` | Diferencias de cantidades, altas, bajas o sustituciones para revisión humana. Nunca recibe precios ni descuentos. |
