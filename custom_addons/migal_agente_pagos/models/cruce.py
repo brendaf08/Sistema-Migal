@@ -28,7 +28,7 @@ class AgentePagosCruce(models.AbstractModel):
             "|", "|", "|", ("name", "=ilike", patron), ("name", "=ilike", "% " + patron),
             ("ref", "=ilike", patron), ("ref", "=ilike", "% " + patron)])
         if proveedor:
-            facturas = facturas.filtered(lambda f: proveedor.casefold() in (f.partner_id.display_name or "").casefold())
+            facturas = facturas.filtered(lambda f: self._coincide_proveedor(f.partner_id, proveedor))
         return facturas
 
     def _recibido_por_producto(self, orden):

@@ -16,7 +16,7 @@ class AgentePagosRevision(models.AbstractModel):
     def _del_proveedor(self, registros, proveedor):
         if not proveedor:
             return registros
-        return registros.filtered(lambda r: proveedor.casefold() in (r.partner_id.display_name or "").casefold())
+        return registros.filtered(lambda r: self._coincide_proveedor(r.partner_id, proveedor))
 
     def _facturas_abiertas(self, proveedor=None):
         """Facturas de proveedor en borrador o publicadas con saldo, de la compañía actual."""

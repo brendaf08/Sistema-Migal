@@ -18,13 +18,15 @@ def _soles(valor):
 
 
 def _importe_escrito(texto):
-    """Número de un importe escrito como 1481.44, 1,481.44 o 481,44.
+    """Número de un importe escrito como 1481.44, 1,481.44, 1.481,44 o 481,44.
 
     Un formato no reconocido se devuelve como texto para que la validación lo rechace en lugar de ignorarlo.
     """
     texto = texto.rstrip(".,")
     if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?", texto):
         return float(texto.replace(",", ""))
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+,\d{1,2}", texto):
+        return float(texto.replace(".", "").replace(",", "."))
     if re.fullmatch(r"\d+,\d{1,2}", texto):
         return float(texto.replace(",", "."))
     return texto
@@ -135,7 +137,9 @@ class AgentePagos(models.AbstractModel):
         if cruce:
             return "cruzar_factura", {"factura": cruce.group(1)}
         if re.search(r"\b(facturas? por vencer|cuentas por pagar|que debemos|deudas? con proveedores|facturas? de proveedor)\b", texto):
-            return "facturas_por_vencer", {}
+            ventana = re.search(r"\b(\d{1,5}) dias\b", texto)
+            dias = min(int(ventana.group(1)), 730) if ventana else 0
+            return "facturas_por_vencer", {"dias": dias} if dias else {}
         return None
 
     def _acciones_widget(self, record):
@@ -146,8 +150,16 @@ class AgentePagos(models.AbstractModel):
 
     def _argumentos_widget(self, accion, record, params):
         if accion == "facturas_por_vencer":
-            return {"proveedor": record.commercial_partner_id.name, "dias": 60}
+            return {"proveedor": record.commercial_partner_id.name[:120], "dias": 60}
         return None
+
+    def _coincide_proveedor(self, socio, proveedor):
+        """True si el texto indicado es parte del nombre del proveedor o su RUC/DNI completo."""
+        texto = (proveedor or "").strip().casefold()
+        if texto in (socio.display_name or "").casefold():
+            return True
+        documento = (socio.commercial_partner_id.vat or socio.vat or "").strip().casefold()
+        return bool(documento) and texto.replace(" ", "") == documento.replace(" ", "")
 
     def _por_pagar(self):
         return self.env["account.move"].search([
@@ -159,7 +171,7 @@ class AgentePagos(models.AbstractModel):
         hoy = self._hoy()
         facturas = self._por_pagar().filtered(lambda f: f.invoice_date_due and f.invoice_date_due <= hoy + timedelta(days=dias))
         if proveedor:
-            facturas = facturas.filtered(lambda f: proveedor.lower() in (f.partner_id.display_name or "").lower())
+            facturas = facturas.filtered(lambda f: self._coincide_proveedor(f.partner_id, proveedor))
         vencidas = facturas.filtered(lambda f: f.invoice_date_due < hoy)
         filas = [[f.name, f.partner_id.display_name, format_date(self.env, f.invoice_date_due), _soles(f.amount_residual),
                   "Vencida" if f in vencidas else "Por vencer"] for f in facturas]

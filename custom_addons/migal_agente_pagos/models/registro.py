@@ -2,7 +2,7 @@
 
 La herramienta crea una factura de proveedor en borrador; no la publica ni la paga.
 """
-from odoo import Command, models
+from odoo import Command, fields, models
 from odoo.tools.float_utils import float_compare
 
 from .cruce import _cantidad, _importe
@@ -24,8 +24,22 @@ class AgentePagosRegistro(models.AbstractModel):
                 pendientes.append((linea, falta))
         return pendientes
 
+    def _fecha_emision(self, fecha):
+        """(fecha, None) si la fecha es válida, o (None, motivo) para responder sin crear nada."""
+        try:
+            fecha = fields.Date.to_date(fecha)
+        except ValueError:
+            return None, "La fecha %s no existe en el calendario. Indicarla como AAAA-MM-DD." % fecha
+        if fecha > self._hoy():
+            return None, "La fecha de emisión %s es posterior a hoy. Revisar el comprobante." % fecha
+        return fecha, None
+
     def preparar_factura_compra(self, orden_compra, numero, fecha=None, total=None):
         numero = numero.upper()
+        if fecha:
+            fecha, motivo = self._fecha_emision(fecha)
+            if motivo:
+                return self._resultado(False, "entrada_invalida", TITULO, motivo)
         orden = self.env["purchase.order"].search(
             [("name", "=", orden_compra.upper()), ("company_id", "=", self.env.company.id)], limit=1)
         if orden.state != "purchase":
