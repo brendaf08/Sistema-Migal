@@ -43,6 +43,8 @@ class MigalAgenteRobusto(models.AbstractModel):
         """Punto de entrada del chat y del asistente: delega en ``procesar_mensaje`` (con todas las extensiones
         de los agentes) y garantiza una respuesta aunque cualquier capa falle."""
         texto_limpio = errores.limpiar_texto(texto if isinstance(texto, str) else "" if texto is None else str(texto))
+        # El identificador de sesión también llega del navegador: sin NUL, acotado y solo texto.
+        session_id = errores.limpiar_texto(session_id, 64) if isinstance(session_id, str) else None
         try:
             with self.env.cr.savepoint():
                 return self.procesar_mensaje(texto_limpio, canal=canal, session_id=session_id)
@@ -64,7 +66,7 @@ class MigalAgenteRobusto(models.AbstractModel):
     @api.model
     def widget_contexto(self, res_model=False, res_id=False):
         res_id = self._id_seguro(res_id) if res_id else False
-        if res_model not in self.env:
+        if not isinstance(res_model, str) or res_model not in self.env:
             res_model = False
         try:
             with self.env.cr.savepoint():
@@ -80,7 +82,7 @@ class MigalAgenteRobusto(models.AbstractModel):
         res_id = self._id_seguro(res_id) if res_id else False
         if not isinstance(params, dict):
             params = {}
-        if res_model not in self.env:
+        if not isinstance(res_model, str) or res_model not in self.env:
             res_model = False
         try:
             with self.env.cr.savepoint():

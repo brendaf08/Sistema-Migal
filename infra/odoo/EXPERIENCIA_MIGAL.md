@@ -54,9 +54,10 @@ Los grupos técnicos de las solicitudes son `sale_order_request.group_sale_order
 
 ## Demostración opcional
 
-`herramientas/datos_demo_experiencia.py` crea datos `[PRUEBA]` solo si la base se llama `migal_demo*` o `migal_preparacion*`. Requiere módulos y plan contable ya instalados. Ejecutarlo con el shell de Odoo igual que el verificador, indicando esa base y su filtro si procede. **No ejecutarlo en la base operativa**.
-
-Crea cuatro productos de ferretería con precios/costos coherentes, dos clientes ficticios, dos proveedores, una cotización, una venta entregada y cobrada, otra sin stock con 90% de abono y referencia externa ficticia, una venta a crédito y dos compras. Usa un diario y un medio de efectivo exclusivamente sintéticos. No crea usuarios ni envía comprobantes. La segunda ejecución no duplica datos. No borra el conjunto anterior ni sustituye a los clientes conservados en la base local de Brenda.
+Crea los registros «[PRUEBA]» desde las aplicaciones de Odoo en una base de demostración.
+Para la demo comercial usa clientes y proveedores ficticios, productos de ferretería, una cotización,
+una compra con recepción parcial y una venta a crédito. Usa un diario de efectivo de demostración
+si necesitas representar abonos o pagos.
 
 ## Validación y reversión
 

@@ -123,6 +123,7 @@ class MigalAgenteSuministroWidget(models.AbstractModel):
     @api.model
     def widget_contexto(self, res_model=False, res_id=False):
         ctx = super().widget_contexto(res_model, res_id)
+        res_id = self._id_seguro(res_id)
         if res_model == "sale.order" and res_id and self.env.user.has_group("purchase.group_purchase_user"):
             orden = self.env[res_model].browse(res_id).exists()
             if orden and orden.has_access("read") and orden.state in ("draft", "sent"):

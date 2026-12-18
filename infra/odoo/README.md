@@ -79,7 +79,7 @@ python herramientas/publicar_cotizaciones.py
 
 Mantenga la consola abierta. El portero local 8090 publica solo las rutas de PDF autorizadas; la URL temporal deja de funcionar al cerrarlo. El navegador en el mismo PC consulta el portero local. No se configura un túnel al puerto 8069. Puede indicar otra ruta con `--cloudflared RUTA`.
 
-Los scripts datos_demo_* y datos_pago_ficticios se ejecutan mediante el shell de Odoo, no con Python independiente. Ya están aplicados en el respaldo; no es necesario repetirlos. `cambiar_password_admin.py` conserva su implementación original para un entorno Python/Odoo local; no está adaptado al host sin el núcleo. En Docker cambie las contraseñas desde la interfaz de Odoo.
+Registra nuevos datos de demostración desde Odoo con el prefijo «[PRUEBA]». En Docker cambia las contraseñas desde la interfaz de Odoo.
 
 ## Problemas frecuentes
 

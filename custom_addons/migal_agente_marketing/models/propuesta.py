@@ -178,7 +178,7 @@ class Propuesta(models.Model):
                     c.get('producto_id') == p.id or c.get('producto') == p.display_name for c in candidatos) for p in self.producto_ids):
                 raise UserError('Suministro ya no permite verificar todos los productos de la propuesta. Prepara otra.')
             credit = agent._consultar('consultar_situacion_credito', {'cliente': self.destinatario_id.vat or self.destinatario_id.name})
-            if not credit.get('ok') or credit.get('simulado') or (credit.get('datos') or {}).get('excluir'):
+            if not credit.get('ok') or credit.get('simulado') or (credit.get('datos') or {}).get('excluir') is not False:
                 raise UserError('Revisa al destinatario con Cobranzas antes de aprobar esta propuesta.')
         super().write({'state': 'approved', 'approved_by': self.env.uid, 'approved_at': fields.Datetime.now()})
         agent._emitir('EV-057', {'campana': self.name, 'productos': self.producto_ids.mapped('display_name'), 'vigencia': str(self.hasta)})

@@ -1,6 +1,6 @@
 """Evaluación de punta a punta de los siete agentes de MIGAL con usuarios por rol.
 
-Uso (tras cargar `datos_prueba_agentes.py` y `datos_demo_evaluacion.py`):
+Uso (tras preparar en la interfaz de Odoo los usuarios y registros [PRUEBA] que referencia la evaluación):
 
     docker compose exec -T odoo sh -c "odoo shell -d ferre_inversiones_migal --no-http --log-level=error < /tmp/evaluacion_flujos_agentes.py"
 
@@ -29,7 +29,7 @@ cuenta = collections.Counter()
 
 def como(login):
     usuario = env["res.users"].search([("login", "=", login)], limit=1)
-    assert usuario, "Falta el usuario %s: cargar datos_demo_evaluacion.py" % login
+    assert usuario, "Falta el usuario %s: crea el usuario desde Ajustes de Odoo y asigna el rol correspondiente" % login
     return env(user=usuario.id)
 
 

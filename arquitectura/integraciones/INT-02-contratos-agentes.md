@@ -89,8 +89,8 @@ Los códigos son los del [catálogo de eventos](../../procesos/catalogo-eventos.
 |---|---|---|---|
 | 1 | Un agente necesita un dato de otro | Llama `self._consultar(contrato, args)` | El orquestador verifica que el contrato exista y que el agente sea consumidor |
 | 2 | El dueño implementa la consulta | El orquestador la ejecuta con el usuario actual (roles y validación de entrada) | Respuesta real, filtrada por `campos_por_consumidor` |
-| 3 | El dueño aún no la implementa o no está instalado | El orquestador devuelve `ejemplo_salida` | Respuesta marcada `simulado: true` |
-| 4 | Ocurre un hecho de negocio (p. ej. se valida una recepción) | El dueño llama `self._emitir(evento, datos)` desde su módulo | Cada oyente recibe una copia de los datos dentro de un punto de guardado |
+| 3 | El dueño aún no la implementa o no está instalado | El orquestador verifica el rol y valida la entrada antes de devolver `ejemplo_salida` | Respuesta marcada `simulado: true` |
+| 4 | Ocurre un hecho de negocio (p. ej. se valida una recepción) | El dueño llama `self._emitir(evento, datos)` desde su módulo | Cada oyente autorizado en el catálogo recibe su propia copia de los datos dentro de un punto de guardado |
 | 5 | Siempre | El orquestador registra la consulta o el evento | Fila en `migal.agente.log` con canal `consulta` o `evento` y el agente |
 
 **Mecanismo de ejecución:** llamadas en el mismo proceso de Odoo (modelos abstractos y ORM), en la transacción del usuario. Sin colas ni servicios externos.
@@ -105,7 +105,7 @@ Los códigos son los del [catálogo de eventos](../../procesos/catalogo-eventos.
 | Un oyente falla | Punto de guardado por oyente | Se revierte solo ese oyente; la operación del usuario continúa |
 | Cambio de un contrato | Agregar campos opcionales es libre; cambiar o quitar requiere acuerdo del consumidor | Se sube `VERSION` del catálogo y se actualiza este documento |
 
-Los roles y vetos se aplican según el [modelo de autorización](../seguridad/modelo-autorizacion.md) y la [seguridad de agentes](../seguridad/seguridad-agentes.md).
+Las consultas y los eventos son llamados internos de Odoo. En una consulta con campos restringidos se aplica el filtro antes de devolver la respuesta y escribirla en la bitácora. Los roles y vetos se aplican según el [modelo de autorización](../seguridad/modelo-autorizacion.md) y la [seguridad de agentes](../seguridad/seguridad-agentes.md).
 
 ## 5. Validación y evidencias
 
@@ -119,7 +119,7 @@ Los roles y vetos se aplican según el [modelo de autorización](../seguridad/mo
 | Oyente que falla | La operación continúa | `test_contratos.test_oyente_que_falla_no_rompe` | Validado 2026-11-23 |
 | Flujos completos con agentes terminados | Sin respuestas simuladas | Pruebas integradas del 30/11 | Pendiente |
 
-**Resultado general:** Validación parcial (mecanismo validado; contratos pendientes de implementar por sus dueños).
+**Resultado general:** Los siete contratos tienen un proveedor implementado en código. Falta ejecutar la evaluación de punta a punta en una base con los especialistas instalados.
 
 ## 6. Referencias y asuntos abiertos
 
@@ -130,4 +130,4 @@ Los roles y vetos se aplican según el [modelo de autorización](../seguridad/mo
 - [Catálogo de eventos](../../procesos/catalogo-eventos.md) y [catálogo de reglas](../../procesos/catalogo-reglas.md)
 - [Modelo de autorización](../seguridad/modelo-autorizacion.md)
 
-**Asuntos abiertos:** contratos versión 1 por cerrar en la reunión del 25/11; implementación de `consultar_baja_rotacion` y `consultar_cotizaciones_perdidas`; emisión de EV-057 y EV-058.
+**Asunto abierto:** validar en Odoo las consultas reales, la entrega de EV-057 y EV-058 y los permisos de cada rol con registros de demostración. Ventas consulta las promociones vigentes desde la cotización y utiliza la propuesta aprobada de Marketing como fuente.
