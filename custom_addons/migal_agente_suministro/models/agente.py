@@ -955,5 +955,31 @@ class AgenteSuministro(models.AbstractModel):
     # Eventos
     # ------------------------------------------------------------------
     def _al_confirmarse_venta(self, datos):
-        """EV-018. Por hacer: preparar el despacho y revisar si la venta deja productos bajo el mínimo."""
-        _logger.info("Agente suministro: EV-018 recibido para %s.", datos.get("orden"))
+        """EV-018 registra el traspaso y calcula solo si el usuario tiene rol y lectura logística."""
+        referencia = datos.get("orden")
+        _logger.info("Agente suministro: EV-018 recibido para %s.", referencia)
+        if not referencia:
+            return
+        tiene_rol_logistico = self.env.user.has_group("stock.group_stock_user")
+        modelos = ("sale.order", "stock.picking", "stock.move", "stock.quant")
+        tiene_lectura = all(self.env[modelo].has_access("read") for modelo in modelos)
+        if tiene_rol_logistico and tiene_lectura:
+            propuesta = self.proponer_despacho_parcial(referencia)
+            traza = [{"agente": "suministro", "tool": "proponer_despacho_parcial", "evento": "EV-018"}]
+        else:
+            propuesta = self._resultado(
+                True, "alerta", "Traspaso a Logística",
+                "EV-018 recibido. Odoo generó la salida estándar; Almacén puede abrir la venta o el picking "
+                "y consultar una propuesta preliminar. No se consultaron ni reservaron cantidades durante "
+                "la confirmación de Ventas.",
+                reglas=["RN-018", "RN-015"],
+            )
+            traza = []
+        orden_id = datos.get("orden_id")
+        if not isinstance(orden_id, int) or isinstance(orden_id, bool) or orden_id <= 0:
+            orden_id = False
+        self.env["migal.agente"]._registrar_interno(
+            "evento", "[propuesta EV-018] %s" % referencia,
+            traza, propuesta, agente="suministro",
+            res_model="sale.order" if orden_id else False, res_id=orden_id,
+        )

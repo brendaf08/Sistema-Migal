@@ -43,6 +43,15 @@ class AccionesVentas(models.AbstractModel):
 
     def _widget_desde_resultado(self, res):
         widget = super()._widget_desde_resultado(res)
+        if (res.get('datos') or {}).get('tipo') == 'revision_cotizacion_comercial':
+            widget.update({
+                'pasos': res['datos']['resumen_revision'],
+                'ok': res.get('estado') == 'ok',
+                'final': ('Consulta informativa. Las autorizaciones requieren revisión humana.'
+                          if res.get('estado') == 'ok' else 'Revisa las observaciones antes de continuar.'),
+                'avisos': [],
+            })
+            return widget
         table = (res.get('datos') or {}).get('tabla') or {}
         es_vencimiento = (res.get('datos') or {}).get('tipo') == 'vencimientos_ventas'
         for fila in ([] if es_vencimiento else table.get('filas', [])[:5]):

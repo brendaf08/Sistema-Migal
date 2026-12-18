@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="migal_ui.AgenteDetalles" t-inherit="migal_agente.AgenteWidget"
+       t-inherit-mode="extension" owl="1">
+        <xpath expr="//li[@class='o_migal_paso']" position="replace">
+            <li t-att-class="'o_migal_paso o_migal_paso_' + (paso.tipo || 'info')">
+                <span class="o_migal_paso_icono" aria-hidden="true">
+                    <i t-att-class="iconoPaso(paso, paso_index)"/>
+                </span>
+                <div class="o_migal_paso_contenido">
+                    <div class="o_migal_paso_cabecera">
+                        <div class="o_migal_paso_titulo" t-esc="paso.titulo"/>
+                        <span class="o_migal_paso_estado"
+                              t-esc="paso.tipo === 'ok' ? 'Correcto' : paso.tipo === 'aviso' ? 'Atención' : paso.tipo === 'error' ? 'Error' : 'Información'"/>
+                    </div>
+                    <div t-if="paso.detalle and !(state.corriendo and paso_index === state.visibles - 1)"
+                         class="o_migal_paso_detalle">
+                        <t t-foreach="('' + paso.detalle).split(' · ')" t-as="dato" t-key="dato_index">
+                            <div t-if="dato.trim()" class="o_migal_dato">
+                                <t t-set="indiceEtiqueta" t-value="dato.indexOf(': ')"/>
+                                <t t-if="indiceEtiqueta > 0 and indiceEtiqueta &lt; 32">
+                                    <span class="o_migal_dato_etiqueta" t-esc="dato.slice(0, indiceEtiqueta)"/>
+                                    <span class="o_migal_dato_valor" t-esc="dato.slice(indiceEtiqueta + 2)"/>
+                                </t>
+                                <span t-else="" class="o_migal_dato_valor" t-esc="dato"/>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </li>
+        </xpath>
+    </t>
+</templates>

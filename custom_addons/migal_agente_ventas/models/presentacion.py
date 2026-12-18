@@ -60,6 +60,13 @@ class PresentacionComercial(models.AbstractModel):
 
     def render_resultado(self, res, **kwargs):
         datos = res.get('datos') or {}
+        if res.get('_migal_presentacion') == 'ventas' and datos.get('tipo') == 'revision_cotizacion_comercial':
+            html = Markup('<p><strong>%s</strong></p>') % res.get('titulo', 'Revisión comercial')
+            for paso in datos.get('resumen_revision') or []:
+                html += Markup('<p><strong>%s · %s</strong><br/>%s</p>') % (
+                    'Correcto' if paso['tipo'] == 'ok' else 'Revisar', paso['titulo'], paso['detalle'])
+            html += Markup('<p><small>%s</small></p>') % res.get('mensaje', '')
+            return html
         if res.get('_migal_presentacion') not in ('ventas', 'marketing') or datos.get('tipo') == 'vencimientos_ventas':
             return super().render_resultado(res, **kwargs)
         tabla = datos.get('tabla') or {}

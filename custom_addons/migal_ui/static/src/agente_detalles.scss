@@ -1,0 +1,133 @@
+.o_web_client .o_migal_agente {
+    .o_migal_panel {
+        width: 540px;
+        max-width: calc(100vw - 40px);
+        height: 740px;
+        max-height: calc(100dvh - 120px);
+    }
+
+    .o_migal_cuerpo {
+        padding: 16px;
+        background: #f3f6fb;
+    }
+
+    .o_migal_pasos, .o_migal_acciones {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 0 0 12px;
+    }
+
+    .o_migal_paso {
+        --paso-color: #315a91;
+        --paso-fondo: #edf3fc;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid #d5dfed;
+        border-left: 4px solid var(--paso-color);
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 6px #142b5010;
+
+        &_ok { --paso-color: #2d642d; --paso-fondo: #eaf5e9; }
+        &_aviso { --paso-color: #835000; --paso-fondo: #fff2d9; }
+        &_error { --paso-color: #a12b31; --paso-fondo: #fcebed; }
+    }
+
+    .o_migal_paso_icono {
+        display: grid;
+        place-items: center;
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--paso-fondo);
+        color: var(--paso-color);
+        .fa { font-size: 17px; }
+    }
+
+    .o_migal_paso_contenido { flex: 1; min-width: 0; }
+    .o_migal_paso_cabecera {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        margin-bottom: 6px;
+    }
+    .o_migal_paso_titulo {
+        color: #0e1b3d;
+        font-size: 1rem;
+        line-height: 1.35;
+        font-weight: 700;
+    }
+    .o_migal_paso_estado {
+        color: var(--paso-color);
+        background: var(--paso-fondo);
+        border-radius: 20px;
+        padding: 2px 8px;
+        font-size: .73rem;
+        font-weight: 650;
+        line-height: 1.5;
+    }
+    .o_migal_paso_detalle {
+        color: #283b55;
+        font-size: .9rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+    .o_migal_dato + .o_migal_dato {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid #e4eaf3;
+    }
+    .o_migal_dato_etiqueta {
+        display: block;
+        color: #435572;
+        font-size: .78rem;
+        font-weight: 700;
+    }
+    .o_migal_dato_valor { display: block; }
+
+    .o_migal_accion {
+        align-items: flex-start;
+        padding: 13px 14px;
+        gap: 10px;
+        > .fa:first-child { margin-top: 3px; }
+        > span { min-width: 0; }
+        .fw-bold { font-size: .96rem; line-height: 1.35; }
+        small { display: block; margin-top: 4px; font-size: .85rem; line-height: 1.45; }
+    }
+    .o_migal_resultado > .o_migal_burbuja {
+        font-size: .9rem;
+        line-height: 1.5;
+        padding: 11px 14px;
+        background: #fff;
+    }
+    .o_migal_html {
+        color: #283b55;
+        font-size: .92rem;
+        line-height: 1.55;
+        overflow-wrap: anywhere;
+
+        > p { margin-bottom: 10px; }
+        > p:last-child { margin-bottom: 0; }
+        strong { color: #0e1b3d; }
+        table { font-size: .85rem; }
+        th { background: #edf3fc; color: #163b70; }
+        th, td { padding: 7px 9px; vertical-align: top; }
+    }
+}
+
+@media (max-width: 600px) {
+    .o_web_client .o_migal_agente {
+        right: 12px;
+        bottom: 12px;
+        .o_migal_panel { width: calc(100vw - 24px); max-width: calc(100vw - 24px); }
+        .o_migal_cuerpo { padding: 10px; }
+        .o_migal_paso { padding: 11px; gap: 8px; }
+    }
+}

@@ -17,6 +17,8 @@
                 <field name="modo"/>
                 <field name="input_prompt"/>
                 <field name="tools_resumen"/>
+                <field name="res_model" optional="hide"/>
+                <field name="res_id" optional="hide"/>
                 <field name="rule_triggered"/>
                 <field name="escalated_to"/>
                 <field name="resultado"/>
@@ -50,6 +52,9 @@
                             <field name="res_id"/>
                         </group>
                     </group>
+                    <button name="action_abrir_documento_origen" type="object"
+                            string="Abrir documento relacionado" class="btn-primary"
+                            invisible="not res_model or not res_id"/>
                     <separator string="Entrada"/>
                     <field name="input_prompt"/>
                     <separator string="Herramientas invocadas"/>

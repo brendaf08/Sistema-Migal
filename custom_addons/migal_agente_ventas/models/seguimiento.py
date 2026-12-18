@@ -4,7 +4,9 @@ from datetime import timedelta
 
 from odoo import api, fields, models, Command
 from odoo.exceptions import AccessError, UserError
+from odoo.tools import format_amount
 from .comercial import autorizar, abrir, huella, validar_borrador, MOTIVOS
+from .revision import resumir_revision
 
 TEXTO = {'type': 'string', 'minLength': 2, 'maxLength': 120}
 DIAS = {'type': 'integer', 'minimum': 1, 'maximum': 730}
@@ -258,10 +260,19 @@ class Ventas(models.AbstractModel):
             avisos.append('El crédito no pudo verificarse. Solicita una revisión de Finanzas o Gerencia.')
         if not cobertura_real:
             avisos.append('La cobertura no pudo verificarse. Revisa disponibilidad con Suministro.')
-        verificado = all(c['ok'] for c in controles) and cobertura_real and credito_real
-        return self._resultado(True, 'ok' if verificado else 'alerta',
-            'Revisión comercial', 'Revisa los controles. La consulta no autoriza crédito, descuentos, reservas ni confirmaciones.',
-            controles=controles, avisos=avisos, datos={'cobertura': cobertura, 'credito': credito,
+        resumen, estado = resumir_revision(
+            referencia=order.name, version_vigente=order == vigente,
+            abierta=order.state in ('draft', 'sent') and order.active,
+            vigencia=order.validity_date, hoy=self._hoy(),
+            total=format_amount(self.env, order.amount_total, order.currency_id),
+            lineas=[{'producto_id': l.product_id.id, 'producto': l.product_id.display_name,
+                     'cantidad': l.product_uom_qty, 'precio': l.price_unit} for l in lines],
+            cobertura=cobertura, credito=credito)
+        return self._resultado(True, estado,
+            'Revisión comercial de %s' % order.name,
+            'Consulta informativa. Las autorizaciones y reservas requieren revisión humana.',
+            controles=controles, avisos=avisos, datos={'tipo': 'revision_cotizacion_comercial',
+            'resumen_revision': resumen, 'cobertura': cobertura, 'credito': credito,
             'lineas_cotizacion': [{'linea_id': l.id, 'producto': l.product_id.display_name, 'cantidad': l.product_uom_qty} for l in lines],
             'tabla': {'columnas': ['ID de línea', 'Producto', 'Cantidad'],
                 'filas': [[l.id, l.product_id.display_name, l.product_uom_qty] for l in lines]}}, res=order)

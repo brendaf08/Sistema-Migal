@@ -144,10 +144,14 @@ CONSULTAS_SIMULADAS = {
 
 EVENTOS = {
     "EV-018": {"nombre": "Orden de venta confirmada", "emisor": "ventas", "escuchan": ("suministro", "cobranzas"),
-               "datos": {"orden": "S00000", "cliente": "...", "monto": 0.0, "lineas": "[{producto, cantidad}]"}},
+               "datos": {"orden": "S00000", "cliente": "...", "monto": 0.0,
+                         "lineas": "[{producto, cantidad}]", "orden_id": "ID Odoo opcional",
+                         "lineas[*].producto_id": "ID Odoo opcional"}},
     "EV-027": {"nombre": "Recepción validada", "emisor": "suministro", "escuchan": ("ventas", "pagos"),
                "datos": {"recepcion": "WH/IN/00000", "orden_compra": "P00000", "proveedor": "...",
-                         "lineas": "[{producto, recibido}]"}},
+                         "lineas": "[{producto, recibido}]", "recepcion_id": "ID Odoo opcional",
+                         "orden_compra_id": "ID Odoo opcional",
+                         "lineas[*].producto_id": "ID Odoo opcional"}},
     "EV-038": {"nombre": "Comprobante de venta emitido", "emisor": "cobranzas", "escuchan": ("contabilidad",),
                "datos": {"factura": "...", "cliente": "...", "monto": 0.0, "vencimiento": "AAAA-MM-DD"}},
     "EV-040": {"nombre": "Comprobante de compra recibido", "emisor": "pagos", "escuchan": ("contabilidad",),

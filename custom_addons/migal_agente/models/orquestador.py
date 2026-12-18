@@ -58,6 +58,8 @@ class MigalAgenteOrquestador(models.AbstractModel):
 
     @api.model
     def _spec(self, nombre):
+        if not isinstance(nombre, str):
+            return None
         return self._herramientas_registradas().get(nombre)
 
     @api.model
@@ -80,7 +82,7 @@ class MigalAgenteOrquestador(models.AbstractModel):
     def consultar(self, desde, herramienta, args, *, traza=None):
         traza = traza if traza is not None else []
         base = self.env["migal.agente.tool.base"]
-        contrato = catalogo.CONSULTAS.get(herramienta)
+        contrato = catalogo.CONSULTAS.get(herramienta) if isinstance(herramienta, str) else None
         if not contrato:
             res = base._resultado(False, "contrato", "Consulta no acordada",
                                   "«%s» no figura en el catálogo de contratos entre agentes." % herramienta)
@@ -181,19 +183,28 @@ class MigalAgenteOrquestador(models.AbstractModel):
             not fallidos, "ok" if not fallidos else "error", "%s %s" % (evento, definicion["nombre"]),
             "Entregado a: %s%s" % (", ".join(entregados) or "ningún agente instalado",
                                    (". Falló en: %s" % ", ".join(fallidos)) if fallidos else ""))
-        self._registrar_interno("evento", "[evento] %s %s" % (evento, json.dumps(datos, ensure_ascii=False, default=str)),
-                                [], res, agente=definicion["emisor"])
+        modelo_origen, id_origen = {
+            "EV-018": ("sale.order", datos.get("orden_id")),
+            "EV-027": ("stock.picking", datos.get("recepcion_id")),
+        }.get(evento, (False, False))
+        if not isinstance(id_origen, int) or isinstance(id_origen, bool) or id_origen <= 0:
+            modelo_origen, id_origen = False, False
+        self._registrar_interno(
+            "evento", "[evento] %s %s" % (evento, json.dumps(datos, ensure_ascii=False, default=str)),
+            [], res, agente=definicion["emisor"], res_model=modelo_origen, res_id=id_origen,
+        )
         return entregados
 
     # ------------------------------------------------------------------
     # Bitácora de consultas y eventos
     # ------------------------------------------------------------------
-    def _registrar_interno(self, canal, texto, traza, res, agente=None):
+    def _registrar_interno(self, canal, texto, traza, res, agente=None, res_model=None, res_id=None):
         try:
             with self.env.cr.savepoint():
                 self.sudo()._registrar(texto, canal, "reglas", traza, self.render_resultado(res),
                                        resultado="ok" if res.get("ok") else "error",
-                                       session_id="%s-%s" % (canal, uuid.uuid4().hex[:8]), agente=agente)
+                                       session_id="%s-%s" % (canal, uuid.uuid4().hex[:8]), agente=agente,
+                                       res_model=res_model, res_id=res_id)
         except Exception:  # noqa: BLE001 - la bitácora nunca interrumpe
             _logger.exception("Agente MIGAL: no se pudo registrar %s", canal)
 

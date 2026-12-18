@@ -10,8 +10,10 @@ class SaleOrder(models.Model):
         agente = self.env["migal.agente.ventas"]
         for orden in self.filtered(lambda o: o.state == "sale"):
             agente._emitir("EV-018", {
-                "orden": orden.name, "cliente": orden.partner_id.display_name, "monto": orden.amount_total,
-                "lineas": [{"producto": l.product_id.display_name, "cantidad": l.product_uom_qty}
+                "orden": orden.name, "orden_id": orden.id,
+                "cliente": orden.partner_id.display_name, "monto": orden.amount_total,
+                "lineas": [{"producto": l.product_id.display_name, "producto_id": l.product_id.id,
+                            "cantidad": l.product_uom_qty}
                            for l in orden.order_line if l.product_id],
             })
         return res

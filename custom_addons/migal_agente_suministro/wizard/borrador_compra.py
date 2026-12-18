@@ -24,6 +24,15 @@ class MigalSuministroBorradorCompra(models.TransientModel):
     revisado = fields.Boolean(readonly=True)
     detalle_revisado = fields.Json(readonly=True)
 
+    @api.model
+    def default_get(self, fields_list):
+        valores = super().default_get(fields_list)
+        if "fecha_requerida" in fields_list and valores.get("cotizacion_id"):
+            cotizacion = self.env["sale.order"].browse(valores["cotizacion_id"]).exists()
+            if cotizacion and cotizacion.commitment_date:
+                valores["fecha_requerida"] = fields.Date.to_date(cotizacion.commitment_date)
+        return valores
+
     @api.depends("cotizacion_id.order_line.product_id")
     def _compute_productos_ids(self):
         for wizard in self:

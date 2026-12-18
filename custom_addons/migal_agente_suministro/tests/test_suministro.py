@@ -16,6 +16,9 @@ class TestAgenteSuministro(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env["ir.config_parameter"].sudo().set_param("migal_agente.llm_enabled", "False")
+        cls.env.user.write({"groups_id": [Command.link(
+            cls.env.ref("migal_agente_suministro.group_compra_gerencia").id,
+        )]})
         cls.cmp = new_test_user(cls.env, login="cmp_sum", groups="purchase.group_purchase_user,stock.group_stock_user")
         cls.ven = new_test_user(cls.env, login="ven_sum", groups="sales_team.group_sale_salesman")
         cls.proveedor = cls.env["res.partner"].create({"name": "Proveedor prueba suministro"})

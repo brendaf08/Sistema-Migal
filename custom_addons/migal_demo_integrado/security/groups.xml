@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="group_migal_demo_preparador" model="res.groups">
+        <field name="name">Preparador del escenario GE703</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_system')), (4, ref('stock.group_stock_manager')), (4, ref('sales_team.group_sale_manager')), (4, ref('purchase.group_purchase_manager'))]"/>
+    </record>
+</odoo>

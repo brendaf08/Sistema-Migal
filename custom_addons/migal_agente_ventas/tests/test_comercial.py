@@ -130,6 +130,40 @@ class TestComercial(TransactionCase):
         for frase in frases:
             self.assertIsNotNone(agent._reconocer(frase.lower()), frase)
 
+    def test_revision_widget_resume_alertas_de_otros_agentes(self):
+        order = self.orden()
+        agent = self.env['migal.agente.ventas'].with_user(self.ven)
+        cobertura = {'ok': True, 'estado': 'faltantes', 'datos': {
+            'fecha_requerida': str(self.hoy), 'lineas': [
+                {'producto': self.producto.display_name, 'estado': 'faltante', 'faltante': 2, 'uom': 'unidades'}]}}
+        credito = {'ok': True, 'estado': 'alerta', 'datos': {
+            'deuda_total': 120, 'deuda_vencida': 30, 'limite_credito': 100, 'excede_limite': True}}
+        with patch.object(type(agent), '_consultar', side_effect=[cobertura, credito]):
+            res = agent.revisar_cotizacion_comercial(order.name)
+        self.assertEqual(res['estado'], 'alerta')
+        widget = agent._widget_desde_resultado(res)
+        self.assertFalse(widget['ok'])
+        self.assertEqual(len(widget['pasos']), 4)
+        self.assertIn('faltan 2 unidades', widget['pasos'][2]['detalle'])
+        self.assertIn('Límite excedido', widget['pasos'][3]['detalle'])
+        self.assertFalse(widget['avisos'])
+        self.assertNotIn('ID de línea', str(widget['pasos']))
+        html = str(self.env['migal.agente'].with_user(self.ven).render_resultado(res))
+        self.assertIn('Límite excedido', html)
+        self.assertEqual(html.count('faltan 2 unidades'), 1)
+
+    def test_revision_no_presenta_simulaciones_como_datos_reales(self):
+        order = self.orden()
+        agent = self.env['migal.agente.ventas'].with_user(self.ven)
+        simulada = {'ok': True, 'estado': 'ok', 'simulado': True, 'datos': {'deuda_total': 123456}}
+        with patch.object(type(agent), '_consultar', side_effect=[simulada, simulada]):
+            res = agent.revisar_cotizacion_comercial(order.name)
+        widget = agent._widget_desde_resultado(res)
+        self.assertEqual(res['estado'], 'alerta')
+        self.assertIn('sin verificar', widget['pasos'][2]['titulo'])
+        self.assertIn('sin verificar', widget['pasos'][3]['titulo'])
+        self.assertNotIn('123,456', str(widget['pasos']))
+
     def test_maestro_debe_ser_clasificado(self):
         with self.assertRaises(ValidationError), self.cr.savepoint():
             self.orden(migal_maestro_id=self.cliente.id)

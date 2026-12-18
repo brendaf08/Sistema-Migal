@@ -68,6 +68,29 @@ class MigalAgenteLog(models.Model):
             "escalated_to": [r for r in (self.escalated_to or "").split(",") if r],
             "resultado": self.resultado,
             "output_response": self.output_response or "",
+            "res_model": self.res_model or None,
+            "res_id": self.res_id or None,
+        }
+
+    def action_abrir_documento_origen(self):
+        self.ensure_one()
+        if not self.res_model or not self.res_id or self.res_model not in self.env:
+            return False
+        registro = self.env[self.res_model].browse(self.res_id).exists()
+        if not registro:
+            return False
+        registro.check_access("read")
+        if "company_id" in registro._fields and registro.company_id \
+                and registro.company_id not in self.env.companies:
+            return False
+        return {
+            "type": "ir.actions.act_window",
+            "name": registro.display_name,
+            "res_model": registro._name,
+            "res_id": registro.id,
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "current",
         }
 
     def action_exportar_jsonl(self):

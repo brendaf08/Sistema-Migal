@@ -161,6 +161,45 @@ class TestRobustez(TransactionCase):
         res = self.Agente.widget_ejecutar("ventas.revisar", "sale.order", 99999999, {})
         self.assertFalse(res["ok"])
 
+    def test_asistente_con_modelo_que_no_es_texto(self):
+        for res_model in ([], {}, ["sale.order"], 5, 1.5, True):
+            ctx = self.Agente.widget_contexto(res_model, 1)
+            self.assertIsInstance(ctx, dict)
+            res = self.Agente.widget_ejecutar("ventas.cobertura", res_model, 1, {})
+            self.assertFalse(res["ok"])
+            self.assertTrue(res["pasos"])
+
+    def test_contexto_de_cotizacion_con_id_hostil_y_sin_acceso(self):
+        # Incluye las extensiones de otros módulos (OCR, suministro) que amplían el contexto del asistente.
+        cmp_ = new_test_user(self.env, login="cmp_robustez", groups="purchase.group_purchase_user")
+        ven = new_test_user(self.env, login="ven_robustez", groups="sales_team.group_sale_salesman")
+        cliente = self.env["res.partner"].create({"name": "[PRUEBA] Cliente robustez"})
+        orden = self.env["sale.order"].create({"partner_id": cliente.id})
+        for usuario in (self.ger, cmp_, ven, self.sin_rol):
+            agente = self.env["migal.agente"].with_user(usuario)
+            for res_id in ("abc", "1; DROP", 1.5, True, [1], {"a": 1}, -3, 10 ** 15, orden.id):
+                ctx = agente.widget_contexto("sale.order", res_id)
+                self.assertIsInstance(ctx, dict, (usuario.login, res_id))
+                self.assertIn("acciones", ctx)
+
+    def test_chat_con_session_id_hostil(self):
+        for sid in ("\x00", "a\x00b", "x" * 5000, 5, [1], {"a": 1}, ""):
+            html, log = self.Agente.procesar_mensaje_seguro("cartera", session_id=sid)
+            self.assertTrue(str(html).strip())
+            self.assertNotIn("Error inesperado", str(html), repr(sid))
+            self.assertNotIn("Dato no v", str(html), repr(sid))
+            self.assertTrue(log, repr(sid))
+
+    def test_consulta_y_herramienta_con_nombre_que_no_es_texto(self):
+        for nombre in ([], {}, ["resumen_cartera"], None, 5):
+            res = self.Agente.consultar("marketing", nombre, {})
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["estado"], "contrato", repr(nombre))
+            res = self.Agente.ejecutar_herramienta(nombre, {})
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["estado"], "entrada_invalida", repr(nombre))
+            self.assertNotIn("ERR-", res["mensaje"])
+
     # Eventos ------------------------------------------------------------
     def test_evento_con_datos_mal_formados_no_interrumpe(self):
         for evento, dueno in (("EV-018", "ventas"), ("EV-027", "suministro"), ("EV-058", "contabilidad")):
