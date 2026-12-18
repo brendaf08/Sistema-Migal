@@ -17,10 +17,12 @@ class MigalAgenteOcr(models.AbstractModel):
     @api.model
     def widget_contexto(self, res_model=False, res_id=False):
         ctx = super().widget_contexto(res_model, res_id)
+        res_id = self._id_seguro(res_id)
         if res_model != "sale.order" or not res_id:
             return ctx
         order = self.env["sale.order"].browse(res_id).exists()
-        if not order or order.state not in ("draft", "sent") or not self.env.user.has_group(
+        if not order or not order.has_access("read") or order.state not in ("draft", "sent") \
+                or not self.env.user.has_group(
                 "sales_team.group_sale_salesman"):
             return ctx
         accion = dict(ACCION_ESCANEAR)
