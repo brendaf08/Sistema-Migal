@@ -39,7 +39,7 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 
 ## 4. Datos de prueba
 
-5 proveedores, 23 precios de proveedor, 8 reglas de stock mínimo y 9 órdenes de compra «[PRUEBA]» (borrador, enviada, confirmada, atrasada, recibida, parcial 80 %, precio +8 %, factura vencida, pagada). Se cargan con `infra/odoo/cargar_datos_demo.ps1` (script `herramientas/datos_prueba_agentes.py`). Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
+5 proveedores, 23 precios de proveedor, 8 reglas de stock mínimo y 9 órdenes de compra «[PRUEBA]» (borrador, enviada, confirmada, atrasada, recibida, parcial 80 %, precio +8 %, factura vencida, pagada). Crea los registros manualmente desde las aplicaciones correspondientes en una base de demostración. Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
 
 ## 5. Frases de prueba en el chat
 

@@ -64,7 +64,7 @@ Botones del asistente flotante:
 | Orden de compra confirmada | Pendientes del proveedor | `facturas_por_revisar` |
 | Proveedor | Facturas por vencer | `facturas_por_vencer` |
 
-Pendiente en el núcleo: el orquestador comprueba `if agente and record` en `widget_ejecutar` y, como el modelo abstracto del agente se evalúa como falso, no ejecuta los botones de ningún agente especialista. `models/puente_botones.py` atiende solo los botones de este agente mediante una solución temporal, que se puede eliminar cuando el núcleo quede corregido.
+El orquestador común atiende los botones de Pagos desde los documentos donde están disponibles.
 
 ## 2. Pendiente
 
@@ -91,7 +91,7 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 
 ## 4. Datos de prueba
 
-5 facturas de proveedor «[PRUEBA]» con plazo de 30 días (vencida, por vencer, parcial, pagada) y las órdenes de compra relacionadas. Se cargan con `infra/odoo/cargar_datos_demo.ps1` (script `herramientas/datos_prueba_agentes.py`). Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
+5 facturas de proveedor «[PRUEBA]» con plazo de 30 días (vencida, por vencer, parcial, pagada) y las órdenes de compra relacionadas. Crea los registros manualmente desde las aplicaciones correspondientes en una base de demostración. Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
 
 ## 5. Frases de prueba en el chat
 

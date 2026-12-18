@@ -44,7 +44,7 @@ Solo lectura, borradores o propuestas. El agente **no** confirma, aprueba, paga,
 
 ## 4. Datos de prueba
 
-5 clientes «[PRUEBA]» con facturas en todos los tramos de antigüedad (por vencer, 0-30, 31-60, 61-90, +90). Se cargan con `infra/odoo/cargar_datos_demo.ps1` (script `herramientas/datos_prueba_agentes.py`). Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
+5 clientes «[PRUEBA]» con facturas en todos los tramos de antigüedad (por vencer, 0-30, 31-60, 61-90, +90). Crea los registros manualmente desde las aplicaciones correspondientes en una base de demostración. Todo lo que crees para probar lleva el prefijo «[PRUEBA]».
 
 ## 5. Frases de prueba en el chat
 

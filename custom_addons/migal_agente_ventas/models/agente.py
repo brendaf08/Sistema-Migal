@@ -64,5 +64,5 @@ class AgenteVentas(models.AbstractModel):
         _logger.info("Agente ventas: EV-027 recibido (%s).", datos.get("recepcion"))
 
     def _al_aprobarse_campana(self, datos):
-        """EV-057. Por hacer: mostrar la promoción vigente a los vendedores."""
+        """EV-057. Marketing conserva la aprobación que Ventas consulta desde el asistente."""
         _logger.info("Agente ventas: EV-057 recibido (%s).", datos.get("campana"))

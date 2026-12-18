@@ -66,21 +66,29 @@ class AgenteMarketing(models.AbstractModel):
             if fecha and (cliente not in ultima or fecha > ultima[cliente]):
                 ultima[cliente] = fecha
         inactivos = sorted([(c, f) for c, f in ultima.items() if f < limite], key=lambda x: x[1])
-        filas, excluidos = [], 0
+        filas, excluidos, por_revisar = [], 0, 0
         for cliente, fecha in inactivos:
             credito = self._consultar("consultar_situacion_credito", {"cliente": cliente.vat or cliente.name})
-            excluir = bool((credito.get("datos") or {}).get("excluir"))
-            excluidos += excluir
-            filas.append([cliente.display_name, format_date(self.env, fecha), (hoy - fecha).days,
-                          "Sí (morosidad)" if excluir else "No"])
-        return self._resultado(True, "ok", "Clientes inactivos",
-                               "%s clientes sin compras en %s días; %s conviene excluirlos por morosidad." % (
-                                   len(inactivos), dias, excluidos),
+            excluir = (credito.get("datos") or {}).get("excluir")
+            if not credito.get("ok") or credito.get("simulado") or not isinstance(excluir, bool):
+                situacion = "Por revisar"
+                por_revisar += 1
+            else:
+                situacion = "Sí (morosidad)" if excluir else "No"
+                excluidos += excluir
+            filas.append([cliente.display_name, format_date(self.env, fecha), (hoy - fecha).days, situacion])
+        return self._resultado(True, "alerta" if por_revisar else "ok", "Clientes inactivos",
+                               "%s clientes sin compras en %s días, %s excluidos y %s por revisar." % (
+                                   len(inactivos), dias, excluidos, por_revisar),
                                avisos=["Una campaña a estos clientes requiere la aprobación de Gerencia (RN-022)."],
                                datos={"clientes": [c.display_name for c, _f in inactivos], "tabla": {
                                    "columnas": ["Cliente", "Última compra", "Días", "Excluir"], "filas": filas}})
 
     def productos_para_promocion(self, dias=90):
         res = self._consultar("consultar_baja_rotacion", {"dias": dias})
+        if res.get("simulado"):
+            resultado = self._resultado(False, "alerta", "Productos para promoción",
+                                        "Suministro aún no ofrece información verificable.")
+            return dict(resultado, simulado=True)
         res["titulo"] = "Productos para promoción"
         return res
