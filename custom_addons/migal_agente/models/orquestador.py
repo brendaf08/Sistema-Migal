@@ -58,6 +58,8 @@ class MigalAgenteOrquestador(models.AbstractModel):
 
     @api.model
     def _spec(self, nombre):
+        if not isinstance(nombre, str):
+            return None
         return self._herramientas_registradas().get(nombre)
 
     @api.model
@@ -80,7 +82,7 @@ class MigalAgenteOrquestador(models.AbstractModel):
     def consultar(self, desde, herramienta, args, *, traza=None):
         traza = traza if traza is not None else []
         base = self.env["migal.agente.tool.base"]
-        contrato = catalogo.CONSULTAS.get(herramienta)
+        contrato = catalogo.CONSULTAS.get(herramienta) if isinstance(herramienta, str) else None
         if not contrato:
             res = base._resultado(False, "contrato", "Consulta no acordada",
                                   "«%s» no figura en el catálogo de contratos entre agentes." % herramienta)

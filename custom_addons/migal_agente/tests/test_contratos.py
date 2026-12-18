@@ -85,7 +85,7 @@ class TestContratos(TransactionCase):
         contrato["proveedor"] = "ventas"
         try:
             res = self.Agente.with_user(self.ger).consultar("marketing", "consultar_situacion_credito",
-                                                            {"cliente": "x"})
+                                                            {"cliente": "xx"})
         finally:
             contrato["proveedor"] = original
         self.assertTrue(res.get("simulado"))
