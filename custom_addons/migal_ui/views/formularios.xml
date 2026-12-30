@@ -13,21 +13,37 @@
                 <xpath expr="//group[@name='partner_details']/field[@name='partner_invoice_id']" position="move"/>
                 <xpath expr="//group[@name='partner_details']/field[@name='partner_shipping_id']" position="move"/>
             </xpath>
+            <xpath expr="//group[@name='sale_header']" position="attributes">
+                <attribute name="class" add="o_migal_venta_cabecera" separator=" "/>
+            </xpath>
+            <xpath expr="//group[@name='partner_details']" position="attributes">
+                <attribute name="class" add="o_migal_venta_cliente" separator=" "/>
+            </xpath>
             <xpath expr="//group[@name='partner_details']" position="inside">
-                <field name="migal_direccion_entrega" placeholder="Calle, número, distrito o referencia (opcional)"
+                <field name="migal_entrega_habilitada" widget="boolean_toggle"
+                       readonly="state == 'cancel' or locked"
+                       invisible="(state == 'cancel' or locked) and not migal_direccion_entrega"/>
+                <field name="migal_direccion_entrega" placeholder="Calle, número, distrito o referencia"
+                       invisible="not migal_entrega_habilitada and not migal_direccion_entrega"
                        readonly="state == 'cancel' or locked"/>
+            </xpath>
+            <xpath expr="//group[@name='sale_header']" position="inside">
+                <group name="migal_pago_vigencia" class="o_migal_venta_pago"/>
+            </xpath>
+            <xpath expr="//group[@name='migal_pago_vigencia']" position="inside">
                 <xpath expr="//group[@name='order_details']/field[@name='payment_term_id']" position="move"/>
                 <xpath expr="//group[@name='order_details']/field[@name='validity_date']" position="move"/>
             </xpath>
             <xpath expr="//div[@name='migal_venta_encabezado']/div[hasclass('oe_title')]" position="attributes">
                 <attribute name="invisible">not id</attribute>
             </xpath>
-            <xpath expr="//group[@name='sale_header']" position="after">
-                <details name="migal_condiciones_venta" class="my-2"><summary>Condiciones y fechas de la operación</summary>
-                    </details>
+            <!-- Mantener los campos administrativos (incluidos moneda, lista de
+                 precios y domicilios nativos) en la pestaña existente. -->
+            <xpath expr="//group[@name='order_details']" position="attributes">
+                <attribute name="string">Datos de la operación</attribute>
             </xpath>
-            <xpath expr="//details[@name='migal_condiciones_venta']" position="inside">
-                <xpath expr="//group[@name='order_details']" position="move" />
+            <xpath expr="//page[@name='other_information']/group[1]" position="inside">
+                <xpath expr="//group[@name='order_details']" position="move"/>
             </xpath>
 
             </field>

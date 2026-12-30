@@ -13,3 +13,7 @@ class TestEstilosMigal(HttpCase):
                 self.assertNotIn('css_error_message {', response.text)
                 self.assertIn('migal_ui/static/src/lectura.scss', response.text)
                 self.assertIn('font-size: 18px !important', response.text)
+                if bundle == 'web.assets_backend':
+                    self.assertIn('migal_ui/static/src/usabilidad_operativa.scss', response.text)
+                    self.assertIn('o_migal_venta_cabecera', response.text)
+                    self.assertIn('font-size: 24px !important', response.text)

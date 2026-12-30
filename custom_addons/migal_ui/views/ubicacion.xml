@@ -50,7 +50,7 @@
         <field name="inherit_id" ref="product.product_template_form_view"/>
         <field name="arch" type="xml">
             <field name="categ_id" position="after">
-                <field name="migal_mueble_id" options="{'no_quick_create': True}" placeholder="Buscar por código o nombre"/>
+                <field name="migal_mueble_id" string="Ubicación en tienda" class="o_migal_ubicacion_visible" options="{'no_quick_create': True}" placeholder="Buscar por código o nombre"/>
             </field>
         </field>
     </record>
@@ -60,7 +60,7 @@
         <field name="inherit_id" ref="product.product_template_tree_view"/>
         <field name="arch" type="xml">
             <field name="default_code" position="after">
-                <field name="migal_mueble_id" optional="show"/>
+                <field name="migal_mueble_id" string="Ubicación en tienda" optional="show" width="210px"/>
             </field>
         </field>
     </record>

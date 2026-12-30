@@ -1,6 +1,6 @@
 {
     'name': 'MIGAL | Interfaz clara',
-    'version': '19.0.1.24.0',
+    'version': '19.0.1.25.0',
     'license': 'LGPL-3',
     'author': 'Equipo MIGAL',
     'depends': ['migal_reportes', 'migal_ocr', 'crm', 'point_of_sale', 'stock', 'sale_stock', 'sale_order_revision'],
@@ -10,7 +10,7 @@
             ('prepend', 'migal_ui/static/src/paleta.scss'),
         ],
         'web.assets_backend': ['migal_ui/static/src/interfaz.scss', 'migal_ui/static/src/estructura.scss', 'migal_ui/static/src/productos.scss', 'migal_ui/static/src/resumen_venta.scss',
-            'migal_ui/static/src/accesibilidad.scss', 'migal_ui/static/src/lectura.scss', 'migal_ui/static/src/modo_interfaz.js',
+            'migal_ui/static/src/accesibilidad.scss', 'migal_ui/static/src/lectura.scss', 'migal_ui/static/src/usabilidad_operativa.scss', 'migal_ui/static/src/modo_interfaz.js',
             'migal_ui/static/src/inicio.js', 'migal_ui/static/src/inicio.xml',
             'migal_ui/static/src/menu_organizacion.js', 'migal_ui/static/src/navegacion.js', 'migal_ui/static/src/vistas.js',
             'migal_ui/static/src/navegacion.xml', 'migal_ui/static/src/menu_organizacion.xml', 'migal_ui/static/src/vistas.xml', 'migal_ui/static/src/venta_barra.js', 'migal_ui/static/src/venta_barra.xml'],

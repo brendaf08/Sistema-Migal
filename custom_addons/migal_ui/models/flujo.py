@@ -5,9 +5,27 @@ class Venta(models.Model):
     _inherit = 'sale.order'
 
     migal_direccion_entrega = fields.Char(
-        string='Dirección de entrega (opcional)',
+        string='Dirección de entrega',
         help='Dirección o referencia física de esta venta. No cambia el domicilio del cliente ni la dirección fiscal o logística registrada en Odoo.',
     )
+    migal_entrega_habilitada = fields.Boolean(
+        string='Agregar dirección', compute='_compute_migal_entrega_habilitada',
+        store=True, readonly=False, copy=False,
+        help='Activa esta opción para indicar una dirección de entrega particular.',
+    )
+
+    @api.depends('migal_direccion_entrega')
+    def _compute_migal_entrega_habilitada(self):
+        for order in self:
+            order.migal_entrega_habilitada = bool(order.migal_direccion_entrega)
+
+    @api.onchange('migal_entrega_habilitada')
+    def _onchange_migal_entrega_habilitada(self):
+        # Desactivar explícitamente la entrega elimina solo la referencia de
+        # esta venta; el cambio se guarda con el resto del formulario.
+        if not self.migal_entrega_habilitada:
+            self.migal_direccion_entrega = False
+
     migal_cotizacion_lista = fields.Boolean(compute='_compute_migal_cotizacion_lista')
 
     @api.depends('state', 'partner_id', 'order_line.product_id', 'order_line.product_uom_qty', 'order_line.display_type')

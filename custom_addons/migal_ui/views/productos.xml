@@ -11,6 +11,34 @@
             <xpath expr="//field[@name='order_line']/list/control/create[@name='add_note_control']" position="replace"/>
             <xpath expr="//field[@name='order_line']/kanban/control/create[@name='add_section_control']" position="replace"/>
             <xpath expr="//field[@name='order_line']/kanban/control/create[@name='add_note_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="attributes">
+                <attribute name="width">112px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_id']" position="attributes">
+                <attribute name="width">136px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="attributes">
+                <attribute name="width">135px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='tax_ids']" position="attributes">
+                <attribute name="width">174px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='discount']" position="attributes">
+                <attribute name="width">128px</attribute>
+                <attribute name="string">Descuento (%)</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_subtotal']" position="attributes">
+                <attribute name="width">155px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_total']" position="attributes">
+                <attribute name="width">155px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_delivered']" position="attributes">
+                <attribute name="width">120px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_invoiced']" position="attributes">
+                <attribute name="width">120px</attribute>
+            </xpath>
         </field>
     </record>
     <record id="compra_productos_estilo" model="ir.ui.view">
@@ -22,6 +50,31 @@
             <xpath expr="//field[@name='order_line']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
             <xpath expr="//field[@name='order_line']/list/control/create[@name='add_section_control']" position="replace"/>
             <xpath expr="//field[@name='order_line']/list/control/create[@name='add_note_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="attributes">
+                <attribute name="width">112px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_id']" position="attributes">
+                <attribute name="width">136px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="attributes">
+                <attribute name="width">135px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='tax_ids']" position="attributes">
+                <attribute name="width">174px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='discount']" position="attributes">
+                <attribute name="width">128px</attribute>
+                <attribute name="string">Descuento (%)</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_subtotal']" position="attributes">
+                <attribute name="width">155px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_received']" position="attributes">
+                <attribute name="width">120px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_invoiced']" position="attributes">
+                <attribute name="width">120px</attribute>
+            </xpath>
         </field>
     </record>
     <record id="solicitud_productos_estilo" model="ir.ui.view">
@@ -50,6 +103,15 @@
         <field name="priority">220</field>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='move_ids']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
+            <xpath expr="//field[@name='move_ids']/list/field[@name='product_uom_qty']" position="attributes">
+                <attribute name="width">132px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_ids']/list/field[@name='quantity']" position="attributes">
+                <attribute name="width">132px</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_ids']/list/field[@name='product_uom']" position="attributes">
+                <attribute name="width">136px</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>

@@ -175,3 +175,28 @@
 .pos .product-screen .numpad-button {
     min-height: 48px;
 }
+
+// Mantener la lectura de 18 px; el precio y el total son la jerarquía del cobro.
+@media screen {
+    .pos .product-screen .product-list .product .migal-pos-precio {
+        font-size: 20px !important;
+        font-weight: 750;
+    }
+    .pos .product-screen .leftpane .order-summary .total,
+    .pos .product-screen .leftpane .order-summary .total :is(span, div, strong),
+    .pos .payment-screen .total,
+    .pos .payment-screen .total :is(span, div, strong) {
+        font-size: 24px !important;
+        font-weight: 750;
+        color: #17417b;
+    }
+    .pos .product-screen .leftpane .order-summary {
+        background-color: #eff5ff;
+        padding: 10px;
+        border-radius: 8px;
+    }
+    .pos .payment-screen .paymentmethod {
+        min-height: 54px;
+        text-align: start;
+    }
+}

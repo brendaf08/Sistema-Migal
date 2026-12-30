@@ -1,0 +1,197 @@
+// Ajustes operativos a 18 px. No aplicar a impresiones o comprobantes.
+@media screen {
+    .o_web_client .o_form_view {
+        // Los dos grupos ocupan el ancho de la ficha. En pantallas estrechas
+        // se apilan según el ancho efectivo del formulario, incluso con menú.
+        .o_group.o_migal_venta_cabecera {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            align-items: start;
+            gap: 18px 32px;
+            margin-inline: 0;
+            padding: 12px 0;
+        }
+        .o_migal_venta_cabecera > .o_inner_group {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            grid-template-columns: minmax(145px, 195px) minmax(0, 1fr);
+            gap: 12px 16px;
+        }
+        .o_migal_venta_cabecera .o_form_label {
+            white-space: normal;
+            overflow-wrap: normal;
+            font-weight: 600;
+        }
+        .o_migal_venta_cabecera .o_field_boolean_toggle input[type="checkbox"] {
+            width: 48px;
+            height: 26px;
+            cursor: pointer;
+        }
+        .o_migal_venta_cabecera .o_field_boolean_toggle {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        .o_migal_venta_cabecera .o_field_widget[name="payment_term_id"] {
+            font-weight: 600;
+        }
+
+        // Native list-width values constrain the numeric/tax columns; product
+        // columns use the remaining space. Long names wrap to the next line.
+        .o_migal_productos .o_list_renderer {
+            scrollbar-width: auto;
+        }
+        .o_migal_productos .o_list_table {
+            min-width: 1040px;
+        }
+        .o_migal_productos .o_list_table td:is([name="product_template_id"], [name="product_id"], [name="name"], [name="product_uom_id"], [name="product_uom"]),
+        .o_migal_productos .o_list_table td:is([name="product_template_id"], [name="product_id"], [name="name"], [name="product_uom_id"], [name="product_uom"]) :is(.o_field_widget, .text-truncate, .o_field_many2one, .o_field_char, a) {
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+            text-overflow: clip;
+        }
+        .o_migal_productos .o_list_table tr:not(.o_selected_row) td:is([name="product_template_id"], [name="product_id"], [name="product_uom_id"], [name="product_uom"]) :is(.text-truncate, .o_field_widget) {
+            overflow: visible !important;
+        }
+        .o_migal_productos .o_list_table td[name="tax_ids"] :is(.o_field_tags, .o_tag, .badge) {
+            flex-wrap: wrap;
+            white-space: normal;
+            overflow-wrap: normal;
+        }
+        .o_migal_productos .o_list_table td:is([name="price_subtotal"], [name="price_total"]) {
+            font-weight: 700;
+            color: #173e68;
+        }
+        .o_migal_productos .o_list_table .o_field_x2many_list_row_add a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            font-weight: 600;
+            padding-inline: 8px;
+            margin-inline-end: 8px;
+        }
+        .o_migal_productos .o_list_table .o_list_record_remove button {
+            min-width: 36px;
+            min-height: 38px;
+        }
+
+        // Totales de ventas, compras y documentos financieros. El widget nativo
+        // conserva moneda, redondeo, impuestos y su capacidad de edición.
+        .o_form_sheet .oe_subtotal_footer:has([name="amount_total"]) {
+            width: 100%;
+            min-width: 0;
+            max-width: 440px;
+            margin-inline-start: auto;
+            border: 1px solid #a7bad8;
+            border-radius: 10px;
+            padding: 14px 16px;
+            background: #f0f5ff;
+        }
+        .oe_subtotal_footer .o_field_widget:has([name="amount_total"]),
+        .oe_subtotal_footer table:has([name="amount_total"]) {
+            width: 100%;
+            min-width: 0;
+        }
+        .oe_subtotal_footer table:has([name="amount_total"]) td {
+            padding: 9px 6px;
+            vertical-align: middle;
+        }
+        .oe_subtotal_footer table:has([name="amount_total"]) td:first-child {
+            width: auto;
+            text-align: start;
+            white-space: normal;
+        }
+        .oe_subtotal_footer table:has([name="amount_total"]) td:last-child {
+            width: auto;
+            text-align: end;
+            font-variant-numeric: tabular-nums;
+        }
+        .oe_subtotal_footer table tr:has([name="amount_total"]) {
+            border-top: 2px solid #214f92;
+            color: #17417b;
+        }
+        .oe_subtotal_footer table tr:has([name="amount_total"]) :is(label, span) {
+            font-size: 24px !important;
+            font-weight: 750 !important;
+            color: #17417b;
+        }
+        .oe_subtotal_footer table tr:has([name="amount_total"]) [name="amount_total"] {
+            border-top: 0;
+        }
+
+        // Ubicación de mostrador y datos económicos relevantes, sin añadir
+        // campos ni alterar permisos, estados, cantidades o acciones.
+        .o_migal_ubicacion_visible {
+            border-inline-start: 3px solid #27669c;
+            padding-inline-start: 8px;
+            color: #15456f;
+            font-weight: 600;
+        }
+        .o_field_widget:is([name="amount"], [name="saldo_anterior"], [name="saldo_despues"]) {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+        }
+        .o_field_widget[name="amount"] :is(input, span) {
+            font-size: 22px !important;
+            color: #17417b;
+            font-weight: 700;
+        }
+    }
+
+    // Contactos: el tipo de contacto ya no tapa una foto diminuta.
+    .o_web_client .o_kanban_renderer .o_migal_contacto_foto_tarjeta {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        width: 84px;
+        flex: 0 0 84px;
+    }
+    .o_web_client .o_migal_contacto_foto_tarjeta .o_migal_contacto_cinta {
+        position: static;
+        border-radius: 5px;
+        padding: 4px 5px;
+        width: 100%;
+        line-height: 1.25;
+        white-space: normal;
+        overflow-wrap: normal;
+    }
+    .o_web_client .o_kanban_record:has(.o_migal_contacto_foto_tarjeta) .o_field_widget[name="display_name"] {
+        font-weight: 700;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        color: #173e68;
+    }
+
+    // Finanzas / seguimiento: distinguir la cifra del rótulo, no solo por color.
+    .o_web_client .o_migal_seguimiento .o_migal_importes > div {
+        border: 1px solid #ccd8ea;
+        min-width: 0;
+    }
+    .o_web_client .o_migal_seguimiento .o_migal_importes .o_field_widget,
+    .o_web_client .o_migal_seguimiento .o_migal_importes .o_field_widget span {
+        font-size: 22px !important;
+        font-weight: 750;
+        line-height: 1.3;
+    }
+    .o_web_client .o_list_table td:is([name="amount_total"], [name="amount_residual"], [name="migal_saldo"], [name="migal_saldo_cobro"], [name="amount"]) {
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+    }
+}
+@media screen and (max-width: 575px) {
+    .o_web_client .o_form_view .o_group.o_migal_venta_cabecera {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+    .o_web_client .o_form_view .o_migal_venta_cabecera > .o_inner_group {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+    .o_web_client .o_form_view .oe_subtotal_footer table tr:has([name="amount_total"]) :is(label, span) {
+        font-size: 22px !important;
+    }
+}

@@ -129,3 +129,28 @@ de Odoo ni las reglas de stock o impuestos. Los términos de pago están visible
 
 Los controles de nueva versión, versiones anteriores y versión actual se ocultan
 en ventas. Los registros históricos y sus vínculos permanecen intactos.
+
+### Revisión operativa (19.0.1.25.0)
+
+- Ventas: cliente a la izquierda, pago y vencimiento a la derecha; "Agregar dirección"
+  habilita la referencia de entrega sin mostrar el domicilio del contacto. Desactivar
+  el interruptor elimina la referencia de esa venta al guardar. Las referencias
+  previamente registradas se mantienen visibles. Los campos técnicos conservan sus
+  reglas y se consultan en Otra información, sin un desplegable vacío.
+- Ventas y compras: anchos nativos de Odoo para cantidades, unidades, precio,
+  impuestos, descuento e importe; nombres largos con salto de línea y desplazamiento
+  horizontal en pantallas estrechas. Subtotal, IGV y total en un bloque de lectura.
+- Inventario: cantidades y unidades con anchos explícitos; ubicación de tienda
+  destacada en la ficha y lista de productos.
+- Contactos: distintivo legible debajo de la foto y nombre con ajuste de línea.
+- Punto de venta: precio visible y total de cobro con mayor énfasis. Finanzas:
+  importe y saldos diferenciados por peso y tamaño.
+- La lectura general sigue a 18 px; precios de mostrador (20 px), importes clave
+  (22 px) y totales (24 px) son excepciones deliberadas. Los informes impresos
+  no se rediseñan.
+
+Validar después de actualizar: crear una cotización con/sin dirección, editar y
+guardar; reabrir la venta; agregar un producto con nombre largo, unidad, IGV y
+descuento; verificar los importes; comprobar una compra, recepción, ficha de
+producto/ubicación, contacto y cobro en POS y Finanzas. Comprobar también ambos
+bundles CSS y un ancho de pantalla reducido.

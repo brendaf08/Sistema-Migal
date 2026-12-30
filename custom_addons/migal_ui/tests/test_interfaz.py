@@ -218,18 +218,39 @@ class TestInterfazMigal(TransactionCase):
         self.assertEqual(order.state, 'draft')
         self.assertFalse(order.order_line)
 
-    def test_condiciones_desplegables_contienen_los_campos_reales(self):
+    def test_cabecera_en_dos_columnas_sin_desplegable_vacio(self):
         from lxml import etree
+        from odoo.tools.safe_eval import safe_eval
         arch = etree.fromstring(self.env['sale.order'].with_user(self.sales).get_view(view_type='form')['arch'])
-        details = arch.xpath("//details[@name='migal_condiciones_venta']")
-        self.assertEqual(len(details), 1)
-        self.assertFalse(details[0].xpath(".//field[@name='payment_term_id']"))
-        self.assertTrue(arch.xpath("//group[@name='partner_details']/field[@name='payment_term_id']"))
-        self.assertTrue(arch.xpath("//group[@name='partner_details']/field[@name='migal_direccion_entrega']"))
+        self.assertFalse(arch.xpath("//details[@name='migal_condiciones_venta']"))
+        self.assertTrue(arch.xpath("//group[@name='sale_header']/group[@name='migal_pago_vigencia']/field[@name='payment_term_id']"))
+        self.assertTrue(arch.xpath("//group[@name='migal_pago_vigencia']/field[@name='validity_date']"))
+        self.assertTrue(arch.xpath("//page[@name='other_information']//group[@name='order_details']"))
         cliente = arch.xpath("//group[@name='partner_details']/field[@name='partner_id']")[0]
         self.assertIn("'show_address': False", cliente.get('context'))
-        self.assertFalse(details[0].xpath('.//xpath'))
-        self.assertFalse(details[0].xpath(".//field[@name='validity_date']"))
+        toggle = arch.xpath("//group[@name='partner_details']/field[@name='migal_entrega_habilitada']")[0]
+        self.assertEqual(toggle.get('widget'), 'boolean_toggle')
+        address = arch.xpath("//group[@name='partner_details']/field[@name='migal_direccion_entrega']")[0]
+        invisible = address.get('invisible')
+        self.assertTrue(safe_eval(invisible, {'migal_entrega_habilitada': False, 'migal_direccion_entrega': False}))
+        self.assertFalse(safe_eval(invisible, {'migal_entrega_habilitada': True, 'migal_direccion_entrega': False}))
+        self.assertFalse(safe_eval(invisible, {'migal_entrega_habilitada': False, 'migal_direccion_entrega': 'Dirección existente'}))
+
+    def test_columnas_operativas_con_ancho_nativo(self):
+        for xmlid, quantity, unit, line in (
+            ('sale.view_order_form', 'product_uom_qty', 'product_uom_id', 'order_line'),
+            ('purchase.purchase_order_form', 'product_qty', 'product_uom_id', 'order_line'),
+            ('stock.view_picking_form', 'product_uom_qty', 'product_uom', 'move_ids'),
+        ):
+            arch = self.env.ref(xmlid)._get_combined_arch()
+            for field in (quantity, unit):
+                cols = arch.xpath(f"//field[@name='{line}']/list/field[@name='{field}']")
+                self.assertTrue(cols, (xmlid, field))
+                self.assertGreaterEqual(int(cols[0].get('width').removesuffix('px')), 110)
+            if line == 'order_line':
+                for field in ('tax_ids', 'discount', 'price_subtotal'):
+                    col = arch.xpath(f"//field[@name='{line}']/list/field[@name='{field}']")[0]
+                    self.assertGreaterEqual(int(col.get('width').removesuffix('px')), 120)
 
     def test_direccion_entrega_opcional_no_modifica_cliente(self):
         partner = self.env['res.partner'].create({
@@ -237,13 +258,21 @@ class TestInterfazMigal(TransactionCase):
         })
         order = self.env['sale.order'].with_user(self.sales).create({'partner_id': partner.id})
         self.assertFalse(order.migal_direccion_entrega)
+        self.assertFalse(order.migal_entrega_habilitada)
         shipping = order.partner_shipping_id
         order.write({'migal_direccion_entrega': 'Av. de prueba 456, Lima'})
         self.assertEqual(order.migal_direccion_entrega, 'Av. de prueba 456, Lima')
+        self.assertTrue(order.migal_entrega_habilitada)
         self.assertEqual(partner.street, 'Calle habitual 123')
         self.assertEqual(order.partner_shipping_id, shipping)
         self.assertEqual(self.env['stock.picking']._fields['migal_direccion_entrega'].related,
                          'sale_id.migal_direccion_entrega')
+        draft = self.env['sale.order'].new({'migal_direccion_entrega': 'Dirección existente'})
+        self.assertTrue(draft.migal_entrega_habilitada)
+        draft.migal_entrega_habilitada = False
+        draft._onchange_migal_entrega_habilitada()
+        self.assertFalse(draft.migal_direccion_entrega)
+        self.assertEqual(order.migal_direccion_entrega, 'Av. de prueba 456, Lima')
 
     def test_venta_no_muestra_controles_de_versiones(self):
         from lxml import etree
