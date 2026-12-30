@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="migal_ui.ProductCardUbicacion" t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <xpath expr="//article" position="attributes">
+            <attribute name="t-att-data-tooltip-template">!props.isComboPopup ? 'migal_ui.ProductoDetalle' : undefined</attribute>
+            <attribute name="t-att-data-tooltip-info">!props.isComboPopup ? this.migalTooltipInfo : undefined</attribute>
+            <attribute name="t-att-data-tooltip-delay">!props.isComboPopup ? '250' : undefined</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('product-name')]" position="after">
+            <div t-if="!props.isComboPopup and this.migalUbicacion.migal_mueble_codigo" class="migal-pos-mueble">
+                <i class="fa fa-map-marker" aria-hidden="true"/>
+                <t t-esc="this.migalUbicacion.migal_mueble_codigo"/>
+            </div>
+        </xpath>
+    </t>
+    <t t-name="migal_ui.ProductoDetalle">
+        <div class="migal-pos-detalle">
+            <strong t-esc="name"/>
+            <div class="migal-pos-detalle-precio">
+                <span t-esc="priceLabel"/>: <t t-esc="price || 'Ver al seleccionar'"/>
+            </div>
+            <div class="migal-pos-detalle-mueble">
+                <i class="fa fa-map-marker" aria-hidden="true"/> <t t-esc="location"/>
+            </div>
+        </div>
+    </t>
+    <t t-name="migal_ui.OrderlineUbicacion" t-inherit="point_of_sale.Orderline" t-inherit-mode="extension">
+        <xpath expr="//ul[hasclass('info-list')]" position="inside">
+            <li t-if="vals.isDisplay and line.product_id?.product_tmpl_id?.migal_mueble_etiqueta" class="migal-pos-linea-mueble">
+                <i class="fa fa-map-marker" aria-hidden="true"/> <t t-esc="line.product_id.product_tmpl_id.migal_mueble_etiqueta"/>
+            </li>
+        </xpath>
+    </t>
+</templates>

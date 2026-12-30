@@ -1,0 +1,75 @@
+<odoo>
+    <record id="view_migal_mueble_list" model="ir.ui.view">
+        <field name="name">migal.ubicacion.mueble.list</field>
+        <field name="model">migal.ubicacion.mueble</field>
+        <field name="arch" type="xml">
+            <list string="Muebles de la tienda">
+                <field name="codigo"/>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_migal_mueble_form" model="ir.ui.view">
+        <field name="name">migal.ubicacion.mueble.form</field>
+        <field name="model">migal.ubicacion.mueble</field>
+        <field name="arch" type="xml">
+            <form string="Mueble">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivado" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="codigo" placeholder="Ej. M-01"/>
+                        <field name="name" placeholder="Ej. Estante de tornillos"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_migal_mueble_search" model="ir.ui.view">
+        <field name="name">migal.ubicacion.mueble.search</field>
+        <field name="model">migal.ubicacion.mueble</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="codigo"/>
+                <field name="name"/>
+                <filter name="archived" string="Archivados" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_migal_muebles" model="ir.actions.act_window">
+        <field name="name">Muebles de la tienda</field>
+        <field name="res_model">migal.ubicacion.mueble</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_migal_muebles" name="Muebles de la tienda"
+              parent="stock.menu_stock_inventory_control" action="action_migal_muebles"
+              sequence="25" groups="stock.group_stock_user,stock.group_stock_manager"/>
+    <record id="view_product_template_migal_mueble" model="ir.ui.view">
+        <field name="name">product.template.form.migal.mueble</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <field name="categ_id" position="after">
+                <field name="migal_mueble_id" options="{'no_quick_create': True}" placeholder="Buscar por código o nombre"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_product_template_list_migal_mueble" model="ir.ui.view">
+        <field name="name">product.template.list.migal.mueble</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="default_code" position="after">
+                <field name="migal_mueble_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_product_template_search_migal_mueble" model="ir.ui.view">
+        <field name="name">product.template.search.migal.mueble</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <field name="categ_id" position="after"><field name="migal_mueble_id"/></field>
+        </field>
+    </record>
+</odoo>

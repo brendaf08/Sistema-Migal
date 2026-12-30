@@ -91,3 +91,18 @@ Las solicitudes anteriores se conservan como registros históricos y no se borra
 convierten ni declaran aprobadas automáticamente. El menú de solicitudes operativas
 y sus pendientes desaparecen; Reportes conserva el historial bajo sus permisos previos.
 La integración de los agentes conserva su veto a confirmar ventas automáticamente.
+
+### Ubicación física de productos y caja
+
+En **Inventario → Productos → Muebles de la tienda**, el responsable de inventario
+puede crear códigos únicos (por ejemplo, M-01) y nombres de muebles. Desde la ficha
+del producto se selecciona el campo **Mueble / ubicación física**; se puede usar
+el mismo mueble para varios productos y sus variantes comparten la ubicación.
+Este dato no controla stock, reservas ni almacenes.
+
+En Punto de venta, las tarjetas muestran el código asignado, al pasar el cursor
+se muestra nombre completo, precio unitario según tarifa activa y ubicación.
+La línea del carrito muestra el nombre del mueble sin incluirlo en el recibo.
+Tras cambiar ubicaciones, recarga la interfaz de caja para actualizar sus datos.
+Los nombres del catálogo y carrito se muestran a 2 rem en escritorio y se adaptan
+a pantallas pequeñas. Los configurables muestran un precio orientativo.
