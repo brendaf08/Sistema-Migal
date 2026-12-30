@@ -1,0 +1,13 @@
+.o_web_client .o_migal_agente {
+    .o_migal_wa_telefono {
+        display: grid;
+        gap: 8px;
+        margin-block: 10px;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #b6c4d9;
+        border-radius: 8px;
+    }
+    .o_migal_wa_telefono input { width: 100%; }
+    .o_migal_wa_otras { align-self: flex-start; text-align: left; padding-inline: 0; }
+}

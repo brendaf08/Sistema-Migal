@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="migal_ui.AgenteWhatsappDiario" t-inherit="migal_agente.AgenteWidget" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_migal_pestanas')]" position="attributes">
+            <attribute name="t-if">!state.ocupado and !state.resultado and (!state.ctx.migal_cotizacion_simple or state.migalMasOpciones)</attribute>
+        </xpath>
+        <xpath expr="//label[hasclass('o_migal_casilla')]" position="attributes">
+            <attribute name="t-if">!state.sinGuardar and state.ctx.pestanas and state.pestana === 'enviar' and !state.ocupado and !state.pasos.length and (!state.ctx.migal_cotizacion_simple or state.migalMasOpciones)</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_migal_acciones')]" position="before">
+            <div t-if="state.ctx.migal_cotizacion_simple and !state.sinGuardar and !state.ocupado and !state.resultado and (!state.migalMasOpciones or state.pestana === 'enviar')" class="o_migal_wa_telefono">
+                <label for="migal_wa_telefono" class="fw-semibold">Número de WhatsApp</label>
+                <input id="migal_wa_telefono" type="tel" inputmode="tel" autocomplete="off" class="form-control" placeholder="Ej. 987 654 321" t-model="state.migalTelefono"/>
+                <div t-if="!state.ctx.migal_telefono" class="text-muted">Ingresa el número del cliente para este envío.</div>
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('o_migal_acciones')]" position="attributes">
+            <attribute name="t-if">!state.sinGuardar and !state.ocupado and !state.resultado and !state.pasos.length and accionesVisibles.length</attribute>
+        </xpath>
+        <xpath expr="//button[contains(@t-attf-class, 'o_migal_accion ')]" position="attributes">
+            <attribute name="t-att-disabled">acc.bloqueada or (acc.id === 'procesar_cotizacion' and state.ctx.migal_cotizacion_simple and !state.migalTelefono.trim())</attribute>
+        </xpath>
+        <xpath expr="//small[@t-esc='acc.descripcion']" position="attributes">
+            <attribute name="t-if">acc.descripcion</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_migal_acciones')]" position="after">
+            <button t-if="state.ctx.migal_cotizacion_simple and !state.sinGuardar and !state.ocupado and !state.resultado"
+                    class="btn btn-link o_migal_wa_otras" t-on-click="migalAlternarOpciones">
+                <i t-attf-class="fa {{state.migalMasOpciones ? 'fa-chevron-up' : 'fa-chevron-down'}} me-2" aria-hidden="true"/>
+                <t t-if="state.migalMasOpciones">Ocultar otras opciones</t><t t-else="">Más opciones</t>
+            </button>
+        </xpath>
+        <!-- El detalle técnico sigue almacenado en el registro del agente. -->
+        <xpath expr="//ul[hasclass('o_migal_pasos')]" position="attributes">
+            <attribute name="t-if">false</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_migal_burbuja')][hasclass('o_migal_escribiendo')]" position="attributes">
+            <attribute name="t-if">state.pensando and !state.respuestas.length</attribute>
+        </xpath>
+        <xpath expr="//t[@t-if='res.whatsapp and !res.registrado']" position="replace">
+            <t t-if="res.whatsapp and !res.registrado">
+                <div class="fw-semibold mb-2">Para: <t t-esc="res.whatsapp.telefono"/></div>
+                <details t-att-open="!state.ctx?.migal_cotizacion_simple ? true : undefined" class="mb-2">
+                    <summary>Editar mensaje</summary>
+                    <textarea class="form-control o_migal_mensaje mt-2" rows="5" t-model="state.mensajeWa" aria-label="Mensaje de WhatsApp"/>
+                </details>
+            </t>
+        </xpath>
+        <xpath expr="//div[@t-if='res.whatsapp and !res.registrado'][hasclass('text-muted')]" position="replace">
+            <div t-if="res.whatsapp and !res.registrado" class="text-muted mt-2">
+                Adjunta el PDF en WhatsApp y confirma el envío aquí.
+            </div>
+        </xpath>
+        <xpath expr="//button[@t-on-click='volver']" position="replace">
+            <button class="btn btn-link btn-sm px-0 mt-1" t-on-click="volver">
+                <i class="fa fa-arrow-left me-1"/>Volver
+            </button>
+        </xpath>
+    </t>
+</templates>
