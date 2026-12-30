@@ -26,6 +26,18 @@ class Venta(models.Model):
         if not self.migal_entrega_habilitada:
             self.migal_direccion_entrega = False
 
+    # El estado nativo sigue siendo el que usan Odoo, las integraciones y
+    # las cotizaciones históricas. Solo se agrupan las etapas de presentación.
+    migal_estado_operativo = fields.Selection(
+        [('draft', 'Cotización'), ('sale', 'Orden de venta'), ('cancel', 'Cancelado')],
+        string='Estado', compute='_compute_migal_estado_operativo', store=True,
+    )
+
+    @api.depends('state')
+    def _compute_migal_estado_operativo(self):
+        for order in self:
+            order.migal_estado_operativo = 'draft' if order.state in ('draft', 'sent') else order.state
+
     migal_cotizacion_lista = fields.Boolean(compute='_compute_migal_cotizacion_lista')
 
     @api.depends('state', 'partner_id', 'order_line.product_id', 'order_line.product_uom_qty', 'order_line.display_type')

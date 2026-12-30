@@ -38,3 +38,18 @@ class TestUbicacionMigal(TransactionCase):
         fields = self.env['product.template']._load_pos_data_fields(config)
         self.assertIn('migal_mueble_codigo', fields)
         self.assertIn('migal_mueble_etiqueta', fields)
+
+    def test_plantilla_pos_no_sombrea_getters_de_tarjeta(self):
+        """OWL usa una asignación al contexto; un getter del mismo nombre la bloquea."""
+        import re
+        from lxml import etree
+        from odoo.tools import file_open
+
+        with file_open('migal_ui/static/src/pos_ubicacion.xml', 'rb') as xml:
+            template = etree.parse(xml)
+        with file_open('migal_ui/static/src/pos_ubicacion.js', 'r') as js:
+            getters = set(re.findall(r'\bget\s+(\w+)\s*\(', js.read()))
+        variables = set(template.xpath("//t[@t-inherit='point_of_sale.ProductCard']//*[@t-set]/@t-set"))
+        self.assertTrue(variables)
+        self.assertTrue(getters)
+        self.assertFalse(variables & getters, 'Las variables OWL no pueden ocultar getters de solo lectura.')

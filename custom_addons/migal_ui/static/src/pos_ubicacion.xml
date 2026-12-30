@@ -1,21 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="migal_ui.ProductCardUbicacion" t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <!-- OWL uses a scope inheriting from the component: a t-set must not
+             shadow the read-only migalDetalle getter (Safari throws TypeError). -->
         <xpath expr="//article" position="before">
-            <t t-set="migalDetalle" t-value="!props.isComboPopup ? this.migalDetalle : null"/>
+            <t t-set="detalleTarjetaMigal" t-value="!props.isComboPopup ? this.migalDetalle : null"/>
         </xpath>
         <xpath expr="//article" position="attributes">
             <attribute name="t-att-data-tooltip-template">!props.isComboPopup ? 'migal_ui.ProductoDetalle' : undefined</attribute>
-            <attribute name="t-att-data-tooltip-info">migalDetalle ? JSON.stringify(migalDetalle) : undefined</attribute>
+            <attribute name="t-att-data-tooltip-info">detalleTarjetaMigal ? JSON.stringify(detalleTarjetaMigal) : undefined</attribute>
             <attribute name="t-att-data-tooltip-delay">!props.isComboPopup ? '250' : undefined</attribute>
         </xpath>
         <xpath expr="//div[hasclass('product-name')]" position="after">
-            <div t-if="migalDetalle and migalDetalle.price" class="migal-pos-precio">
-                <t t-if="migalDetalle.priceLabel === 'Precio orientativo'">Aprox. </t><t t-esc="migalDetalle.price"/>
+            <div t-if="detalleTarjetaMigal and detalleTarjetaMigal.price" class="migal-pos-precio">
+                <t t-if="detalleTarjetaMigal.priceLabel === 'Precio orientativo'">Aprox. </t><t t-esc="detalleTarjetaMigal.price"/>
             </div>
-            <div t-if="!props.isComboPopup and this.migalUbicacion.migal_mueble_codigo" class="migal-pos-mueble">
+            <div t-if="!props.isComboPopup and this.migalUbicacion?.migal_mueble_codigo" class="migal-pos-mueble">
                 <i class="fa fa-map-marker" aria-hidden="true"/>
-                <t t-esc="this.migalUbicacion.migal_mueble_codigo"/>
+                <t t-esc="this.migalUbicacion?.migal_mueble_codigo"/>
             </div>
         </xpath>
     </t>

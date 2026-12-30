@@ -283,3 +283,28 @@ class TestInterfazMigal(TransactionCase):
                 self.assertIn(button.get('invisible'), ('True', '1'), name)
         # Los campos técnicos conservan el historial de cotizaciones existente.
         self.assertIn('old_revision_ids', self.env['sale.order']._fields)
+
+    def test_estado_operativo_agrupa_cotizaciones_sin_alterar_historico(self):
+        order = self._cotizacion_directa()
+        self.assertEqual(order.migal_estado_operativo, 'draft')
+        order.write({'state': 'sent'})
+        self.assertEqual(order.state, 'sent')
+        self.assertEqual(order.migal_estado_operativo, 'draft')
+        # La confirmación directa sigue usando el estado nativo de la venta.
+        order.action_confirm()
+        self.assertEqual(order.state, 'sale')
+        self.assertEqual(order.migal_estado_operativo, 'sale')
+        cancelada = self.env['sale.order'].new({'state': 'cancel'})
+        self.assertEqual(cancelada.migal_estado_operativo, 'cancel')
+
+    def test_estado_operativo_visible_en_formulario_y_listado(self):
+        form = self.env.ref('sale.view_order_form')._get_combined_arch()
+        actual = form.xpath("//header/field[@name='state'][@widget='statusbar']")[0]
+        self.assertIn(actual.get('invisible'), ('1', 'True'))
+        barra = form.xpath("//header/field[@name='migal_estado_operativo']")[0]
+        self.assertEqual(barra.get('statusbar_visible'), 'draft,sale')
+        self.assertEqual(barra.get('readonly'), '1')
+        for xmlid in ('sale.view_quotation_tree', 'sale.view_quotation_tree_with_onboarding', 'sale.view_order_tree'):
+            arch = self.env.ref(xmlid)._get_combined_arch()
+            self.assertEqual(arch.xpath("//list/field[@name='state']")[0].get('column_invisible'), 'True')
+            self.assertTrue(arch.xpath("//list/field[@name='migal_estado_operativo'][@widget='badge']"))

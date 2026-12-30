@@ -154,3 +154,16 @@ guardar; reabrir la venta; agregar un producto con nombre largo, unidad, IGV y
 descuento; verificar los importes; comprobar una compra, recepción, ficha de
 producto/ubicación, contacto y cobro en POS y Finanzas. Comprobar también ambos
 bundles CSS y un ancho de pantalla reducido.
+
+### Estados de venta y corrección del POS (19.0.1.27.0)
+
+- La interfaz presenta Cotización → Orden de venta; Cancelado solo cuando
+  corresponde. Los estados nativos borrador/enviada siguen almacenados y
+  se agrupan como Cotización en la barra, listas, tarjetas y calendario.
+  Los envíos confirmados se conservan en su historial de WhatsApp.
+- El POS ya no declara una variable de plantilla con el mismo nombre que
+  un getter de solo lectura de ProductCard (error OWL al renderizar).
+  Conserva nombre completo, precio y referencia de ubicación.
+- Después de actualizar, recargar la página del POS normalmente. No
+  borrar datos de navegador ni cerrar la sesión de caja para resolver
+  este error de interfaz.

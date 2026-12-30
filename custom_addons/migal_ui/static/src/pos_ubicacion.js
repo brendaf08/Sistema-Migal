@@ -11,14 +11,14 @@ patch(ProductCard.prototype, {
     },
 
     get migalUbicacion() {
-        return this.props.product.product_tmpl_id || this.props.product;
+        return this.props.product?.product_tmpl_id || this.props.product || {};
     },
 
     get migalDetalle() {
-        const product = this.props.product;
+        const product = this.props.product || {};
         const template = this.migalUbicacion;
-        const order = this.migalPos.getOrder();
-        const config = this.migalPos.config;
+        const order = this.migalPos?.getOrder?.();
+        const config = this.migalPos?.config || {};
         const opts = {
             overridedValues: {
                 pricelist: order?.pricelist_id || config.pricelist_id || false,
@@ -28,7 +28,7 @@ patch(ProductCard.prototype, {
         const variants = template.product_variant_ids || [];
         const reference = product.product_tmpl_id ? product : variants.length === 1 ? variants[0] : template;
         const configurable = !product.product_tmpl_id &&
-            (template.isConfigurable?.() || variants.length > 1 || template.type === "combo");
+            ((typeof template.isConfigurable === "function" && Array.isArray(template.attribute_line_ids) && template.isConfigurable()) || variants.length > 1 || template.type === "combo");
         let price = "";
         try {
             const details = template.type === "combo"
