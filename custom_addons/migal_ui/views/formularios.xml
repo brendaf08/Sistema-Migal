@@ -32,6 +32,25 @@
 
             </field>
     </record>
+    <!-- El flujo diario usa una sola cotización; las revisiones históricas
+         siguen almacenadas y no se altera su estado ni su numeración. -->
+    <record id="venta_sin_controles_versiones" model="ir.ui.view">
+        <field name="name">migal.ui.venta.sin.controles.versiones</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_order_revision.view_order_form"/>
+        <field name="priority">310</field>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='create_revision']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_revisions']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_back_to_current']" position="attributes">
+                <attribute name="invisible">True</attribute>
+            </xpath>
+        </field>
+    </record>
     <record id="despacho_direccion_entrega_migal" model="ir.ui.view">
         <field name="name">migal.ui.despacho.direccion.entrega</field>
         <field name="model">stock.picking</field>

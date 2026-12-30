@@ -244,3 +244,13 @@ class TestInterfazMigal(TransactionCase):
         self.assertEqual(order.partner_shipping_id, shipping)
         self.assertEqual(self.env['stock.picking']._fields['migal_direccion_entrega'].related,
                          'sale_id.migal_direccion_entrega')
+
+    def test_venta_no_muestra_controles_de_versiones(self):
+        from lxml import etree
+        arch = etree.fromstring(self.env['sale.order'].with_user(self.sales).get_view(view_type='form')['arch'])
+        for name in ('create_revision', 'action_view_revisions', 'action_back_to_current'):
+            buttons = arch.xpath("//button[@name='%s']" % name)
+            for button in buttons:
+                self.assertIn(button.get('invisible'), ('True', '1'), name)
+        # Los campos técnicos conservan el historial de cotizaciones existente.
+        self.assertIn('old_revision_ids', self.env['sale.order']._fields)

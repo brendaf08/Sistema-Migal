@@ -126,3 +126,6 @@ segundo Nuevo al estar dentro de una venta (el listado conserva Nuevo).
 La dirección de entrega puntual es opcional y se muestra en el despacho de esa
 venta y en sus formatos MIGAL, sin alterar el cliente, las direcciones nativas
 de Odoo ni las reglas de stock o impuestos. Los términos de pago están visibles.
+
+Los controles de nueva versión, versiones anteriores y versión actual se ocultan
+en ventas. Los registros históricos y sus vínculos permanecen intactos.
