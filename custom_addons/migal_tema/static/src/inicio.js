@@ -13,14 +13,14 @@ const InicioBase = acciones.get('migal_ui.inicio');
 
 const FLUJOS = [
     { id: 'ventas', nombre: 'Ventas', detalle: 'De la cotización a la entrega',
-      etapas: ['Cotizaciones abiertas', 'Solicitudes en revisión', 'Solicitudes por confirmar', 'Por aprobar', 'Por confirmar', 'Órdenes confirmadas', 'Entregas pendientes'] },
+      etapas: ['Cotizaciones abiertas', 'Órdenes confirmadas', 'Entregas pendientes'] },
     { id: 'compras', nombre: 'Compras', detalle: 'Del pedido al almacén',
       etapas: ['Compras por confirmar', 'Recepciones pendientes'] },
     { id: 'finanzas', nombre: 'Finanzas', detalle: 'Cobros y pagos registrados',
       etapas: ['Cobros registrados', 'Pagos a proveedores'] },
 ];
 const ESPERAN_ACCION = new Set([
-    'Cotizaciones abiertas', 'Solicitudes en revisión', 'Solicitudes por confirmar', 'Por aprobar', 'Por confirmar', 'Entregas pendientes',
+    'Cotizaciones abiertas', 'Entregas pendientes',
     'Compras por confirmar', 'Recepciones pendientes',
 ]);
 

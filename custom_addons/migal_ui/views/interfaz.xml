@@ -27,8 +27,7 @@
                 <attribute name="invisible">state != 'confirmed'</attribute>
             </xpath>
             <xpath expr="//field[@name='line_ids']" position="before">
-                <p class="o_migal_nota" invisible="state != 'approved'">Solicitud aprobada. Falta que el vendedor solicitante confirme la venta.</p>
-                <p class="o_migal_nota" invisible="state != 'pending_approval'">Pendiente de revisión interna. La venta todavía no está confirmada.</p>
+                <p class="o_migal_nota">Registro histórico del proceso anterior. Las cotizaciones se confirman directamente desde Ventas.</p>
             </xpath>
         </field>
     </record>

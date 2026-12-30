@@ -78,3 +78,16 @@ Los ajustes heredan las vistas en módulos propios. No modifican el núcleo de O
   operaciones y validaciones nativas.
 - El despliegue requiere actualizar migal_ui y recargar los recursos del navegador.
   La comprobación estática no reemplaza una prueba visual en Odoo con usuarios reales.
+
+
+## Ventas directas (19.0.1.18.0)
+
+Decisión de MIGAL: Cotización → Confirmar venta → Orden de venta. El vendedor autorizado
+elige Factura, Boleta o Sin comprobante; la misma cotización cambia a orden mediante
+la confirmación nativa. Se mantiene la validación de la revisión vigente, la gestión de
+existencias y entregas, los cobros y la referencia externa de Key Fácil. No se crea
+una solicitud ni se requiere la aprobación de Abastecimiento o Transporte.
+Las solicitudes anteriores se conservan como registros históricos y no se borran,
+convierten ni declaran aprobadas automáticamente. El menú de solicitudes operativas
+y sus pendientes desaparecen; Reportes conserva el historial bajo sus permisos previos.
+La integración de los agentes conserva su veto a confirmar ventas automáticamente.

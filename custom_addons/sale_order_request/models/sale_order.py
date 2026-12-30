@@ -47,11 +47,16 @@ class SaleOrder(models.Model):
     # ------------------------------------------------------------------
     # Protección de confirmación directa (Fase A - A1)
     # ------------------------------------------------------------------
+    @api.model
+    def _sale_request_flow_enabled(self):
+        """Permite a una implementación desactivar el requisito sin borrar historial."""
+        return True
+
     def _is_sale_request_subject(self):
         """Indica si la orden pertenece al flujo de solicitud de orden de venta según indicador
         explícito y protegido, no según la existencia de una solicitud."""
         self.ensure_one()
-        return bool(self.sale_request_subject)
+        return self._sale_request_flow_enabled() and bool(self.sale_request_subject)
 
     def action_mark_sale_request_subject(self):
         """Marca la cotización como sujeta al flujo de solicitud de orden de venta.
@@ -63,6 +68,8 @@ class SaleOrder(models.Model):
         Solo usuarios del grupo vendedor de solicitudes de orden de venta pueden ejecutar esta acción.
         """
         self.ensure_one()
+        if not self._sale_request_flow_enabled():
+            raise UserError("El flujo de solicitudes ya no se utiliza. Confirme la cotización directamente.")
         if not self.env.user.has_group(
             "sale_order_request.group_sale_order_request_salesperson"
         ):
@@ -92,6 +99,8 @@ class SaleOrder(models.Model):
         Solo usuarios del grupo vendedor de solicitudes de orden de venta pueden ejecutar esta acción.
         """
         self.ensure_one()
+        if not self._sale_request_flow_enabled():
+            raise UserError("El flujo de solicitudes ya no se utiliza. Confirme la cotización directamente.")
         # Verificar que la cotización esté sujeta al flujo de solicitud de orden de venta.
         if not self.sale_request_subject or not self.sale_request_applicable:
             raise UserError(
@@ -287,7 +296,7 @@ class SaleOrder(models.Model):
     def request_validation(self):
         """Bloquea la validación Tier genérica en cotizaciones sujetas a solicitud de orden de venta."""
         self.ensure_one()
-        if self.sale_request_subject:
+        if self._is_sale_request_subject():
             raise UserError(
                 "Validación Tier genérica no permitida en cotización sujeta a solicitud de orden de venta. "
                 "Utilice el flujo de Solicitud de Pedido."
@@ -298,7 +307,7 @@ class SaleOrder(models.Model):
         """Bloquea el reinicio genérico de validación Tier en cotizaciones
         ."""
         self.ensure_one()
-        if self.sale_request_subject:
+        if self._is_sale_request_subject():
             raise UserError(
                 "Reinicio de validación Tier genérico no permitido en "
                 "cotización sujeta a solicitud de orden de venta."
@@ -314,7 +323,7 @@ class SaleOrder(models.Model):
         Las revisiones  solo se crean mediante el procedimiento
         coordinado (_sale_request_create_revision_preserving_tier_coordinated)."""
         self.ensure_one()
-        if self.sale_request_subject:
+        if self._is_sale_request_subject():
             raise UserError(
                 "No se puede crear una revisión directamente sobre una "
                 "cotización sujeta a solicitud de orden de venta. Utilice el procedimiento de revisión "
@@ -326,7 +335,7 @@ class SaleOrder(models.Model):
         """Bloquea la creación directa de revisiones preservando Tier sobre
         cotizaciones sujetas a solicitud de orden de venta."""
         self.ensure_one()
-        if self.sale_request_subject:
+        if self._is_sale_request_subject():
             raise UserError(
                 "No se puede crear una revisión preservando Tier directamente "
                 "sobre una cotización sujeta a solicitud de orden de venta. Utilice el procedimiento de "

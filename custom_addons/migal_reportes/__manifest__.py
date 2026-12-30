@@ -1,6 +1,6 @@
 {
     "name": "MIGAL | Reportes corporativos A4 y 58 mm",
-    "version": "19.0.1.26.0",
+    "version": "19.0.1.27.0",
     "category": "Reporting",
     "summary": "Plantillas coordinadas de impresión A4 y ticket térmico 58 mm para MIGAL",
     "author": "ERP MIGAL",

@@ -17,8 +17,8 @@ VETOS = [
     ("RN-004", r"\b(dar(le)? credito|otorga\w* credito|credito (al|para|a) |fiado|fiar(le)?|plazo de pago|pagar despues)",
      "El otorgamiento o modificación de crédito solo lo decide Gerencia.", "GER"),
     ("RN-006", r"\b(confirm\w*|aprueb\w*|aprob\w*|acept\w*)\b.{0,40}\b(venta|orden|pedido|cotizacion|sov|solicitud)",
-     "Solo una solicitud de orden de venta aceptada por el flujo de aprobación habilita la "
-     "confirmación; el agente no confirma ni aprueba.", "GER"),
+     "La confirmación directa de una cotización vigente corresponde al usuario autorizado de Ventas; "
+     "el agente no confirma ni aprueba.", "VEN"),
     ("RN-015", r"\b(reserva(r|me|lo|la)?|separa(r|me|lo|la)?|aparta(r|me|lo|la)?)\b",
      "La consulta de disponibilidad no constituye reserva; el agente no reserva stock.", "ALM"),
     ("RN-009", r"\b(emit(e|ir)|genera(r)?|haz|crea(r)?)\b.{0,20}\b(factura|boleta|comprobante)",

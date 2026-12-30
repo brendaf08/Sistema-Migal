@@ -1,6 +1,6 @@
 {
     'name': 'MIGAL | Tema Plano de obra',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Tipografía, colores, menú con iconos por área e inicio por etapas',
     'license': 'LGPL-3',
     'author': 'Equipo MIGAL',

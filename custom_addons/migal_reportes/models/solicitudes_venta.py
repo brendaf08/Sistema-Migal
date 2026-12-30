@@ -17,6 +17,11 @@ class SaleOrder(models.Model):
         "sale.order.request", "sale_order_revision_id", string="Solicitudes de la revisión"
     )
 
+    @api.model
+    def _sale_request_flow_enabled(self):
+        # MIGAL usa confirmación directa; las solicitudes anteriores son históricas.
+        return False
+
     @api.depends(
         "current_revision_id",
         "company_id",
@@ -43,17 +48,11 @@ class SaleOrder(models.Model):
                 order="id desc",
                 limit=1,
             )
-            order.migal_solicitud_activa = bool(active)
+            order.migal_solicitud_activa = False  # Las solicitudes históricas no bloquean una cotización.
             order.migal_solicitud_id = active or Request.search(domain, order="id desc", limit=1)
 
     def action_migal_crear_solicitud(self):
-        self.ensure_one()
-        self.check_access("read")
-        if self.state not in ("draft", "sent"):
-            raise UserError(_("Solo se puede crear una solicitud desde una cotización."))
-        if not self.sale_request_subject:
-            self.action_mark_sale_request_subject()
-        return self.action_create_sale_order_request_from_quotation()
+        raise UserError(_("Las solicitudes ya no se utilizan. Confirma la cotización directamente."))
 
     def action_migal_abrir_solicitud(self):
         self.ensure_one()
@@ -61,7 +60,7 @@ class SaleOrder(models.Model):
         request = self.migal_solicitud_id
         if not request:
             return self.env["ir.actions.actions"]._for_xml_id(
-                "sale_order_request.action_sale_order_request"
+                "sale_order_request.action_sale_order_request_history"
             )
         request.check_access("read")
         return {
@@ -69,7 +68,7 @@ class SaleOrder(models.Model):
             "name": _("Solicitud"),
             "res_model": request._name,
             "res_id": request.id,
-            "views": [(self.env.ref("sale_order_request.view_sale_order_request_form").id, "form")],
+            "views": [(self.env.ref("sale_order_request.view_sale_order_request_history_form").id, "form")],
             "target": "current",
         }
 
@@ -105,26 +104,41 @@ class SaleOrder(models.Model):
 
 class SaleOrderRequest(models.Model):
     _inherit = "sale.order.request"
+    _tier_validation_manual_config = True  # No insertar controles de aprobación en el historial.
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        raise UserError(_("Las solicitudes de orden de venta son históricas. Confirma la cotización directamente."))
+
+    def _migal_solicitud_historica(self):
+        raise UserError(_("Esta solicitud pertenece al proceso anterior. Confirma la cotización directamente desde Ventas."))
 
     def _migal_validar_apertura_confirmacion(self):
-        self.ensure_one()
-        if self.state != "approved":
-            raise UserError(_("La solicitud debe estar aprobada para confirmar la venta."))
-        if self.requester_id != self.env.user:
-            raise UserError(_("Solo el vendedor solicitante puede confirmar esta venta."))
+        self._migal_solicitud_historica()
 
     def action_migal_elegir_comprobante(self):
-        self.ensure_one()
-        self.check_access("write")
-        self._migal_validar_apertura_confirmacion()
-        return {
-            "type": "ir.actions.act_window",
-            "name": _("Aceptar y confirmar"),
-            "res_model": "migal.venta.confirmar.solicitud.wizard",
-            "view_mode": "form",
-            "target": "new",
-            "context": {"default_request_id": self.id, "default_tipo_emision": "order"},
-        }
+        self._migal_solicitud_historica()
+
+    def action_request_validation(self):
+        self._migal_solicitud_historica()
+
+    def action_accept(self):
+        self._migal_solicitud_historica()
+
+    def action_cancel(self):
+        self._migal_solicitud_historica()
+
+    def action_coordinated_revision(self):
+        self._migal_solicitud_historica()
+
+    def validate_tier(self):
+        self._migal_solicitud_historica()
+
+    def reject_tier(self):
+        self._migal_solicitud_historica()
+
+    def restart_validation(self):
+        self._migal_solicitud_historica()
 
     def action_migal_ir_cotizacion(self):
         self.ensure_one()

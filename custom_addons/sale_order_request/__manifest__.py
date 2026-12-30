@@ -1,6 +1,6 @@
 {
     "name": "sale_order_request",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Sale Management",
     "summary": "Solicitud de Pedido (sale_order_request)",
     "description": """

@@ -85,9 +85,19 @@
         <field name="sequence" eval="5"/>
     </record>
     <record id="sale_order_request.menu_sale_order_request" model="ir.ui.menu">
-        <field name="name">Solicitudes</field>
+        <field name="name">Solicitudes (histórico)</field>
+        <field name="active" eval="False"/>
         <field name="parent_id" ref="sale.sale_menu_root"/>
         <field name="sequence" eval="6"/>
+    </record>
+    <record id="sale_order_request.action_sale_order_request" model="ir.actions.act_window">
+        <field name="name">Historial de solicitudes</field>
+        <field name="view_id" ref="sale_order_request.view_sale_order_request_history_tree"/>
+        <field name="context">{'create': False, 'edit': False, 'delete': False}</field>
+    </record>
+    <record id="sale_order_request.action_sale_order_request_history" model="ir.actions.act_window">
+        <field name="domain">[]</field>
+        <field name="context">{'create': False, 'edit': False, 'delete': False}</field>
     </record>
     <record id="sale.menu_sale_order" model="ir.ui.menu">
         <field name="name">Órdenes</field>

@@ -30,8 +30,7 @@ export class InicioMigal extends Component {
             if (ventas) {
                 links.push(link('Nueva cotización', 'sale.order', [], {create: true}),
                     link('Continuar una venta', 'sale.order'), link('Clientes', 'res.partner'));
-                addPending('Cotizaciones abiertas', 'sale.order', [['state','in',['draft','sent']]]);
-                addPending('Solicitudes por confirmar', 'sale.order.request', [['state','=','approved']]);
+                addPending('Cotizaciones abiertas', 'sale.order', [['state','in',['draft','sent']],['current_revision_id','=',false]]);
             }
             if (pos) links.push(link('Abrir mostrador', 'pos.config', [], {kanban: true}));
             tasks.push({title: 'Vender o cotizar', description: 'Venta rápida, propuesta o pedido existente.', icon: 'fa-shopping-cart', links});
@@ -56,7 +55,6 @@ export class InicioMigal extends Component {
                 link('Buscar compra para pagar', 'purchase.order', [['state','in',['purchase','done']]]),
                 link('Revisar movimientos de dinero', 'account.payment')]});
         }
-        if (ventas) addPending('Solicitudes en revisión', 'sale.order.request', [['state','=','pending_approval']]);
         this.state.tasks = tasks;
         this.state.pending = pending;
         await Promise.all(pending.map(async (item) => {

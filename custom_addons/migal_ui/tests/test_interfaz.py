@@ -1,5 +1,5 @@
 from odoo.tests import TransactionCase, new_test_user, tagged
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 
 @tagged('post_install', '-at_install')
@@ -22,6 +22,66 @@ class TestInterfazMigal(TransactionCase):
             context = safe_eval(action.context or '{}')
             self.assertFalse(context.get('search_default_my_quotation'), xmlid)
             self.assertEqual(action.res_model, 'sale.order')
+
+    def _cotizacion_directa(self):
+        from odoo import Command
+        partner = self.env['res.partner'].create({'name': '[PRUEBA] Cliente venta directa'})
+        product = self.env['product.product'].create({'name': '[PRUEBA] Producto venta directa', 'type': 'service'})
+        return self.env['sale.order'].with_user(self.sales).create({
+            'partner_id': partner.id,
+            'order_line': [Command.create({'product_id': product.id, 'product_uom_qty': 2})],
+        })
+
+    def test_confirmacion_directa_mismo_documento_y_comprobante(self):
+        order = self._cotizacion_directa()
+        original_id, original_name = order.id, order.name
+        requests = self.env['sale.order.request']
+        before = requests.search_count([('sale_order_id', '=', order.id)])
+        action = order.action_migal_confirmar_venta()
+        self.assertEqual(action['res_model'], 'migal.venta.confirmar.wizard')
+        wizard = self.env[action['res_model']].with_user(self.sales).with_context(**action['context']).create({
+            'tipo_emision': 'invoice_pending',
+        })
+        wizard.action_confirmar()
+        self.assertEqual(order.state, 'sale')
+        self.assertEqual((order.id, order.name), (original_id, original_name))
+        self.assertEqual(order.migal_comprobante_externo, 'invoice_pending')
+        self.assertEqual(requests.search_count([('sale_order_id', '=', order.id)]), before)
+        self.assertFalse(order.invoice_ids)
+        with self.assertRaises(UserError):
+            wizard.action_confirmar()
+
+    def test_cotizacion_marcada_en_proceso_anterior_no_exige_solicitud(self):
+        order = self._cotizacion_directa()
+        # Simular una cotización heredada; solo en la base de pruebas.
+        order.flush_recordset(['sale_request_subject', 'sale_request_applicable'])
+        self.env.cr.execute(
+            "UPDATE sale_order SET sale_request_subject = TRUE, sale_request_applicable = TRUE WHERE id = %s",
+            (order.id,),
+        )
+        order.invalidate_recordset(['sale_request_subject', 'sale_request_applicable'])
+        self.assertTrue(order.sale_request_subject)
+        self.assertFalse(order._is_sale_request_subject())
+        order.action_confirm()
+        self.assertEqual(order.state, 'sale')
+        self.assertTrue(order.sale_request_subject)  # conservar el dato histórico
+        self.assertFalse(order.migal_solicitud_activa)
+
+    def test_no_se_crean_solicitudes_nuevas_y_menu_oculto(self):
+        order = self._cotizacion_directa()
+        self.assertFalse(self.env.ref('sale_order_request.menu_sale_order_request').active)
+        with self.assertRaises(UserError):
+            order.action_migal_crear_solicitud()
+        with self.assertRaises(UserError):
+            order.action_mark_sale_request_subject()
+        with self.assertRaises(UserError):
+            self.env['sale.order.request'].create({'sale_order_id': order.id})
+
+    def test_confirmacion_directa_rechaza_una_cotizacion_sin_productos(self):
+        partner = self.env['res.partner'].create({'name': '[PRUEBA] Cliente sin líneas'})
+        order = self.env['sale.order'].with_user(self.sales).create({'partner_id': partner.id})
+        with self.assertRaises(UserError):
+            order.action_migal_confirmar_venta()
 
     def test_preferencia_personal_sin_alterar_otro_usuario(self):
         action = self.action.with_user(self.sales)

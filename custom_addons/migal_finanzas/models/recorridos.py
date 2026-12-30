@@ -42,8 +42,7 @@ class Venta(models.Model):
     migal_entrega_abierta = fields.Boolean(compute='_compute_migal_recorrido')
 
     @api.depends('state', 'migal_cobrado', 'migal_saldo_cobro', 'migal_fecha_vencimiento',
-                 'migal_comprobante_externo', 'migal_codigo_comprobante', 'migal_solicitudes_revision_ids.state',
-                 'current_revision_id.migal_solicitudes_revision_ids.state',
+                 'migal_comprobante_externo', 'migal_codigo_comprobante',
                  'order_line.product_uom_qty', 'order_line.qty_delivered', 'picking_ids.state')
     @api.depends_context('uid', 'company')
     def _compute_migal_recorrido(self):
@@ -59,16 +58,12 @@ class Venta(models.Model):
             order.migal_documento_indicacion = ('Comprobante de Key Fácil registrado: %s.' % order.migal_codigo_comprobante
                 if order.migal_codigo_comprobante else 'Falta registrar el código de Key Fácil.' if order.migal_comprobante_externo in ('invoice_pending', 'receipt_pending')
                 else 'Sin comprobante externo solicitado.')
-            request = order.migal_solicitud_id
             if order.state == 'cancel':
                 step = 'Venta cancelada. Revisa los cobros existentes antes de gestionar una devolución.' if order.migal_cobrado else 'Venta cancelada. Su historial permanece disponible.'
             elif order.state in ('draft', 'sent'):
                 if not order.partner_id: step = 'Selecciona el cliente y agrega los productos.'
                 elif not order.order_line.filtered(lambda l: not l.display_type): step = 'Agrega los productos y revisa las cantidades.'
-                elif request.state == 'approved': step = 'Evaluación aprobada. El vendedor solicitante puede confirmar la venta.'
-                elif request.state == 'pending_approval': step = 'La solicitud está en revisión. Consulta quién debe evaluarla.'
-                elif request.state == 'rejected': step = 'La solicitud fue rechazada. Revisa el motivo antes de renegociar.'
-                else: step = 'Revisa precios, cantidades y condiciones con el cliente antes de continuar.'
+                else: step = 'Revisa precios, cantidades y condiciones con el cliente; después confirma la venta.'
             elif pendientes:
                 step = order.migal_entrega_pendiente
             elif order.migal_saldo_cobro:

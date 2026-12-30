@@ -95,6 +95,36 @@ class SaleOrder(models.Model):
             sin_eleccion.with_context(skip_validation_check=True).write({"migal_comprobante_externo": "order"})
         return super().action_confirm()
 
+    def _migal_validar_confirmacion_directa(self):
+        self.ensure_one()
+        self.check_access("write")
+        if not self.env.user.has_group("sales_team.group_sale_salesman"):
+            raise AccessError(_("Solo un usuario de Ventas puede confirmar la cotización."))
+        if self.state not in ("draft", "sent") or self.current_revision_id:
+            raise UserError(_("Confirma únicamente una cotización abierta y vigente."))
+        if not self.partner_id or not any(
+            line.product_id and not line.display_type and line.product_uom_qty > 0
+            for line in self.order_line
+        ):
+            raise UserError(_("Selecciona un cliente y agrega al menos un producto con cantidad positiva."))
+        if self.migal_comprobante_externo in ("invoice", "receipt"):
+            raise UserError(_("Esta cotización ya tiene un comprobante emitido registrado."))
+
+    def action_migal_confirmar_venta(self):
+        self.ensure_one()
+        self._migal_validar_confirmacion_directa()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Confirmar venta"),
+            "res_model": "migal.venta.confirmar.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_order_id": self.id,
+                "default_tipo_emision": self.migal_comprobante_externo or "order",
+            },
+        }
+
     @api.constrains("migal_comprobante_externo", "migal_codigo_comprobante", "migal_fecha_comprobante")
     def _check_migal_comprobante_externo(self):
         for order in self:
@@ -374,3 +404,22 @@ class MigalConfirmarSolicitudWizard(models.TransientModel):
             order.write({"migal_comprobante_externo": self.tipo_emision})
             result = request.action_accept()
         return result or {"type": "ir.actions.act_window_close"}
+
+
+class MigalConfirmarVentaWizard(models.TransientModel):
+    _name = "migal.venta.confirmar.wizard"
+    _description = "Confirmar cotización y elegir comprobante externo"
+
+    order_id = fields.Many2one("sale.order", required=True, readonly=True, ondelete="cascade")
+    tipo_emision = fields.Selection(_TIPOS_EMISION_PREVISTA, string="Comprobante", required=True, default="order")
+
+    def action_confirmar(self):
+        self.ensure_one()
+        self.check_access("write")
+        order = self.order_id
+        order._migal_validar_confirmacion_directa()
+        # No se crea otra orden ni se evita el control de acceso o la reserva de stock nativa.
+        with self.env.cr.savepoint():
+            order.write({"migal_comprobante_externo": self.tipo_emision})
+            result = order.action_confirm()
+        return result if isinstance(result, dict) else {"type": "ir.actions.act_window_close"}

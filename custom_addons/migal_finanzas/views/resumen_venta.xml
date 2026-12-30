@@ -62,14 +62,6 @@
                         <p>Venta cancelada. Los cobros registrados se consultan en la cuenta del cliente.</p>
                         <button name="action_migal_ver_cobros" type="object" string="Ver cobros del cliente" class="btn btn-outline-secondary" groups="account.group_account_invoice" invisible="not id or not partner_id" />
                     </div>
-                    <details class="o_migal_solicitud_detalle" invisible="not id">
-                        <summary>Seguimiento de la solicitud</summary>
-                        <div class="o_migal_solicitud_datos" invisible="not migal_solicitud_id">
-                            <field name="migal_solicitud_id" readonly="1" nolabel="1" />
-                            <field name="migal_resumen_estado_solicitud" widget="badge" readonly="1" nolabel="1" />
-                        </div>
-                        <p invisible="migal_solicitud_id">Sin solicitud vinculada.</p>
-                    </details>
                 </section>
             </xpath>
         </field>

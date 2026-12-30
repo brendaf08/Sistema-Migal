@@ -6,7 +6,7 @@ Este catálogo centraliza las reglas aplicables al [flujo comercial](comercial-c
 
 **Decisión vigente** indica un criterio respaldado por el [alcance](../arquitectura/alcance.md), los ADR, [INT-01](../arquitectura/integraciones/INT-01-CRM-ERP.md) o el [modelo de autorización](../arquitectura/seguridad/modelo-autorizacion.md). **Propuesta** requiere validación empresarial; **pendiente de definición** carece todavía de un límite operativo suficiente. Incluso una decisión vigente puede requerir configuración y prueba técnica. GER valida las políticas empresariales; VEN, ALM, CMP y FCO aportan la evaluación de sus procesos, y SIS comprueba la implementación técnica sin aprobar decisiones funcionales.
 
-Una **solicitud de orden de venta condicionada** vuelve a CRM conforme a INT-01 y no habilita la confirmación en el proceso propuesto. La confirmación con abastecimiento pendiente observada para fierro, agregados, ladrillos y cemento se registra en el [flujo comercial](comercial-crm/flujo-comercial.md) como práctica actual declarada por el equipo; no modifica esta regla arquitectónica.
+> **Actualización operativa — 30/12/2026.** En MIGAL se sustituye la solicitud interna de orden de venta por confirmación directa de la cotización vigente por el usuario autorizado de Ventas. Las referencias previas al flujo de solicitud describen el diseño histórico; no son un requisito actual. Se mantienen la consulta de disponibilidad, la entrega y la facturación externa.
 
 ## 2. Reglas
 
@@ -14,10 +14,10 @@ Una **solicitud de orden de venta condicionada** vuelve a CRM conforme a INT-01 
 |---|---|---|---|---|
 | RN-001 | En ventas que requieren seguimiento, VEN registra la necesidad, el contacto y la próxima actividad; el carácter obligatorio de esta última debe validarse. | [ADR-006](../arquitectura/decisiones/ADR-006-adopcion-crm-odoo.md) | VEN | Propuesta |
 | RN-002 | Una cotización solo puede aceptarse bajo las condiciones que continúen vigentes; no se presume una duración universal. | [Fuentes y vacíos](../fuentes/supuestos-y-vacios.md), EV-006/EV-008 | VEN; GER para condiciones excepcionales | Propuesta pendiente de política de vigencia |
-| RN-003 | Si cambian productos, cantidad, precio o entrega después de la aceptación, se conserva el historial y se registra la conformidad del cliente con las nuevas condiciones. Si la solicitud interna ya fue presentada, se conserva la anterior y se presenta una nueva tras la renegociación; si aún no se presentó, se presenta la primera con las condiciones actualizadas. | [INT-01](../arquitectura/integraciones/INT-01-CRM-ERP.md), EV-005/EV-006 | VEN; GER si hay excepción | Propuesta funcional |
+| RN-003 | Si cambian productos, cantidad, precio o entrega después de la aceptación, se conserva el historial y se registra la conformidad del cliente con las nuevas condiciones; se confirma la revisión vigente. | INT-01, EV-005/EV-006 | VEN; GER si hay excepción | Decisión vigente 30/12/2026 |
 | RN-004 | Descuentos especiales, condiciones de crédito y cambios de precios maestros requieren decisión de GER; VEN no recibe un porcentaje autónomo de descuento. | [Modelo de autorización](../arquitectura/seguridad/modelo-autorizacion.md) | GER | Decisión vigente |
-| RN-005 | VEN presenta internamente la solicitud de orden de venta después de la aceptación de una cotización vigente. La solicitud conserva referencias y condiciones aceptadas y no equivale a una orden confirmada. | [ADR-004](../arquitectura/decisiones/ADR-004-odoo-community-fronteras-crm-erp.md), INT-01 | VEN | Presentación de la solicitud: decisión vigente; política de vigencia y mecanismo técnico pendientes |
-| RN-006 | Solo una solicitud aceptada habilita la confirmación de la orden de venta; una condicionada o rechazada retorna a CRM con motivo. La equivalencia de estos resultados con EV-014 permanece abierta. | INT-01 | Responsable de evaluación por designar; GER en excepciones | Decisión vigente; responsables y mecanismo pendientes |
+| RN-005 | VEN registra la cotización vigente y confirma directamente después de la aceptación del cliente; no se crea una solicitud interna. | Flujo comercial vigente | VEN | Decisión vigente 30/12/2026 |
+| RN-006 | El usuario autorizado de Ventas confirma la cotización vigente directamente como orden de venta; el agente no confirma ni aprueba y las solicitudes históricas no son requisito. | Flujo comercial vigente | VEN | Decisión vigente 30/12/2026 |
 | RN-007 | La venta inmediata de mostrador puede seguir el recorrido POS sin exigir etapas de CRM ni una cotización previa. VEN realiza el cobro ordinario; FCO revisa y concilia. | [Alcance](../arquitectura/alcance.md), modelo de autorización, EV-017 | VEN/FCO | Decisión de diseño; operación técnica pendiente de prueba |
 | RN-008 | La oportunidad comercial se marca «Ganada» al confirmarse la orden de venta, no al aceptar una cotización; la representación en Odoo CRM debe validarse. | ADR-004, INT-01 | VEN | Propuesta funcional |
 | RN-009 | KeyFacil conserva la emisión fiscal. La referencia del comprobante se relaciona con la operación y se concilia; el momento de emisión sigue pendiente de definición. | Alcance, [PEN-003](../producto/registro-pendientes.md) | FCO/GER | Decisión de frontera; procedimiento pendiente |
@@ -43,7 +43,7 @@ Los controles siguientes describen comprobaciones **propuestas**, manuales o té
 |---|---|---|---|
 | CT-001 | RN-001, RN-019 | Revisar contacto existente y próxima acción de las oportunidades con seguimiento. | Procedimiento y soporte técnico por validar |
 | CT-002 | RN-002, RN-003, RN-004 | Comparar condiciones vigentes y autorizaciones con la cotización concreta aceptada; conservar versiones y conformidades. | Procedimiento por validar |
-| CT-003 | RN-005, RN-006, RN-008 | Relacionar cotización, solicitud interna, evaluaciones, respuesta y orden confirmada; impedir confirmación sin aceptación mediante control por definir. | Mecanismo pendiente en INT-01 |
+| CT-003 | RN-005, RN-006, RN-008 | Confirmar la cotización vigente conservando su identidad y enlaces a entregas y comprobantes; conservar solicitudes previas como historial. | Confirmación nativa Odoo |
 | CT-004 | RN-007, RN-009, RN-020 | Conciliar venta o cobro con referencia de KeyFacil y diferencias registradas. | Procedimiento pendiente |
 | CT-005 | RN-010, RN-018, RN-021 | Revisar entregas, saldos, incidencias, cancelaciones y reclamos antes del cierre funcional. | Procedimiento propuesto |
 | CT-006 | RN-011, RN-012 | Documentar origen de la necesidad, revisión de compras pendientes y autorización GER antes del compromiso. | Evidencia operativa por definir |
@@ -55,7 +55,7 @@ Los controles siguientes describen comprobaciones **propuestas**, manuales o té
 
 | ID | Situación | Tratamiento propuesto | Referencia |
 |---|---|---|---|
-| EXC-001 | Solicitud de orden de venta condicionada o rechazada | Registrar motivo; retornar a CRM y renegociar solo si cambian condiciones. | RN-005/RN-006, INT-01 |
+| EXC-001 | Cambios en condiciones de una cotización | Renegociar con el cliente y confirmar la versión vigente; no requiere solicitud interna. | RN-003/RN-006 |
 | EXC-002 | Descuento o crédito excepcional | Solicitar decisión GER y conservarla antes de asumir el compromiso. | RN-004 |
 | EXC-003 | Recepción parcial, dañada o con precio distinto | Registrar cantidad apta y diferencia; GER gestiona la excepción con proveedor. | RN-012/RN-013 |
 | EXC-004 | Existencia registrada distinta de la física | Detener la promesa sobre stock dudoso, verificar conteo y clasificar ajuste antes de ejecutarlo. | RN-015/RN-017 |

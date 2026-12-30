@@ -57,6 +57,22 @@
             </form>
         </field>
     </record>
+    <record id="view_migal_confirmar_venta_wizard" model="ir.ui.view">
+        <field name="name">migal.venta.confirmar.wizard.form</field>
+        <field name="model">migal.venta.confirmar.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirmar venta">
+                <group>
+                    <field name="order_id" string="Cotización" readonly="1" force_save="1"/>
+                    <field name="tipo_emision" widget="radio"/>
+                </group>
+                <footer>
+                    <button name="action_confirmar" type="object" string="Confirmar orden de venta" class="btn-primary"/>
+                    <button string="Cancelar" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
     <record id="view_migal_venta_resumen_cobros" model="ir.ui.view">
         <field name="name">migal.venta.resumen.cobros</field>
         <field name="model">sale.order</field>
@@ -88,15 +104,6 @@
                             <strong>Cotización</strong>
                             <field name="migal_resumen_cotizacion_id" readonly="1" nolabel="1" invisible="not id"/>
                             <span class="text-muted" invisible="id">Nueva</span>
-                        </div>
-                        <div class="o_migal_venta_resumen_fila">
-                            <strong>Solicitud</strong>
-                            <field name="migal_solicitud_id" readonly="1" nolabel="1" invisible="not migal_solicitud_id"/>
-                            <span class="text-muted" invisible="migal_solicitud_id">Por crear</span>
-                        </div>
-                        <div class="o_migal_venta_resumen_fila" invisible="not migal_solicitud_id">
-                            <strong>Estado de solicitud</strong>
-                            <field name="migal_resumen_estado_solicitud" widget="badge" readonly="1" nolabel="1"/>
                         </div>
                         <div class="o_migal_venta_resumen_fila">
                             <strong>Orden de venta</strong>
