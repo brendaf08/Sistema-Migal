@@ -109,7 +109,7 @@ patch(NavBar.prototype, {
     },
     get currentAppSections() {
         const sections = super.currentAppSections;
-        return this.migalNavigation?.full ? sections : filtrarSecciones(sections);
+        return filtrarSecciones(sections, this.migalNavigation?.full);
     },
     // Odoo conserva este setter para otras extensiones de NavBar.
     set currentAppSections(value) { super.currentAppSections = value; },
@@ -138,7 +138,11 @@ patch(NavBar.prototype, {
     },
     migalElegirMenu(menu) {
         // La selección nativa conserva los permisos y el panel permanece abierto.
-        this.onNavBarDropdownItemSelection(menu);
+        // Abrir Pedidos al entrar a Compras en modo diario (no el menú nativo oculto).
+        const destino = menu.xmlid === "purchase.menu_purchase_root" && !this.migalNavigation.full
+            ? filtrarSecciones(menu.childrenTree || [])[0] || menu
+            : menu;
+        this.onNavBarDropdownItemSelection(destino);
         if (this.ui.isSmall && this.migalNavigation.open) this.migalAlternarSidebar();
     },
 });

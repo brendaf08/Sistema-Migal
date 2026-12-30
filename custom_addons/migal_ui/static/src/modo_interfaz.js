@@ -41,13 +41,24 @@ const ADVANCED_MENUS = new Set([
     "account.menu_finance_reports",
 ]);
 
+// Estos accesos usan las mismas tablas y permisos nativos; son solo vistas iniciales.
+const DAILY_ONLY_MENUS = new Set([
+    "migal_ui.compra_pedidos_diarios_menu",
+    "migal_ui.compra_recepciones_diarias_menu",
+]);
+
 export function menusOperativos(apps) {
     return apps.filter((app) => DAILY_APPS.has(app.xmlid));
 }
 
-export function filtrarSecciones(sections) {
-    return sections.filter((menu) => !ADVANCED_MENUS.has(menu.xmlid)).flatMap((menu) => {
-        const children = filtrarSecciones(menu.childrenTree || []);
+export function filtrarSecciones(sections, avanzado = false) {
+    const compras = sections.some((menu) => DAILY_ONLY_MENUS.has(menu.xmlid));
+    return sections.filter((menu) => {
+        if (avanzado) return !DAILY_ONLY_MENUS.has(menu.xmlid);
+        if (compras) return DAILY_ONLY_MENUS.has(menu.xmlid);
+        return !ADVANCED_MENUS.has(menu.xmlid);
+    }).flatMap((menu) => {
+        const children = filtrarSecciones(menu.childrenTree || [], avanzado);
         // Un grupo sin hijos y sin acción no debe quedar como entrada vacía.
         if (menu.childrenTree?.length && !children.length && !menu.actionID) return [];
         return [{ ...menu, childrenTree: children }];

@@ -1,0 +1,72 @@
+<odoo>
+    <!-- Vista diaria: mismos registros, mismo formulario, sin indicadores ni vistas adicionales. -->
+    <record id="compra_pedidos_diarios_list" model="ir.ui.view">
+        <field name="name">migal.compra.pedidos.diarios.list</field>
+        <field name="model">purchase.order</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Pedidos" default_order="date_order desc,id desc" sample="0">
+                <field name="name" string="Número"/>
+                <field name="partner_id"/>
+                <field name="date_order" string="Fecha"/>
+                <field name="amount_total" string="Total" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-success="state == 'purchase'" decoration-info="state in ('draft','sent')" decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+    <record id="compra_pedidos_diarios_action" model="ir.actions.act_window">
+        <field name="name">Pedidos</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="compra_pedidos_diarios_list"/>
+        <field name="search_view_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="domain">[]</field>
+        <field name="context">{}</field>
+    </record>
+    <record id="compra_recepciones_diarias_action" model="ir.actions.act_window">
+        <field name="name">Recepciones</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('picking_type_code', '=', 'incoming')]</field>
+        <field name="context">{'restricted_picking_type_code': 'incoming', 'contact_display': 'partner_address'}</field>
+    </record>
+    <menuitem id="compra_pedidos_diarios_menu" name="Pedidos" parent="purchase.menu_purchase_root" action="compra_pedidos_diarios_action" sequence="0" groups="purchase.group_purchase_user"/>
+    <menuitem id="compra_recepciones_diarias_menu" name="Recepciones" parent="purchase.menu_purchase_root" action="compra_recepciones_diarias_action" sequence="2" groups="stock.group_stock_user"/>
+
+    <record id="compra_controles_modo_diario" model="ir.ui.view">
+        <field name="name">migal.compra.controles.modo.diario</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="priority">230</field>
+        <field name="arch" type="xml">
+            <xpath expr="(//header/button[@name='action_rfq_send'])[1]" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="(//header/button[@name='action_rfq_send'])[2]" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="(//header/button[@name='action_rfq_send'])[3]" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_acknowledge']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='print_quotation']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='%(purchase.action_report_purchase_order)d']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//button[@name='action_bill_matching']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//button[@name='action_purchase_comparison']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//button[@name='action_view_invoice']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

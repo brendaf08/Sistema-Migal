@@ -8,8 +8,6 @@ MENUS_DUPLICADOS = (
     'sale.sale_order_menu',
     'sale.payment_menu',
     'migal_ocr.menu_migal_ocr_documento',
-    'purchase.menu_purchase_products',
-    'purchase.menu_product_in_config_purchase',
     'point_of_sale.pos_config_menu_catalog',
     'point_of_sale.pos_menu_products_attribute_action',
     'point_of_sale.pos_menu_products_tag_action',

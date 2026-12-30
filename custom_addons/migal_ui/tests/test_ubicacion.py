@@ -53,3 +53,15 @@ class TestUbicacionMigal(TransactionCase):
         self.assertTrue(variables)
         self.assertTrue(getters)
         self.assertFalse(variables & getters, 'Las variables OWL no pueden ocultar getters de solo lectura.')
+
+    def test_enlace_tooltip_pos_serializado_en_javascript(self):
+        from lxml import etree
+        from odoo.tools import file_open
+
+        with file_open('migal_ui/static/src/pos_ubicacion.xml', 'rb') as xml:
+            template = etree.parse(xml)
+        info = template.xpath("//attribute[@name='t-att-data-tooltip-info']/text()")[0]
+        self.assertIn('detalleTarjetaMigal.tooltip', info)
+        self.assertNotIn('JSON.stringify', info)
+        with file_open('migal_ui/static/src/pos_ubicacion.js', 'r') as js:
+            self.assertIn('tooltip: JSON.stringify(detalle)', js.read())

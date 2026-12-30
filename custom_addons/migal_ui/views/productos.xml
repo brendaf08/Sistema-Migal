@@ -7,10 +7,6 @@
         <field name="priority">220</field>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='order_line']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
-            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_section_control']" position="replace"/>
-            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_note_control']" position="replace"/>
-            <xpath expr="//field[@name='order_line']/kanban/control/create[@name='add_section_control']" position="replace"/>
-            <xpath expr="//field[@name='order_line']/kanban/control/create[@name='add_note_control']" position="replace"/>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="attributes">
                 <attribute name="width">112px</attribute>
             </xpath>
@@ -48,8 +44,6 @@
         <field name="priority">220</field>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='order_line']" position="attributes"><attribute name="class" add="o_migal_productos" separator=" "/></xpath>
-            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_section_control']" position="replace"/>
-            <xpath expr="//field[@name='order_line']/list/control/create[@name='add_note_control']" position="replace"/>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="attributes">
                 <attribute name="width">112px</attribute>
             </xpath>

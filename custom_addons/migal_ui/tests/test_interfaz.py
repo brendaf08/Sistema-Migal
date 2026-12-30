@@ -121,14 +121,14 @@ class TestInterfazMigal(TransactionCase):
         menus = self.env['ir.ui.menu'].with_user(user).load_menus(False)
         for xmlid in (
             'sale.product_menu_catalog', 'sale.menu_product_template_action',
-            'purchase.menu_purchase_products', 'purchase.menu_procurement_partner_contact_form',
             'point_of_sale.pos_config_menu_catalog', 'point_of_sale.menu_pos_products',
             'account.product_product_menu_sellable', 'account.product_product_menu_purchasable',
             'sale.sale_order_menu', 'migal_ocr.menu_migal_ocr_documento',
         ):
             self.assertNotIn(self.env.ref(xmlid).id, menus, xmlid)
         for xmlid in ('stock.menu_product_variant_config_stock', 'sale.menu_sale_order',
-                      'purchase.menu_procurement_management_supplier_name', 'migal_ui.clientes_menu'):
+                      'purchase.menu_procurement_management_supplier_name', 'purchase.menu_purchase_products',
+                      'purchase.menu_procurement_partner_contact_form', 'migal_ui.clientes_menu'):
             self.assertIn(self.env.ref(xmlid).id, menus, xmlid)
         self.env['product.product'].with_user(user).check_access('read')
 

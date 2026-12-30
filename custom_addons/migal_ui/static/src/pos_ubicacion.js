@@ -28,7 +28,7 @@ patch(ProductCard.prototype, {
         const variants = template.product_variant_ids || [];
         const reference = product.product_tmpl_id ? product : variants.length === 1 ? variants[0] : template;
         const configurable = !product.product_tmpl_id &&
-            ((typeof template.isConfigurable === "function" && Array.isArray(template.attribute_line_ids) && template.isConfigurable()) || variants.length > 1 || template.type === "combo");
+            (Boolean(template.attribute_line_ids?.length) || variants.length > 1 || template.type === "combo");
         let price = "";
         try {
             const details = template.type === "combo"
@@ -43,12 +43,14 @@ patch(ProductCard.prototype, {
         } catch {
             // Una combinación sin configurar no debe bloquear la caja.
         }
-        return {
-            name: this.props.name,
+        const detalle = {
+            name: this.props.name || product.display_name || "",
             price,
             priceLabel: configurable ? "Precio orientativo" : "Precio unitario",
             location: template.migal_mueble_etiqueta || "Sin ubicación asignada",
         };
+        // OWL resuelve JSON como variable del contexto, no como global.
+        return { ...detalle, tooltip: JSON.stringify(detalle) };
     },
 
 });

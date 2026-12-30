@@ -8,7 +8,7 @@
         </xpath>
         <xpath expr="//article" position="attributes">
             <attribute name="t-att-data-tooltip-template">!props.isComboPopup ? 'migal_ui.ProductoDetalle' : undefined</attribute>
-            <attribute name="t-att-data-tooltip-info">detalleTarjetaMigal ? JSON.stringify(detalleTarjetaMigal) : undefined</attribute>
+            <attribute name="t-att-data-tooltip-info">detalleTarjetaMigal ? detalleTarjetaMigal.tooltip : undefined</attribute>
             <attribute name="t-att-data-tooltip-delay">!props.isComboPopup ? '250' : undefined</attribute>
         </xpath>
         <xpath expr="//div[hasclass('product-name')]" position="after">

@@ -1,0 +1,5 @@
+// Solo elementos secundarios marcados en las vistas de Compras.
+// No ocultar controles de recepción, confirmación, cancelación o seguridad.
+.o_migal_modo_diario.o_migal_compra_formulario .o_migal_operacion_avanzada {
+    display: none !important;
+}
