@@ -281,3 +281,20 @@
     .o_web_client .o_migal_sidebar { box-shadow: 8px 0 24px #101a2e30; }
     .o_web_client .o_mt_inicio .o_mt_flujo { flex-wrap: wrap; }
 }
+
+// Ventas: una sola acción de guardado en la cabecera del documento.
+.o_web_client .o_main_navbar .o_migal_menu_toggle {
+    min-width: 48px;
+    width: 48px;
+    padding-inline: 0;
+    justify-content: center;
+    text-align: center;
+}
+.o_web_client .o_migal_venta_nueva .o_control_panel .o_last_breadcrumb_item {
+    display: none !important;
+}
+.o_web_client .o_migal_venta_nueva .o_control_panel .o_breadcrumb {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 8px;
+}

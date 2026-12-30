@@ -3,7 +3,25 @@
         <field name="name">migal.ui.venta.diaria</field><field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form" /><field name="priority">280</field>
         <field name="arch" type="xml">
-            <xpath expr="//group[@name='partner_details']" position="inside"><xpath expr="//group[@name='order_details']/field[@name='validity_date']" position="move" /></xpath>
+            <!-- El domicilio de la ficha del cliente no ocupa espacio en la cotización.
+                 Mantener la dirección fiscal/de envío nativas para Odoo. -->
+            <xpath expr="//group[@name='partner_details']/field[@name='partner_id']" position="attributes">
+                <attribute name="context">{'res_partner_search_mode': 'customer', 'show_address': False, 'show_vat': False}</attribute>
+                <attribute name="placeholder">Buscar cliente por nombre, documento o teléfono…</attribute>
+            </xpath>
+            <xpath expr="//group[@name='order_details']" position="inside">
+                <xpath expr="//group[@name='partner_details']/field[@name='partner_invoice_id']" position="move"/>
+                <xpath expr="//group[@name='partner_details']/field[@name='partner_shipping_id']" position="move"/>
+            </xpath>
+            <xpath expr="//group[@name='partner_details']" position="inside">
+                <field name="migal_direccion_entrega" placeholder="Calle, número, distrito o referencia (opcional)"
+                       readonly="state == 'cancel' or locked"/>
+                <xpath expr="//group[@name='order_details']/field[@name='payment_term_id']" position="move"/>
+                <xpath expr="//group[@name='order_details']/field[@name='validity_date']" position="move"/>
+            </xpath>
+            <xpath expr="//div[@name='migal_venta_encabezado']/div[hasclass('oe_title')]" position="attributes">
+                <attribute name="invisible">not id</attribute>
+            </xpath>
             <xpath expr="//group[@name='sale_header']" position="after">
                 <details name="migal_condiciones_venta" class="my-2"><summary>Condiciones y fechas de la operación</summary>
                     </details>
@@ -11,8 +29,19 @@
             <xpath expr="//details[@name='migal_condiciones_venta']" position="inside">
                 <xpath expr="//group[@name='order_details']" position="move" />
             </xpath>
-            <xpath expr="//field[@name='partner_id']" position="attributes"><attribute name="placeholder">Buscar cliente por nombre, documento o teléfono…</attribute></xpath>
+
             </field>
+    </record>
+    <record id="despacho_direccion_entrega_migal" model="ir.ui.view">
+        <field name="name">migal.ui.despacho.direccion.entrega</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="priority">280</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="migal_direccion_entrega" readonly="1" invisible="not migal_direccion_entrega"/>
+            </xpath>
+        </field>
     </record>
     <record id="compra_formulario_diario" model="ir.ui.view">
         <field name="name">migal.ui.compra.diaria</field><field name="model">purchase.order</field>

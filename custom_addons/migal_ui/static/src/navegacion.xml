@@ -4,7 +4,7 @@
             <button class="o_migal_menu_toggle btn text-white" t-on-click="migalAlternarSidebar"
                 t-att-aria-expanded="migalNavigation.open ? 'true' : 'false'" aria-controls="migal-sidebar"
                 aria-label="Abrir o cerrar menú lateral" title="Menú de aplicaciones">
-                <i class="fa fa-bars" aria-hidden="true"/> <span class="d-none d-md-inline ms-1">Menú</span>
+                <i class="fa fa-bars" aria-hidden="true"/>
             </button>
         </xpath>
         <xpath expr="//header" position="inside">

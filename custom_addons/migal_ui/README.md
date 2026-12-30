@@ -34,7 +34,7 @@ Mi trabajo ofrece vender/cotizar, comprar, recibir/entregar, cobrar/pagar y revi
 
 ## Búsquedas y formularios diarios
 
-Los contactos se encuentran también por los dígitos del teléfono, respetando sus permisos. Productos habituales abre el catálogo nativo filtrado a los veinte productos más repetidos en las últimas cuarenta operaciones confirmadas del operador; no añade líneas por sí solo ni sustituye precios o impuestos. Sin historial se indica usar el catálogo completo. Las condiciones y fechas de venta quedan desplegables, la vigencia sigue visible y Guardar y continuar después conserva la etapa de borrador.
+Los contactos se encuentran también por los dígitos del teléfono, respetando sus permisos. Productos habituales abre el catálogo nativo filtrado a los veinte productos más repetidos en las últimas cuarenta operaciones confirmadas del operador; no añade líneas por sí solo ni sustituye precios o impuestos. Sin historial se indica usar el catálogo completo. Los términos de pago y la vigencia quedan visibles, las demás condiciones y fechas de venta quedan desplegables y Guardar y continuar después conserva la etapa de borrador.
 
 Validación del 7 de diciembre: integración de 480 pruebas sin fallos; después del ajuste observado en pantalla, 41 pruebas de interfaz/finanzas sin fallos. Comprobados visualmente el inicio por tareas, menú diario, explicación de saldo y simulación de adelanto sin registrar dinero. Las pruebas de cobros y reintentos se ejecutaron en una base aislada.
 
@@ -116,3 +116,13 @@ Los configurables muestran un precio orientativo.
 - Tarjetas de contactos, inventario y finanzas con texto adaptable.
 - En pantallas estrechas, menú lateral superpuesto y desplazamiento horizontal
   dentro de las tablas, sin ocultar campos ni acciones de negocio.
+
+### Cabecera de ventas
+
+El menú lateral conserva solo el icono y su etiqueta accesible. Dentro de una
+cotización se conserva el botón Guardar de la operación; la opción **Descartar
+cambios** queda en el engranaje y no guarda antes de descartar. Se elimina el
+segundo Nuevo al estar dentro de una venta (el listado conserva Nuevo).
+La dirección de entrega puntual es opcional y se muestra en el despacho de esa
+venta y en sus formatos MIGAL, sin alterar el cliente, las direcciones nativas
+de Odoo ni las reglas de stock o impuestos. Los términos de pago están visibles.

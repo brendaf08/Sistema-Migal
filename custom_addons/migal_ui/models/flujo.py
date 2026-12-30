@@ -4,6 +4,10 @@ from odoo import api, fields, models
 class Venta(models.Model):
     _inherit = 'sale.order'
 
+    migal_direccion_entrega = fields.Char(
+        string='Dirección de entrega (opcional)',
+        help='Dirección o referencia física de esta venta. No cambia el domicilio del cliente ni la dirección fiscal o logística registrada en Odoo.',
+    )
     migal_cotizacion_lista = fields.Boolean(compute='_compute_migal_cotizacion_lista')
 
     @api.depends('state', 'partner_id', 'order_line.product_id', 'order_line.product_uom_qty', 'order_line.display_type')
@@ -32,3 +36,13 @@ class Compra(models.Model):
         for order in self:
             order.migal_recepcion_abierta = any(
                 picking.state not in ('done', 'cancel') for picking in order.picking_ids)
+
+
+class Despacho(models.Model):
+    _inherit = 'stock.picking'
+
+    migal_direccion_entrega = fields.Char(
+        related='sale_id.migal_direccion_entrega',
+        string='Dirección de entrega de la venta',
+        readonly=True,
+    )

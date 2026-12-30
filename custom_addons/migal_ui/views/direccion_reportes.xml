@@ -1,0 +1,28 @@
+<odoo>
+    <template id="entrega_a4_direccion" inherit_id="migal_reportes.report_entrega_a4">
+        <xpath expr="//table[hasclass('migal-info')]" position="inside">
+            <tr t-if="doc.migal_direccion_entrega">
+                <td colspan="2"><span class="migal-caps">Dirección de entrega</span><br/>
+                    <span t-out="doc.migal_direccion_entrega"/></td>
+            </tr>
+        </xpath>
+    </template>
+    <template id="entrega_58_direccion" inherit_id="migal_reportes.report_entrega_58">
+        <xpath expr="//div[span[@t-field='doc.state']]" position="after">
+            <div t-if="doc.migal_direccion_entrega">Entrega: <t t-out="doc.migal_direccion_entrega"/></div>
+        </xpath>
+    </template>
+    <template id="cotizacion_a4_direccion" inherit_id="migal_reportes.report_cotizacion_a4">
+        <xpath expr="//table[hasclass('migal-info')]" position="inside">
+            <tr t-if="doc.migal_direccion_entrega">
+                <td colspan="2"><span class="migal-caps">Dirección de entrega</span><br/>
+                    <span t-out="doc.migal_direccion_entrega"/></td>
+            </tr>
+        </xpath>
+    </template>
+    <template id="cotizacion_58_direccion" inherit_id="migal_reportes.report_cotizacion_58">
+        <xpath expr="//div[@t-if='doc.validity_date']" position="after">
+            <div t-if="doc.migal_direccion_entrega">Entrega: <t t-out="doc.migal_direccion_entrega"/></div>
+        </xpath>
+    </template>
+</odoo>

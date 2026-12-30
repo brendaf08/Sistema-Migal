@@ -223,6 +223,24 @@ class TestInterfazMigal(TransactionCase):
         arch = etree.fromstring(self.env['sale.order'].with_user(self.sales).get_view(view_type='form')['arch'])
         details = arch.xpath("//details[@name='migal_condiciones_venta']")
         self.assertEqual(len(details), 1)
-        self.assertTrue(details[0].xpath(".//field[@name='payment_term_id']"))
+        self.assertFalse(details[0].xpath(".//field[@name='payment_term_id']"))
+        self.assertTrue(arch.xpath("//group[@name='partner_details']/field[@name='payment_term_id']"))
+        self.assertTrue(arch.xpath("//group[@name='partner_details']/field[@name='migal_direccion_entrega']"))
+        cliente = arch.xpath("//group[@name='partner_details']/field[@name='partner_id']")[0]
+        self.assertIn("'show_address': False", cliente.get('context'))
         self.assertFalse(details[0].xpath('.//xpath'))
         self.assertFalse(details[0].xpath(".//field[@name='validity_date']"))
+
+    def test_direccion_entrega_opcional_no_modifica_cliente(self):
+        partner = self.env['res.partner'].create({
+            'name': '[PRUEBA] Dirección de entrega', 'street': 'Calle habitual 123',
+        })
+        order = self.env['sale.order'].with_user(self.sales).create({'partner_id': partner.id})
+        self.assertFalse(order.migal_direccion_entrega)
+        shipping = order.partner_shipping_id
+        order.write({'migal_direccion_entrega': 'Av. de prueba 456, Lima'})
+        self.assertEqual(order.migal_direccion_entrega, 'Av. de prueba 456, Lima')
+        self.assertEqual(partner.street, 'Calle habitual 123')
+        self.assertEqual(order.partner_shipping_id, shipping)
+        self.assertEqual(self.env['stock.picking']._fields['migal_direccion_entrega'].related,
+                         'sale_id.migal_direccion_entrega')
