@@ -104,6 +104,6 @@ En Punto de venta, las tarjetas muestran el código asignado, al pasar el cursor
 se muestra nombre completo, precio unitario según tarifa activa y ubicación.
 La línea del carrito muestra el nombre del mueble sin incluirlo en el recibo.
 Tras cambiar ubicaciones, recarga la interfaz de caja para actualizar sus datos.
-La interfaz operativa (incluida la caja) usa texto de 32 px; las rejillas y
+La interfaz operativa (incluida la caja) usa texto de 22 px; las rejillas y
 controles se adaptan sin reducir ese tamaño. Los comprobantes conservan su formato.
 Los configurables muestran un precio orientativo.

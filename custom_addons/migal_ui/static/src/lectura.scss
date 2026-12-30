@@ -4,7 +4,7 @@
 @media screen {
     :is(.o_web_client, .pos, .o_dialog, .modal, .o_popover, .o-tooltip, .o_notification_manager, .o-main-components-container)
     :where(a, button, input, select, textarea, label, p, span, div, li, td, th, dt, dd, h1, h2, h3, h4, h5, h6, small, strong, b, em, summary, legend, .o_field_widget, .dropdown-item, .badge, [contenteditable]):not(:where(.pos-receipt, .pos-receipt *, .o_report_layout, .o_report_layout *, .o_report_layout_standard, .o_report_layout_standard *, .o_report_layout_boxed, .o_report_layout_boxed *, .o_report_layout_bold, .o_report_layout_bold *, .o_report_layout_striped, .o_report_layout_striped *, .o_report_layout_bubble, .o_report_layout_bubble *, .o_report_layout_wave, .o_report_layout_wave *, .o_report_layout_folder, .o_report_layout_folder *, .fa, .oi, .o_icon, svg, svg *)) {
-        font-size: 32px !important;
+        font-size: 22px !important;
     }
 
     // Etiquetas, acciones y selectores necesitan espacio para el tamaño nuevo.
@@ -111,7 +111,7 @@
     .pos .product-screen .leftpane .orderline .product-price,
     .pos .product-screen .leftpane .order-summary .tax-info,
     .pos .product-screen .product-list .product .product-cart-qty {
-        font-size: 32px !important;
+        font-size: 22px !important;
     }
     .pos .product-screen .leftpane .orderline .line-details {
         flex-wrap: wrap;

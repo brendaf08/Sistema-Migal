@@ -3,7 +3,7 @@ from odoo.tests import HttpCase, tagged
 
 @tagged('post_install', '-at_install')
 class TestEstilosMigal(HttpCase):
-    def test_compilacion_y_lectura_32(self):
+    def test_compilacion_y_lectura(self):
         """El servidor debe producir CSS real, no la hoja de error de LibSass."""
         for bundle in ('web.assets_backend', 'point_of_sale._assets_pos'):
             with self.subTest(bundle=bundle):
@@ -11,5 +11,5 @@ class TestEstilosMigal(HttpCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertNotIn('## CSS error message ##', response.text)
                 self.assertNotIn('css_error_message {', response.text)
-                self.assertIn('migal_ui/static/src/lectura_32.scss', response.text)
-                self.assertIn('font-size: 32px !important', response.text)
+                self.assertIn('migal_ui/static/src/lectura.scss', response.text)
+                self.assertIn('font-size: 22px !important', response.text)
