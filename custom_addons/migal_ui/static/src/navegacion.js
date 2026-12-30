@@ -1,11 +1,13 @@
 /** @odoo-module **/
-import { Component, useState } from '@odoo/owl';
+import { Component, useEffect, useState } from '@odoo/owl';
 import { Dialog } from '@web/core/dialog/dialog';
 import { patch } from '@web/core/utils/patch';
 import { browser } from '@web/core/browser/browser';
 import { user } from '@web/core/user';
 import { session } from '@web/session';
 import { NavBar } from '@web/webclient/navbar/navbar';
+import { useBus } from '@web/core/utils/hooks';
+import { MODO_EVENTO, modoAvanzado, filtrarSecciones, menusOperativos } from './modo_interfaz';
 import { appKey, normalizarMenu, agruparMenu } from './menu_organizacion';
 
 class MigalOrganizarMenu extends Component {
@@ -79,31 +81,41 @@ patch(NavBar.prototype, {
     setup() {
         super.setup(...arguments);
         this.migalSidebarKey = `migal.sidebar.${session.db}.${user.userId}`;
-        let open = false;
-        try { open = browser.localStorage.getItem(this.migalSidebarKey) === '1'; } catch { /* memoria de sesión */ }
-        this.migalModeKey = `migal.menu.mode.${session.db}.${user.userId}`;
-        let full = false;
-        try { full = browser.localStorage.getItem(this.migalModeKey) === 'full'; } catch { /* sesión */ }
-        this.migalNavigation = useState({ open, full });
+        let open = !this.ui.isSmall;
+        try {
+            const saved = browser.localStorage.getItem(this.migalSidebarKey);
+            if (saved !== null) open = saved === '1';
+        } catch { /* memoria de sesión */ }
+        this.migalNavigation = useState({ open, full: modoAvanzado() });
+        useBus(this.env.bus, MODO_EVENTO, ({ detail }) => {
+            // El modo es presentación; no navega ni abandona un formulario en edición.
+            this.currentAppSectionsExtra = [];
+            this.migalNavigation.full = detail;
+            this.render();
+        });
+        useEffect(() => { this.adapt(); }, () => [this.migalNavigation.full]);
         this.migalLayoutKey = `migal.menu.layout.${session.db}.${user.userId}`;
         let layout = {};
         try { layout = JSON.parse(browser.localStorage.getItem(this.migalLayoutKey) || '{}'); } catch { /* configuración inicial */ }
         this.migalMenu = useState({ layout: normalizarMenu(this.menuService.getApps(), layout) });
     },
     get migalSeccionesMenu() {
-        const daily = new Set(['migal_reportes.menu_migal_reportes_root', 'sale.sale_menu_root',
-            'point_of_sale.menu_point_root', 'purchase.menu_purchase_root', 'stock.menu_stock_root',
-            'account.menu_finance', 'crm.crm_menu_root', 'contacts.menu_contacts']);
-        const apps = this.migalNavigation.full ? this.menuService.getApps()
-            : this.menuService.getApps().filter((app) => daily.has(app.xmlid));
+        const available = this.menuService.getApps();
+        const apps = this.migalNavigation.full ? available : menusOperativos(available);
         return agruparMenu(apps, this.migalMenu.layout, this.migalAppsPreference.hidden);
     },
     get migalAppsVisibles() {
         return this.migalSeccionesMenu.flatMap((section) => section.apps);
     },
-    migalAlternarModo() {
-        this.migalNavigation.full = !this.migalNavigation.full;
-        try { browser.localStorage.setItem(this.migalModeKey, this.migalNavigation.full ? 'full' : 'daily'); } catch { /* sesión */ }
+    get currentAppSections() {
+        const sections = super.currentAppSections;
+        return this.migalNavigation?.full ? sections : filtrarSecciones(sections);
+    },
+    // Odoo conserva este setter para otras extensiones de NavBar.
+    set currentAppSections(value) { super.currentAppSections = value; },
+    get migalAccesosMovil() {
+        const leaves = (sections) => sections.flatMap((s) => s.childrenTree.length ? leaves(s.childrenTree) : [s]);
+        return leaves(this.currentAppSections);
     },
     migalEditarAplicaciones() {
         this.migalDialog.add(MigalOrganizarMenu, {
@@ -127,5 +139,6 @@ patch(NavBar.prototype, {
     migalElegirMenu(menu) {
         // La selección nativa conserva los permisos y el panel permanece abierto.
         this.onNavBarDropdownItemSelection(menu);
+        if (this.ui.isSmall && this.migalNavigation.open) this.migalAlternarSidebar();
     },
 });

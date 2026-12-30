@@ -14,6 +14,15 @@ class TestInterfazMigal(TransactionCase):
             'name': 'Prueba vistas', 'res_model': 'res.partner', 'view_mode': 'list,kanban,form',
         })
 
+    def test_cotizaciones_sin_filtro_personal_inicial(self):
+        from odoo.tools.safe_eval import safe_eval
+
+        for xmlid in ('sale.action_quotations_with_onboarding', 'sale.action_quotations'):
+            action = self.env.ref(xmlid)
+            context = safe_eval(action.context or '{}')
+            self.assertFalse(context.get('search_default_my_quotation'), xmlid)
+            self.assertEqual(action.res_model, 'sale.order')
+
     def test_preferencia_personal_sin_alterar_otro_usuario(self):
         action = self.action.with_user(self.sales)
         action.migal_guardar_vistas('kanban', ['list'])

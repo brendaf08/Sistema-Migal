@@ -4,7 +4,7 @@
             <button class="o_migal_menu_toggle btn text-white" t-on-click="migalAlternarSidebar"
                 t-att-aria-expanded="migalNavigation.open ? 'true' : 'false'" aria-controls="migal-sidebar"
                 aria-label="Abrir o cerrar menú lateral" title="Menú de aplicaciones">
-                <i class="oi oi-apps" aria-hidden="true"/>
+                <i class="fa fa-bars" aria-hidden="true"/> <span class="d-none d-md-inline ms-1">Menú</span>
             </button>
         </xpath>
         <xpath expr="//header" position="inside">
@@ -13,6 +13,12 @@
                     <button class="btn text-white" t-on-click="migalAlternarSidebar" aria-label="Cerrar menú lateral"><i class="fa fa-angle-double-left" aria-hidden="true"/></button>
                 </header>
                 <nav class="o_migal_sidebar_scroll" aria-label="Aplicaciones">
+                    <section t-if="this.ui.isSmall and currentApp and this.migalAccesosMovil.length" class="o_migal_sidebar_group">
+                        <h2 class="o_migal_sidebar_heading" t-esc="currentApp.name"/>
+                        <button t-foreach="this.migalAccesosMovil" t-as="entry" t-key="entry.id" class="o_migal_sidebar_app" t-on-click="() => this.migalElegirMenu(entry)">
+                            <span t-esc="entry.name"/>
+                        </button>
+                    </section>
                     <section t-foreach="this.migalSeccionesMenu" t-as="section" t-key="section.id" class="o_migal_sidebar_group">
                         <h2 class="o_migal_sidebar_heading" t-esc="section.name"/>
                         <t t-foreach="section.apps" t-as="app" t-key="app.id">
@@ -24,16 +30,13 @@
                         </t>
                     </section>
                 </nav>
-                <button class="o_migal_sidebar_edit" t-on-click="migalAlternarModo" t-att-aria-expanded="migalNavigation.full ? 'true' : 'false'">
-                    <i class="fa fa-ellipsis-h" aria-hidden="true"/> <t t-esc="migalNavigation.full ? 'Volver al menú diario' : 'Ver menú completo'"/>
-                </button>
-                <button class="o_migal_sidebar_edit" t-on-click="migalEditarAplicaciones"><i class="fa fa-sliders" aria-hidden="true"/> Personalizar menú</button>
+                <button t-if="migalNavigation.full" class="o_migal_sidebar_edit" t-on-click="migalEditarAplicaciones"><i class="fa fa-sliders" aria-hidden="true"/> Personalizar menú</button>
             </aside>
         </xpath>
     </t>
     <t t-name="migal_ui.ViewSwitcher" t-inherit="web.ControlPanel" t-inherit-mode="extension">
         <xpath expr="//t[@t-if='env.config.viewSwitcherEntries?.length &gt; 1']" position="replace">
-            <div t-if="env.config.viewSwitcherEntries?.length &gt; 1" class="o_cp_switch_buttons d-flex gap-1 d-print-none" role="group" aria-label="Vistas del documento">
+            <div t-if="migalModo.avanzado and env.config.viewSwitcherEntries?.length &gt; 1" class="o_cp_switch_buttons d-flex gap-1 d-print-none" role="group" aria-label="Vistas del documento">
                 <t t-set="primaryView" t-value="this.migalVistaPrincipal"/>
                 <button t-if="primaryView" class="btn btn-secondary o_switch_view text-nowrap" t-att-class="{active: primaryView.active}"
                     t-att-aria-pressed="primaryView.active ? 'true' : 'false'" t-on-click="() => this.switchView(primaryView.type)">

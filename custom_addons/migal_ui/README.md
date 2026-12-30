@@ -55,3 +55,26 @@ El agente muestra sus áreas en una lista vertical, con el chat de 460 px adapta
 | Punto de venta, Solicitudes y Reportes | Sin duplicados equivalentes en el agente: se conservan las acciones de operación, autorización, historial e impresión. |
 
 Los ajustes heredan las vistas en módulos propios. No modifican el núcleo de Odoo, las herramientas de los agentes ni los permisos. Ocultar un acceso no reemplaza las validaciones del servidor.
+
+
+## Interfaz de uso diario (19.0.1.17.0)
+
+- Lectura: tamaño base de 16 px según el zoom del navegador, etiquetas de 15 px,
+  separación de filas y objetivos de 44 px en acciones principales. Tipografía
+  de sistema, azul de marca, verde de confirmación, ámbar y rojo de alerta.
+- Menú diario: Mi trabajo, Ventas, Punto de venta, Contactos, Compras, Inventario
+  y Finanzas, si el usuario ya dispone de acceso. Se ocultan los accesos de
+  configuración y los informes técnicos de compras, almacén, POS y contabilidad;
+  se conservan las operaciones, productos, cobros y pagos.
+- Para cambiar configuraciones o vistas: menú de usuario (parte superior derecha)
+  → Activar modo avanzado. Allí reaparecen los menús autorizados, Otras vistas y
+  Personalizar menú. Volver al modo diario no recarga ni altera el documento en curso.
+  El modo se guarda por usuario, navegador y base; una instalación nueva empieza
+  en modo diario. No sustituye una regla de seguridad. Las preferencias previas
+  de vistas y orden de aplicaciones siguen vigentes.
+- Ventas: se desactiva Mis cotizaciones en las dos acciones estándar; el filtro
+  sigue disponible y los favoritos personales guardados no se borran.
+- POS: tarjetas de productos y botones de cobro más legibles, conservando sus
+  operaciones y validaciones nativas.
+- El despliegue requiere actualizar migal_ui y recargar los recursos del navegador.
+  La comprobación estática no reemplaza una prueba visual en Odoo con usuarios reales.

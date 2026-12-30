@@ -4,6 +4,8 @@ import { Component, onWillStart, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { browser } from "@web/core/browser/browser";
 import { patch } from "@web/core/utils/patch";
+import { useBus } from "@web/core/utils/hooks";
+import { MODO_EVENTO, modoAvanzado } from "./modo_interfaz";
 import { ControlPanel } from "@web/search/control_panel/control_panel";
 
 class MigalConfigurarVistas extends Component {
@@ -46,6 +48,10 @@ class MigalConfigurarVistas extends Component {
 patch(ControlPanel.prototype, {
     setup() {
         super.setup(...arguments);
+        this.migalModo = useState({ avanzado: modoAvanzado() });
+        useBus(this.env.bus, MODO_EVENTO, ({ detail }) => {
+            this.migalModo.avanzado = detail;
+        });
         const entries = this.env.config.viewSwitcherEntries || [];
         this.migalViews = useState({
             default: entries.find((view) => view.type === "list")?.type || entries[0]?.type,

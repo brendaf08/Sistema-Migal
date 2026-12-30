@@ -1,0 +1,70 @@
+// Ajustes compartidos para las tareas operativas: lectura, contraste y objetivos clicables.
+// No se ocultan botones de negocio ni se modifican las pantallas de impresión.
+.o_web_client {
+    color: #233047;
+    --migal-sidebar-width: 252px;
+
+    .o_main_navbar {
+        .o_menu_brand { font-size: 1.125rem; font-weight: 700; }
+        .o_nav_entry, .o_menu_sections > * { font-size: 1rem; }
+        .o_migal_menu_toggle { padding-inline: 14px; font-weight: 650; }
+    }
+    .o_migal_sidebar {
+        .o_migal_sidebar_heading { font-size: .875rem; letter-spacing: .025em; color: #cfdbef; }
+        .o_migal_sidebar_app { min-height: 46px; font-size: 1rem; line-height: 1.45; }
+        .o_migal_sidebar_title { font-size: 1.125rem; }
+        .o_migal_sidebar_app.active { background: #174db4; box-shadow: inset 4px 0 #a8c8ff; }
+    }
+
+    .o_control_panel {
+        padding-block: 12px;
+        .btn { min-height: 44px; font-size: 1rem; }
+        .o_searchview { min-height: 44px; font-size: 1rem; border-color: #8b9bb1; }
+        .o_searchview_input { font-size: 1rem; }
+        .breadcrumb-item { font-size: 1rem; }
+    }
+    .o_form_view {
+        .o_form_label { color: #33445f; font-size: .9375rem; font-weight: 600; }
+        .o_field_widget, .o_input { font-size: 1rem; }
+        .o_field_widget .o_input { min-height: 32px; border-bottom-color: #889bb5; }
+        .o_form_statusbar .btn { min-height: 44px; font-size: 1rem; }
+        .o_notebook_headers .nav-link { font-size: 1rem; padding-block: 10px; }
+        .o_statusbar_status .o_arrow_button { min-height: 38px; font-size: .9375rem; }
+        .o_form_sheet h1 { font-size: 1.8rem; line-height: 1.3; }
+    }
+    .o_list_renderer {
+        .o_list_table {
+            font-size: 1rem;
+            > thead > tr > th { padding-block: 12px; font-size: .9375rem; }
+            > tbody > tr.o_data_row > td { padding-block: 10px; line-height: 1.45; }
+            .o_list_record_selector input { width: 18px; height: 18px; }
+        }
+    }
+    .o_kanban_renderer .o_kanban_record { font-size: 1rem; line-height: 1.45; }
+    .dropdown-menu .dropdown-item { font-size: 1rem; min-height: 36px; }
+    .o_migal_dashboard .btn, .o_migal_dashboard_card { font-size: 1rem; min-height: 46px; }
+    .o_migal_seguimiento .o_migal_importes > div > span { font-size: .9375rem; color: #34465f; }
+    .o_migal_seguimiento .o_migal_importes .o_field_widget { font-size: 1.625rem; }
+    .o_migal_nota, .o_form_sheet .text-muted, .o_control_panel .text-muted { color: #526078 !important; }
+    .o_migal_mensaje.o_migal_error { border-left-color: #A52B35; }
+
+    // Colores de acción consistentes, sin depender solo del color para comunicar el estado.
+    .btn-primary { --bs-btn-bg: #00339F; --bs-btn-border-color: #00339F; --bs-btn-hover-bg: #002878; }
+    .btn-success { --bs-btn-bg: #2D642D; --bs-btn-border-color: #2D642D; }
+    .btn-danger { --bs-btn-bg: #A52B35; --bs-btn-border-color: #A52B35; }
+
+    :is(a, button, input, select, textarea, summary):focus-visible {
+        outline: 3px solid #4079cb;
+        outline-offset: 2px;
+    }
+    .o_main_navbar :focus-visible, .o_migal_sidebar :focus-visible { outline-color: #b6d0ff; }
+}
+
+@media (max-width: 767px) {
+    .o_web_client {
+        --migal-sidebar-width: min(320px, 85vw);
+        &:has(.o_migal_sidebar) > .o_action_manager { margin-inline-start: 0; }
+        .o_migal_sidebar { box-shadow: 6px 0 18px #0e1b3d30; }
+        .o_control_panel .btn { min-height: 44px; }
+    }
+}
