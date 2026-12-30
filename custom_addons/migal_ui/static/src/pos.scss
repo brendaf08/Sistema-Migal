@@ -15,28 +15,28 @@
 // Mostrador: productos y cobro legibles a distancia de una pantalla táctil.
 .pos {
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-    font-size: 22px;
-    .product .product-name { font-size: 22px; font-weight: 600; line-height: 1.35; }
+    font-size: 18px;
+    .product .product-name { font-size: 18px; font-weight: 600; line-height: 1.35; }
     .product { min-height: 72px; border: 1px solid #b6c4d9; }
     .product-list .product-content { overflow-wrap: anywhere; }
     .control-buttons .btn, .payment-buttons .btn, .subpads .btn,
-    .switchpane .btn { min-height: 64px; font-size: 22px; font-weight: 600; }
-    .payment-screen .total { font-size: 22px; font-weight: 700; }
+    .switchpane .btn { min-height: 48px; font-size: 18px; font-weight: 600; }
+    .payment-screen .total { font-size: 18px; font-weight: 700; }
     .pos-topheader button { min-height: 42px; }
-    input { font-size: 22px; }
+    input { font-size: 18px; }
     :is(button, input, select):focus-visible { outline: 3px solid #4079cb; outline-offset: 2px; }
     .btn-danger { --bs-btn-bg: #A52B35; --bs-btn-border-color: #A52B35; }
 }
 
-// Mostrador: nombres al doble del tamaño anterior y tarjetas más amplias.
+// Mostrador: tarjetas compactas y cómodas con la lectura a 18 px.
 .pos {
     .product-screen {
         .product-list {
-            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-            gap: .75rem !important;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: .5rem !important;
         }
         .product-list .product {
-            min-height: 220px;
+            min-height: 146px;
             padding: .4rem !important;
             border-radius: 12px;
             text-align: left !important;
@@ -44,7 +44,7 @@
                 border-color: #174db4;
                 box-shadow: 0 0 0 2px #174db4;
             }
-            .product-img { max-height: 100px; }
+            .product-img { max-height: 64px; }
             .product-img img { object-fit: contain !important; }
             .product-content {
                 height: auto !important;
@@ -53,54 +53,54 @@
                 flex-direction: column;
                 justify-content: center;
                 gap: .4rem;
-                padding: .5rem !important;
+                padding: .35rem !important;
             }
             .product-name {
-                font-size: 22px;
+                font-size: 18px;
                 line-height: 1.15 !important;
                 font-weight: 650;
                 -webkit-line-clamp: 3;
                 min-width: 0;
                 &.no-image { aspect-ratio: auto; text-align: left !important; }
             }
-            .product-cart-qty { font-size: 22px !important; }
-            &:has(.product-cart-qty) .product-content { padding-bottom: 2.25rem !important; }
+            .product-cart-qty { font-size: 18px !important; }
+            &:has(.product-cart-qty) .product-content { padding-bottom: 1.7rem !important; }
         }
         .migal-pos-mueble {
             color: #15456f;
             background: #e0eef9;
             border-radius: 6px;
-            font-size: 22px;
+            font-size: 18px;
             font-weight: 700;
             padding: .2rem .45rem;
             align-self: flex-start;
             overflow-wrap: anywhere;
         }
         .leftpane {
-            &:not(.w-100) { width: 34vw; min-width: 420px; max-width: 630px; }
+            &:not(.w-100) { width: 31vw; min-width: 320px; max-width: 490px; }
             .orderline {
-                padding-block: .6rem;
+                padding-block: .4rem;
                 .line-details { flex-wrap: wrap; gap: .25rem; }
-                .product-name { font-size: 22px; line-height: 1.2; }
-                .product-price { font-size: 22px; white-space: nowrap; margin-inline-start: auto; }
-                .info-list { font-size: 22px; }
+                .product-name { font-size: 18px; line-height: 1.2; }
+                .product-price { font-size: 18px; white-space: nowrap; margin-inline-start: auto; }
+                .info-list { font-size: 18px; }
                 .migal-pos-linea-mueble { list-style: none; color: #15456f; font-weight: 700; overflow-wrap: anywhere; }
             }
             .order-summary {
-                font-size: 22px;
-                .tax-info { font-size: 22px !important; }
-                .total { font-size: 22px; }
+                font-size: 18px;
+                .tax-info { font-size: 18px !important; }
+                .total { font-size: 18px; }
             }
         }
-        .control-buttons .btn, .subpads .btn, .switchpane .btn { min-height: 64px; font-size: 22px; }
+        .control-buttons .btn, .subpads .btn, .switchpane .btn { min-height: 48px; font-size: 18px; }
     }
     .pos-topheader {
-        button, input { font-size: 22px; }
-        button { min-height: 64px; }
+        button, input { font-size: 18px; }
+        button { min-height: 48px; }
     }
     .payment-screen {
-        .payment-buttons .btn { font-size: 22px; min-height: 64px; }
-        .total { font-size: 22px; }
+        .payment-buttons .btn { font-size: 18px; min-height: 48px; }
+        .total { font-size: 18px; }
     }
 }
 .o-tooltip:has(.migal-pos-detalle) {
@@ -112,31 +112,66 @@
     text-align: left;
 }
 .migal-pos-detalle {
-    font-size: 22px;
+    font-size: 18px;
     line-height: 1.3;
     white-space: normal;
     overflow-wrap: anywhere;
-    > strong { display: block; font-size: 22px; }
+    > strong { display: block; font-size: 18px; }
     .migal-pos-detalle-precio { color: #e1f4d6; font-weight: 700; margin-top: .5rem; }
     .migal-pos-detalle-mueble { color: #d8eaff; margin-top: .35rem; }
 }
 @media (max-width: 767px) {
     .pos .product-screen {
-        .product-list { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+        .product-list { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
         .product-list .product {
-            min-height: 200px;
-            .product-name { font-size: 22px; }
+            min-height: 136px;
+            .product-name { font-size: 18px; }
         }
         .leftpane .orderline {
-            .product-name, .product-price { font-size: 22px; }
+            .product-name, .product-price { font-size: 18px; }
         }
-        .leftpane .order-summary { font-size: 22px; }
-        .control-buttons .btn, .subpads .btn, .switchpane .btn { font-size: 22px; }
+        .leftpane .order-summary { font-size: 18px; }
+        .control-buttons .btn, .subpads .btn, .switchpane .btn { font-size: 18px; }
     }
-    .pos .pos-topheader { button, input { font-size: 22px; } }
+    .pos .pos-topheader { button, input { font-size: 18px; } }
 }
 
 @media (max-width: 480px) {
     .pos .product-screen .product-list { grid-template-columns: 1fr; }
     .o-tooltip:has(.migal-pos-detalle) { max-width: 90vw; }
+}
+
+// Precio visible también en dispositivos táctiles; el detalle al pasar el
+// cursor sigue mostrando el nombre completo, precio y ubicación asignada.
+.pos .product-screen {
+    .product-list .product .product-content {
+        justify-content: flex-start;
+    }
+    .product-list .product .product-name {
+        overflow-wrap: anywhere;
+        line-height: 1.2 !important;
+    }
+    .product-list .product .migal-pos-precio {
+        color: #173e68;
+        font-size: 18px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .product-list .product .migal-pos-mueble {
+        padding: 2px 6px;
+        font-weight: 600;
+    }
+    .leftpane .orderline .product-name {
+        min-width: 0;
+    }
+    .leftpane .orderline .product-price {
+        font-variant-numeric: tabular-nums;
+    }
+    .leftpane .order-summary {
+        border-top: 1px solid #b6c4d9;
+    }
+}
+.pos .payment-screen .payment-buttons .btn,
+.pos .product-screen .numpad-button {
+    min-height: 48px;
 }

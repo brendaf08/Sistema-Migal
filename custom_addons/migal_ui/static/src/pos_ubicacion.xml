@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="migal_ui.ProductCardUbicacion" t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <xpath expr="//article" position="before">
+            <t t-set="migalDetalle" t-value="!props.isComboPopup ? this.migalDetalle : null"/>
+        </xpath>
         <xpath expr="//article" position="attributes">
             <attribute name="t-att-data-tooltip-template">!props.isComboPopup ? 'migal_ui.ProductoDetalle' : undefined</attribute>
-            <attribute name="t-att-data-tooltip-info">!props.isComboPopup ? this.migalTooltipInfo : undefined</attribute>
+            <attribute name="t-att-data-tooltip-info">migalDetalle ? JSON.stringify(migalDetalle) : undefined</attribute>
             <attribute name="t-att-data-tooltip-delay">!props.isComboPopup ? '250' : undefined</attribute>
         </xpath>
         <xpath expr="//div[hasclass('product-name')]" position="after">
+            <div t-if="migalDetalle and migalDetalle.price" class="migal-pos-precio">
+                <t t-if="migalDetalle.priceLabel === 'Precio orientativo'">Aprox. </t><t t-esc="migalDetalle.price"/>
+            </div>
             <div t-if="!props.isComboPopup and this.migalUbicacion.migal_mueble_codigo" class="migal-pos-mueble">
                 <i class="fa fa-map-marker" aria-hidden="true"/>
                 <t t-esc="this.migalUbicacion.migal_mueble_codigo"/>

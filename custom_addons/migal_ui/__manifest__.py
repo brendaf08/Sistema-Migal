@@ -1,6 +1,6 @@
 {
     'name': 'MIGAL | Interfaz clara',
-    'version': '19.0.1.21.0',
+    'version': '19.0.1.22.0',
     'license': 'LGPL-3',
     'author': 'Equipo MIGAL',
     'depends': ['migal_reportes', 'migal_ocr', 'crm', 'point_of_sale', 'stock'],

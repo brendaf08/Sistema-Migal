@@ -51,7 +51,4 @@ patch(ProductCard.prototype, {
         };
     },
 
-    get migalTooltipInfo() {
-        return JSON.stringify(this.migalDetalle);
-    },
 });

@@ -4,34 +4,34 @@
 @media screen {
     :is(.o_web_client, .pos, .o_dialog, .modal, .o_popover, .o-tooltip, .o_notification_manager, .o-main-components-container)
     :where(a, button, input, select, textarea, label, p, span, div, li, td, th, dt, dd, h1, h2, h3, h4, h5, h6, small, strong, b, em, summary, legend, .o_field_widget, .dropdown-item, .badge, [contenteditable]):not(:where(.pos-receipt, .pos-receipt *, .o_report_layout, .o_report_layout *, .o_report_layout_standard, .o_report_layout_standard *, .o_report_layout_boxed, .o_report_layout_boxed *, .o_report_layout_bold, .o_report_layout_bold *, .o_report_layout_striped, .o_report_layout_striped *, .o_report_layout_bubble, .o_report_layout_bubble *, .o_report_layout_wave, .o_report_layout_wave *, .o_report_layout_folder, .o_report_layout_folder *, .fa, .oi, .o_icon, svg, svg *)) {
-        font-size: 22px !important;
+        font-size: 18px !important;
     }
 
     // Etiquetas, acciones y selectores necesitan espacio para el tamaño nuevo.
     :is(.o_web_client, .pos, .o_dialog, .modal) :where(.btn, .o_input, .form-control, .form-select, .o_searchview, .o_searchview_input, .dropdown-item):not(:where(.pos-receipt, .pos-receipt *)) {
-        min-height: 60px;
+        min-height: 44px;
         line-height: 1.2;
     }
     :is(.o_web_client, .pos, .o_dialog, .modal) :where(input[type="checkbox"], input[type="radio"]) {
-        width: 26px;
-        height: 26px;
+        width: 20px;
+        height: 20px;
         min-height: 0;
         flex-shrink: 0;
     }
 
     .o_web_client {
-        --migal-sidebar-width: 350px !important;
-        --o-navbar-height: 76px !important;
+        --migal-sidebar-width: 262px !important;
+        --o-navbar-height: 58px !important;
     }
     .o_web_client .o_main_navbar {
-        --o-navbar-height: 76px !important;
-        min-height: 76px;
+        --o-navbar-height: 58px !important;
+        min-height: 58px;
     }
     .o_web_client .o_migal_sidebar {
-        height: calc(100dvh - 76px);
+        height: calc(100dvh - 58px);
     }
     .o_web_client .o_migal_sidebar_app {
-        min-height: 65px;
+        min-height: 48px;
         white-space: normal;
         line-height: 1.2;
         overflow-wrap: anywhere;
@@ -52,14 +52,14 @@
     }
     .o_web_client .o_control_panel .o_control_panel_actions {
         min-width: 0;
-        flex: 1 1 420px;
+        flex: 1 1 320px;
     }
     .o_web_client .o_list_renderer {
         overflow-x: auto;
     }
     .o_web_client .o_list_table > thead > tr > th,
     .o_web_client .o_list_table > tbody > tr > td {
-        padding-block: 12px;
+        padding-block: 9px;
         line-height: 1.25;
         white-space: normal;
         overflow-wrap: anywhere;
@@ -81,28 +81,28 @@
         line-height: 1.2;
     }
     .o_web_client .o_form_view .o_statusbar_status .o_arrow_button {
-        min-height: 60px;
+        min-height: 44px;
     }
     .o_web_client .o_form_view .o_notebook_headers .nav-link {
         white-space: normal;
     }
     .o_web_client .o_migal_importes {
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     }
     .o_web_client .o_migal_importes .o_field_widget {
         white-space: normal;
         overflow-wrap: anywhere;
     }
     .o_web_client .o_migal_seguimiento .o_migal_operacion {
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     }
     .pos .pos-topheader {
-        min-height: 76px;
+        min-height: 58px;
         height: auto;
         flex-wrap: wrap;
     }
     .pos .pos-topheader button {
-        min-height: 60px;
+        min-height: 44px;
     }
     .pos .product-screen .product-list .product {
         min-width: 0;
@@ -111,7 +111,7 @@
     .pos .product-screen .leftpane .orderline .product-price,
     .pos .product-screen .leftpane .order-summary .tax-info,
     .pos .product-screen .product-list .product .product-cart-qty {
-        font-size: 22px !important;
+        font-size: 18px !important;
     }
     .pos .product-screen .leftpane .orderline .line-details {
         flex-wrap: wrap;
@@ -121,14 +121,163 @@
     }
 }
 
-@media screen and (max-width: 1100px) {
-    .o_web_client { --migal-sidebar-width: 300px !important; }
+@media screen and (max-width: 1024px) {
+    .o_web_client { --migal-sidebar-width: 240px !important; }
     .o_web_client .o_migal_importes,
     .o_web_client .o_migal_seguimiento .o_migal_operacion { grid-template-columns: 1fr; }
 }
 @media screen and (max-width: 767px) {
     .o_web_client { --migal-sidebar-width: 85vw !important; }
     .o_web_client:has(.o_migal_sidebar) > .o_action_manager { margin-inline-start: 0; }
-    .o_web_client .o_migal_sidebar { max-width: 360px; }
+    .o_web_client .o_migal_sidebar { max-width: 300px; }
     .o_web_client .o_control_panel .o_control_panel_actions { flex-basis: 100%; }
+}
+
+// Revisión de flujos de trabajo: usar el espacio disponible, sin ocultar
+// columnas, acciones, campos, ni cambiar la configuración de los registros.
+@media screen {
+    .o_web_client .o_control_panel {
+        padding-block: 8px;
+    }
+    .o_web_client .o_main_navbar .o_menu_brand,
+    .o_web_client .o_main_navbar .o_nav_entry,
+    .o_web_client .o_main_navbar .o_menu_sections > * {
+        line-height: 1.2;
+    }
+    .o_web_client .o_migal_sidebar .o_migal_sidebar_app {
+        padding: 9px 12px;
+        gap: 10px;
+    }
+    .o_web_client .o_migal_sidebar_title {
+        padding-block: 6px;
+    }
+    // Las filas editables deben ser cómodas sin transformar cada input
+    // de una línea de producto en un botón de la altura de la barra general.
+    .o_web_client .o_list_renderer .o_list_table :is(.o_input, .btn) {
+        min-height: 32px;
+    }
+    .o_web_client .o_list_renderer .o_list_table .o_list_record_selector input {
+        width: 20px;
+        height: 20px;
+    }
+    .o_web_client .o_list_renderer .o_list_table th[data-name]:not(.o_handle_cell) {
+        min-width: 88px;
+    }
+    .o_web_client .o_list_renderer .o_list_table thead th[data-name] span.text-truncate {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+    }
+    .o_web_client .o_list_renderer .o_list_table td:is([name="name"], [name="display_name"], [name="partner_id"], [name="product_id"], [name="product_tmpl_id"]) {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        min-width: 150px;
+    }
+    .o_web_client .o_list_renderer .o_list_table td:is([name="name"], [name="display_name"], [name="partner_id"], [name="product_id"], [name="product_tmpl_id"]) :is(.text-truncate, .o_field_char, .o_field_many2one, .o_field_widget) {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+    }
+    .o_web_client .o_list_renderer .o_list_table .o_data_cell:is(.o_list_number, .o_monetary_cell, [name="price_unit"], [name="price_subtotal"], [name="amount_total"], [name="amount_residual"], [name="balance"], [name="debit"], [name="credit"]) {
+        white-space: nowrap !important;
+        font-variant-numeric: tabular-nums;
+    }
+    // Ventas, compras y movimientos: espacio para descripción y cifras.
+    .o_web_client .o_form_renderer:has(.o_migal_productos):not(:has(.o_migal_toggle_chatter[open])) > .o_form_sheet_bg {
+        max-width: none;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .o_web_client .o_migal_productos .o_list_table {
+        min-width: 840px;
+    }
+    .o_web_client .o_migal_productos .o_list_table th:is([data-name="product_id"], [data-name="name"], [data-name="product_template_id"]),
+    .o_web_client .o_migal_productos .o_list_table td:is([name="product_id"], [name="name"], [name="product_template_id"]) {
+        min-width: 220px;
+    }
+    .o_web_client .o_form_view .o_form_sheet .oe_title {
+        max-width: 100%;
+    }
+    .o_web_client .o_form_view .o_group :is(.o_field_widget, .o_input_dropdown, .o_input) {
+        min-width: 0;
+    }
+    .o_web_client .o_form_view .o_field_widget .o_input {
+        min-height: 40px;
+        padding-block: 6px;
+    }
+    .o_web_client .o_form_view .o_list_renderer .o_field_widget .o_input {
+        min-height: 32px;
+        padding-block: 4px;
+    }
+    .o_web_client .o_form_view .o_input::placeholder,
+    .o_web_client .o_searchview_input::placeholder,
+    .pos input::placeholder {
+        color: #58677b;
+        opacity: 1;
+    }
+    .o_web_client .o_notebook_headers .nav-tabs {
+        flex-wrap: wrap;
+    }
+    .o_web_client .o_form_view .o_notebook_headers .nav-link {
+        padding-block: 8px;
+        min-height: 44px;
+    }
+
+    // Contactos, productos, inventario y los tableros financieros:
+    // dejar crecer las tarjetas según su contenido y no truncar sus nombres.
+    .o_web_client .o_kanban_renderer .o_kanban_record:not(.o_kanban_ghost) {
+        line-height: 1.3;
+        min-height: 0;
+        overflow-wrap: anywhere;
+    }
+    .o_web_client .o_kanban_renderer .o_kanban_record :is(.o_kanban_record_title, .o_kanban_record_headings, .o_kanban_record_title .text-truncate) {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+    .o_web_client .o_migal_contacto_foto_tarjeta .o_migal_contacto_cinta {
+        font-size: 18px !important;
+        line-height: 1.15;
+    }
+    .o_web_client .o_migal_seguimiento {
+        padding: 16px;
+    }
+    .o_web_client .o_migal_seguimiento .o_migal_importes {
+        gap: 10px;
+    }
+    .o_web_client .o_migal_seguimiento .o_migal_importes > div {
+        padding: 12px;
+    }
+    .o_web_client .o_migal_resumen_bloque .o_migal_resumen_titulo {
+        flex-wrap: wrap;
+    }
+    .o_web_client .o_mt_inicio .o_mt_etapas {
+        flex-wrap: wrap;
+    }
+    .o_web_client .o_mt_inicio .o_mt_etapas li {
+        flex: 1 1 135px;
+    }
+
+    // Mantener jerarquía mediante peso, no hacer volver a crecer la letra.
+    .o_web_client :is(.oe_subtotal_footer, .o_migal_importes, .o_mt_cifra) {
+        font-variant-numeric: tabular-nums;
+    }
+    .o_web_client .o_migal_importes .o_field_widget,
+    .pos .order-summary .total {
+        font-weight: 750;
+    }
+    :is(.o_web_client, .pos, .o_dialog) :is(button, a, input, select, textarea, summary):focus-visible {
+        outline: 2px solid #174db4;
+        outline-offset: 2px;
+    }
+    .o_web_client .o_migal_sidebar :focus-visible {
+        outline-color: #cce1ff;
+        outline-offset: -2px;
+    }
+}
+@media screen and (max-width: 1024px) {
+    // El menú lateral se superpone para que no reste ancho a las tablas.
+    .o_web_client:has(.o_migal_sidebar) > .o_action_manager { margin-inline-start: 0; }
+    .o_web_client .o_migal_sidebar { box-shadow: 8px 0 24px #101a2e30; }
+    .o_web_client .o_mt_inicio .o_mt_flujo { flex-wrap: wrap; }
 }

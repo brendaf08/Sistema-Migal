@@ -12,4 +12,4 @@ class TestEstilosMigal(HttpCase):
                 self.assertNotIn('## CSS error message ##', response.text)
                 self.assertNotIn('css_error_message {', response.text)
                 self.assertIn('migal_ui/static/src/lectura.scss', response.text)
-                self.assertIn('font-size: 22px !important', response.text)
+                self.assertIn('font-size: 18px !important', response.text)
