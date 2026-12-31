@@ -32,6 +32,7 @@
         <field name="context">{'restricted_picking_type_code': 'incoming', 'contact_display': 'partner_address'}</field>
     </record>
     <menuitem id="compra_pedidos_diarios_menu" name="Pedidos" parent="purchase.menu_purchase_root" action="compra_pedidos_diarios_action" sequence="0" groups="purchase.group_purchase_user"/>
+    <!-- Se conserva para el modo avanzado; no aparece en la operación diaria. -->
     <menuitem id="compra_recepciones_diarias_menu" name="Recepciones" parent="purchase.menu_purchase_root" action="compra_recepciones_diarias_action" sequence="2" groups="stock.group_stock_user"/>
 
     <record id="compra_controles_modo_diario" model="ir.ui.view">
@@ -40,7 +41,42 @@
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="priority">230</field>
         <field name="arch" type="xml">
-            <xpath expr="(//header/button[@name='action_rfq_send'])[1]" position="attributes">
+            <!-- Datos base distribuidos en dos columnas, con términos a la vista. -->
+            <xpath expr="//sheet/group[1]" position="attributes">
+                <attribute name="class" add="o_migal_compra_cabecera" separator=" "/>
+            </xpath>
+            <xpath expr="//div[@name='date_planned_div']" position="after">
+                <field name="payment_term_id" position="move"/>
+            </xpath>
+            <!-- En esta primera etapa no se opera la recepción de mercadería. -->
+            <xpath expr="//field[@name='picking_type_id']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_view_picking']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']/button[@name='action_view_picking']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_approve']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_draft']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_lock']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='button_unlock']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/widget[@name='purchase_file_uploader']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//div[@name='reminder']" position="attributes">
+                <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_rfq_send'][1]" position="attributes">
                 <attribute name="class" add="o_migal_operacion_avanzada" separator=" "/>
             </xpath>
             <xpath expr="(//header/button[@name='action_rfq_send'])[2]" position="attributes">

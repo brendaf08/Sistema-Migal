@@ -9,6 +9,10 @@ patch(FormController.prototype, {
         return this.props.resModel === "sale.order" && !this.env.inDialog;
     },
 
+    get migalFormularioCompra() {
+        return this.props.resModel === "purchase.order" && !this.env.inDialog;
+    },
+
     get migalBarraCotizacion() {
         const record = this.model.root;
         // Solo quitar los iconos si la cotización tiene su Guardar propio

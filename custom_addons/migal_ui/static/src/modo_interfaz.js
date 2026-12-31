@@ -44,7 +44,6 @@ const ADVANCED_MENUS = new Set([
 // Estos accesos usan las mismas tablas y permisos nativos; son solo vistas iniciales.
 const DAILY_ONLY_MENUS = new Set([
     "migal_ui.compra_pedidos_diarios_menu",
-    "migal_ui.compra_recepciones_diarias_menu",
 ]);
 
 export function menusOperativos(apps) {

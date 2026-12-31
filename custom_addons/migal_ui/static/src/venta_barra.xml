@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="migal_ui.FormViewVenta" t-inherit="web.FormView" t-inherit-mode="extension">
         <xpath expr="//button[hasclass('o_form_button_create')]" position="attributes">
-            <attribute name="t-if">canCreate and !this.migalFormularioVenta</attribute>
+            <attribute name="t-if">canCreate and !this.migalFormularioVenta and !this.migalFormularioCompra</attribute>
         </xpath>
         <xpath expr="//t[@t-set-slot='control-panel-status-indicator']/t[@t-if='canEdit']" position="attributes">
             <attribute name="t-if">canEdit and !this.migalBarraCotizacion</attribute>

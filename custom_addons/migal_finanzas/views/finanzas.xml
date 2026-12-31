@@ -41,7 +41,7 @@
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside"><button name="action_migal_pagar" string="Registrar pago" type="object" class="btn-primary" groups="account.group_account_invoice" invisible="state not in ('purchase','done') or not migal_saldo"/></xpath>
             <xpath expr="//sheet/notebook" position="before">
-                <group string="Seguimiento financiero" invisible="state not in ('purchase','done')" groups="account.group_account_invoice,purchase.group_purchase_user">
+                <group string="Seguimiento financiero" class="o_migal_compra_seguimiento" invisible="state not in ('purchase','done')" groups="account.group_account_invoice,purchase.group_purchase_user">
                     <field name="migal_pagado"/><field name="migal_saldo"/><field name="migal_fecha_pago"/>
                 </group>
             </xpath>

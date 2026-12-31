@@ -3,7 +3,7 @@
     .o_web_client .o_form_view {
         // Los dos grupos ocupan el ancho de la ficha. En pantallas estrechas
         // se apilan según el ancho efectivo del formulario, incluso con menú.
-        .o_group.o_migal_venta_cabecera {
+        .o_group:is(.o_migal_venta_cabecera, .o_migal_compra_cabecera) {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
             align-items: start;
@@ -11,6 +11,7 @@
             margin-inline: 0;
             padding: 12px 0;
         }
+        .o_migal_compra_cabecera > .o_inner_group,
         .o_migal_venta_cabecera > .o_inner_group {
             width: 100%;
             max-width: 100%;
@@ -20,22 +21,26 @@
             grid-template-columns: minmax(145px, 195px) minmax(0, 1fr);
             gap: 12px 16px;
         }
-        .o_migal_venta_cabecera .o_form_label {
+        .o_migal_venta_cabecera .o_form_label,
+        .o_migal_compra_cabecera .o_form_label {
             white-space: normal;
             overflow-wrap: normal;
             font-weight: 600;
         }
-        .o_migal_venta_cabecera .o_field_boolean_toggle input[type="checkbox"] {
+        .o_migal_venta_cabecera .o_field_boolean_toggle input[type="checkbox"],
+        .o_migal_compra_cabecera .o_field_boolean_toggle input[type="checkbox"] {
             width: 48px;
             height: 26px;
             cursor: pointer;
         }
-        .o_migal_venta_cabecera .o_field_boolean_toggle {
+        .o_migal_venta_cabecera .o_field_boolean_toggle,
+        .o_migal_compra_cabecera .o_field_boolean_toggle {
             min-height: 44px;
             display: flex;
             align-items: center;
         }
-        .o_migal_venta_cabecera .o_field_widget[name="payment_term_id"] {
+        .o_migal_venta_cabecera .o_field_widget[name="payment_term_id"],
+        .o_migal_compra_cabecera .o_field_widget[name="payment_term_id"] {
             font-weight: 600;
         }
 
@@ -183,10 +188,11 @@
     }
 }
 @media screen and (max-width: 575px) {
-    .o_web_client .o_form_view .o_group.o_migal_venta_cabecera {
+    .o_web_client .o_form_view .o_group:is(.o_migal_venta_cabecera, .o_migal_compra_cabecera) {
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
     }
+    .o_web_client .o_form_view .o_migal_compra_cabecera > .o_inner_group,
     .o_web_client .o_form_view .o_migal_venta_cabecera > .o_inner_group {
         grid-template-columns: minmax(0, 1fr);
         gap: 4px;
@@ -194,4 +200,33 @@
     .o_web_client .o_form_view .oe_subtotal_footer table tr:has([name="amount_total"]) :is(label, span) {
         font-size: 22px !important;
     }
+}
+
+
+/* Compras en modo diario: dar foco a la orden y mantener apartadas
+   las herramientas de facturación, configuración y recepción. */
+.o_web_client .o_migal_compra_formulario.o_migal_modo_diario {
+    .o_control_panel .o_cp_action_menus { display: none !important; }
+    .o_form_statusbar button[data-value="sent"],
+    .o_form_statusbar button[data-value="to approve"] {
+        display: none !important;
+    }
+}
+.o_web_client .o_migal_compra_formulario .o_migal_operacion_avanzada {
+    display: none !important;
+}
+.o_web_client .o_migal_compra_seguimiento {
+    margin-block: 14px !important;
+    padding: 12px 16px !important;
+    background: #f2f6fd;
+    border: 1px solid #cfdaeb;
+    border-inline-start: 4px solid #2e5b91;
+    border-radius: 8px;
+}
+.o_web_client .o_migal_compra_seguimiento .o_group_name {
+    padding: 4px 0 8px;
+    margin: 0 0 8px;
+    background: transparent;
+    color: #294d7c;
+    font-size: 17px !important;
 }

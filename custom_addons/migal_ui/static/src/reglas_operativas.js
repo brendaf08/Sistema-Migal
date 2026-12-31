@@ -19,6 +19,6 @@ export function columnasAutomaticas(modelo, registros, avanzado) {
     if (avanzado || !LINEAS_OPERATIVAS.has(modelo)) return {};
     const hayDescuento = registros.some((registro) => Number(registro.data.discount || 0) !== 0);
     return modelo === "purchase.order.line"
-        ? { discount: hayDescuento, qty_invoiced: false }
+        ? { discount: hayDescuento, qty_invoiced: false, qty_received: false }
         : { discount: hayDescuento };
 }
